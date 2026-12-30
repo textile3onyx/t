@@ -1,9 +1,14 @@
 import { create } from 'zustand';
+import type { TabId } from '../data/features';
+import type { Reward } from '../data/rewards';
 import type { DungeonId } from './types';
 
-export type TabId = 'forge' | 'party' | 'growth' | 'summon' | 'adventure' | 'dungeon';
+export type { TabId };
 
-export type BattleMode = 'stage' | 'boss' | 'dungeon' | 'arena' | 'adventure';
+export type BattleMode = 'stage' | 'boss' | 'dungeon' | 'arena' | 'adventure' | 'trial';
+
+/** 화면 전체에서 여는 팝업. 한 번에 하나만 뜬다. */
+export type SheetId = 'quest' | 'achievement' | 'pass' | 'attend' | 'rank' | 'settings';
 
 /** 전투 화면의 진행 상황. 저장하지 않는다. */
 export interface Hud {
@@ -46,8 +51,15 @@ interface UiState {
   toasts: Toast[];
   offline: OfflineReward | null;
   result: BattleResult | null;
-  settingsOpen: boolean;
+  sheet: SheetId | null;
+  /** 방금 받은 보상 묶음 */
+  gained: { id: number; title: string; reward: Reward } | null;
   dungeonView: 'daily' | 'arena';
+  growthView: 'gold' | 'tactic';
+  anvilOpen: boolean;
+  powerSave: boolean;
+  /** 소환 결과를 보여 주는 중이면 튜토리얼과 축하 화면을 미룬다 */
+  revealing: boolean;
   setTab: (tab: TabId) => void;
   setHud: (hud: Partial<Hud>) => void;
   toast: (text: string, tone?: Toast['tone']) => void;
@@ -62,8 +74,13 @@ export const useUi = create<UiState>()((set) => ({
   toasts: [],
   offline: null,
   result: null,
-  settingsOpen: false,
+  sheet: null,
+  gained: null,
   dungeonView: 'daily',
+  growthView: 'gold',
+  anvilOpen: false,
+  powerSave: false,
+  revealing: false,
   setTab: (tab) => set({ tab }),
   setHud: (hud) => set((s) => ({ hud: { ...s.hud, ...hud } })),
   toast: (text, tone = 'info') =>

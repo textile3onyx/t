@@ -1,11 +1,15 @@
 import { ARENA_START, ARENA_TRIES } from '../data/arena';
 import { DAILY_KEYS } from '../data/dungeons';
 import { ANVIL_MAX, PART_IDS, type PartId } from '../data/equipment';
+import { FEATURE_IDS, featuresAt, openSlots } from '../data/features';
 import { HERO_MAP, LEADER_ID, MAX_STAR } from '../data/heroes';
+import { COUNTER_IDS, GUIDE_SCRIPT, makeGuide, type CounterId, type Counts, type GuideQuest } from '../data/quests';
+import { RANKS } from '../data/ranks';
 import { RELIC_MAP, RELIC_SLOTS } from '../data/relics';
 import { clamp } from '../lib/math';
-import { localDayKey } from '../lib/time';
-import { PRESET_IDS, SLOT_COUNT, type HeroState, type Preset, type SaveState, type SlotGear } from './types';
+import { localDayKey, localWeekKey } from '../lib/time';
+import { TUTORIAL_IDS } from '../data/tutorials';
+import { PRESET_IDS, SLOT_COUNT, type HeroState, type Preset, type SaveState, type SlotGear, type Tally } from './types';
 
 function emptyEnhance(): Record<PartId, number> {
   return Object.fromEntries(PART_IDS.map((p) => [p, 0])) as Record<PartId, number>;
@@ -15,37 +19,43 @@ function emptyGear(): SlotGear {
   return { items: {}, enhance: emptyEnhance() };
 }
 
+/** 주인공 혼자 중앙 전열에 선다. 나머지 슬롯은 스테이지를 돌파해야 열린다. */
 function starterPreset(): Preset {
-  return {
-    heroes: [LEADER_ID, 'os', 'pina', null, null],
-    cells: [4, 5, 0, 2, 8],
-    relics: [null, null, null],
-  };
+  return { heroes: [LEADER_ID, null, null, null, null], cells: [5, 4, 3, 8, 0], relics: [null, null, null] };
 }
 
+const emptyTally = (key: string): Tally => ({ key, counts: {}, claimed: [], chests: 0 });
+
+/** 신규 시작은 무일푼이다. 재화·동료·장비가 하나도 없다. */
 export function initialState(now = Date.now()): SaveState {
+  const today = new Date(now);
   return {
     userLevel: 1, userExp: 0,
-    gold: 500, dia: 3000, ticket: 10, box: 40, stone: 20, scroll: 5, memory: 0,
+    gold: 0, dia: 0, ticket: 0, box: 0, stone: 0, scroll: 0, memory: 0, haste: 0, picks: { SR: 0, SSR: 0, UR: 0 },
     stage: 1, waves: 0, autoBoss: true, speed: 1,
-    heroes: { [LEADER_ID]: { star: 1, shards: 0 }, os: { star: 1, shards: 0 }, pina: { star: 1, shards: 0 } },
+    heroes: { [LEADER_ID]: { star: 1, shards: 0 } },
     presets: { stage: starterPreset(), boss: starterPreset(), arena: starterPreset() },
     gear: Array.from({ length: SLOT_COUNT }, emptyGear),
     selectedSlot: 0,
-    anvilLevel: 1, anvilExp: 0, boxesOpened: 0, pending: null,
-    autoForge: { on: false, gradeOn: true, grade: 3, cpOn: true, scope: 'slot' },
+    anvilLevel: 1, anvilExp: 0, anvilEnd: 0, boxesOpened: 0, pending: null,
+    autoForge: { on: false, gradeOn: true, grade: 2, cpOn: true, scope: 'slot' },
     growth: { atk: 0, hp: 0, def: 0, critRate: 0, critDmg: 0 },
     tactics: {},
-    summonCount: 0,
+    summonCount: 0, mileage: 0, summonClaimed: 0, rank: 0,
     relics: {},
     adventure: { chapter: 1, bestDay: 0, run: null },
     dungeons: { golem: { best: 0, keys: DAILY_KEYS }, brazier: { best: 0, keys: DAILY_KEYS }, ruins: { best: 0, keys: DAILY_KEYS } },
     arena: {
       score: ARENA_START, tries: ARENA_TRIES, wins: 0, losses: 0, seed: (now % 100000) + 1, listScore: ARENA_START, beaten: [], dailyClaimed: false, tierClaimed: 0,
     },
-    day: localDayKey(new Date(now)),
+    unlocked: [], celebrate: [], tutorials: [],
+    guide: makeGuide(0, { stage: 1, counters: {}, unlocked: [], keys: 0, tries: 0 }),
+    counters: {}, daily: emptyTally(localDayKey(today)), weekly: emptyTally(localWeekKey(today)),
+    achievements: {}, pass: 0, attendance: { count: 0, last: '', supply: '' },
+    notice: null,
+    day: localDayKey(today),
     lastSeen: now,
-    settings: { sound: true, volume: 0.5, unit: 'alpha' },
+    settings: { sound: true, volume: 0.5, unit: 'alpha', effects: true, damageText: 'all', skipSummon: false },
   };
 }
 
@@ -66,13 +76,13 @@ function numbers(v: unknown): Record<string, number> {
   return out;
 }
 
-function restorePreset(base: Preset, v: unknown, heroes: SaveState['heroes'], relics: SaveState['relics']): Preset {
+function restorePreset(base: Preset, v: unknown, heroes: SaveState['heroes'], relics: SaveState['relics'], open: number): Preset {
   const src = record(v);
   if (!Array.isArray(src.heroes)) return base;
   const seen = new Set<string>();
   const list = Array.from({ length: SLOT_COUNT }, (_, i) => {
     const id: unknown = (src.heroes as unknown[])[i];
-    if (typeof id !== 'string' || !heroes[id] || seen.has(id)) return null;
+    if (i >= open || typeof id !== 'string' || !heroes[id] || seen.has(id)) return null;
     seen.add(id);
     return id;
   });
@@ -98,6 +108,36 @@ function restorePreset(base: Preset, v: unknown, heroes: SaveState['heroes'], re
   };
 }
 
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+function restoreCounts(v: unknown): Counts {
+  const src = record(v);
+  const out: Counts = {};
+  for (const id of COUNTER_IDS) if (typeof src[id] === 'number') out[id as CounterId] = num(src[id], 0);
+  return out;
+}
+
+function restoreTally(v: unknown, base: Tally): Tally {
+  const src = record(v);
+  // 날짜가 지난 장부는 접속 직후 rollDay가 비운다.
+  return typeof src.key === 'string'
+    ? { key: src.key, counts: restoreCounts(src.counts), claimed: strings(src.claimed), chests: num(src.chests, 0, 0, 5) }
+    : base;
+}
+
+function restoreGuide(v: unknown, fresh: () => GuideQuest): GuideQuest {
+  const src = record(v);
+  const made = fresh();
+  if (typeof src.index !== 'number' || typeof src.kind !== 'string' || typeof src.target !== 'number') return made;
+  const known = (COUNTER_IDS as readonly string[]).includes(src.kind) || ['stage', 'atk', 'hp', 'party', 'anvil', 'rank', 'push'].includes(src.kind);
+  if (!known) return made;
+  return {
+    index: Math.floor(num(src.index, 0)), kind: src.kind as GuideQuest['kind'], target: num(src.target, 1, 1), base: num(src.base, 0),
+    reward: numbers(src.reward) as GuideQuest['reward'],
+    ...(typeof src.stage === 'number' ? { stage: num(src.stage, 1, 1) } : {}),
+  };
+}
+
 /** 저장본을 현재 스키마에 맞춘다. 없는 필드는 초깃값으로 채우고 깨진 값은 버린다. */
 export function restoreSave(saved: unknown, base: SaveState = initialState()): SaveState {
   const s = record(saved);
@@ -106,6 +146,17 @@ export function restoreSave(saved: unknown, base: SaveState = initialState()): S
     if (HERO_MAP.has(id)) heroes[id] = { star: Math.floor(num(record(v).star, 1, 1, MAX_STAR)), shards: num(record(v).shards, 0) };
   }
   const relics = numbers(s.relics);
+  const legacy = s.legacy === true;
+  const stage = Math.max(1, Math.floor(num(s.stage, base.stage)));
+  // v1은 모든 콘텐츠가 열려 있었다. 쓰던 기능을 다시 잠그지 않는다.
+  const unlocked = legacy
+    ? [...FEATURE_IDS]
+    : FEATURE_IDS.filter((id) => featuresAt(stage - 1).includes(id) || strings(s.unlocked).includes(id));
+  const open = openSlots(unlocked);
+  const counters = legacy ? { summon: num(s.summonCount, 0), forge: num(s.boxesOpened, 0) } : restoreCounts(s.counters);
+  const picks = record(s.picks);
+  const attendance = record(s.attendance);
+  const notice = record(s.notice);
   const presets = record(s.presets);
   const gear: unknown[] = Array.isArray(s.gear) ? s.gear : [];
   const auto = record(s.autoForge);
@@ -128,13 +179,15 @@ export function restoreSave(saved: unknown, base: SaveState = initialState()): S
     stone: num(s.stone, base.stone),
     scroll: num(s.scroll, base.scroll),
     memory: num(s.memory, base.memory),
-    stage: Math.max(1, Math.floor(num(s.stage, base.stage))),
+    haste: num(s.haste, 0),
+    picks: { SR: num(picks.SR, 0), SSR: num(picks.SSR, 0), UR: num(picks.UR, 0) },
+    stage,
     waves: num(s.waves, 0),
     autoBoss: bool(s.autoBoss, base.autoBoss),
     speed: s.speed === 2 ? 2 : 1,
     heroes,
     presets: Object.fromEntries(
-      PRESET_IDS.map((id) => [id, restorePreset(base.presets[id], presets[id], heroes, relics)]),
+      PRESET_IDS.map((id) => [id, restorePreset(base.presets[id], presets[id], heroes, relics, open)]),
     ) as SaveState['presets'],
     gear: base.gear.map((g, i): SlotGear => {
       const src = record(gear[i]);
@@ -147,6 +200,7 @@ export function restoreSave(saved: unknown, base: SaveState = initialState()): S
     selectedSlot: Math.floor(num(s.selectedSlot, 0, 0, SLOT_COUNT - 1)),
     anvilLevel: Math.floor(num(s.anvilLevel, 1, 1, ANVIL_MAX)),
     anvilExp: num(s.anvilExp, 0),
+    anvilEnd: num(s.anvilEnd, 0),
     boxesOpened: num(s.boxesOpened, 0),
     pending: isRecord(s.pending) ? (s.pending as unknown as SaveState['pending']) : null,
     autoForge: {
@@ -163,6 +217,9 @@ export function restoreSave(saved: unknown, base: SaveState = initialState()): S
     },
     tactics: numbers(s.tactics),
     summonCount: num(s.summonCount, 0),
+    mileage: num(s.mileage, 0),
+    summonClaimed: num(s.summonClaimed, 0),
+    rank: Math.floor(num(s.rank, 0, 0, RANKS.length - 1)),
     relics,
     adventure: {
       chapter: Math.max(1, Math.floor(num(adventure.chapter, 1))),
@@ -181,12 +238,27 @@ export function restoreSave(saved: unknown, base: SaveState = initialState()): S
       dailyClaimed: bool(arena.dailyClaimed, false),
       tierClaimed: num(arena.tierClaimed, 0),
     },
+    unlocked,
+    celebrate: FEATURE_IDS.filter((id) => strings(s.celebrate).includes(id) && unlocked.includes(id)),
+    tutorials: legacy ? [...TUTORIAL_IDS] : strings(s.tutorials),
+    guide: restoreGuide(s.guide, () =>
+      makeGuide(legacy ? GUIDE_SCRIPT.length : 0, { stage, counters, unlocked, keys: DAILY_KEYS, tries: ARENA_TRIES })),
+    counters,
+    daily: restoreTally(s.daily, base.daily),
+    weekly: restoreTally(s.weekly, base.weekly),
+    achievements: numbers(s.achievements),
+    pass: Math.floor(num(s.pass, 0)),
+    attendance: { count: num(attendance.count, 0), last: str(attendance.last, ''), supply: str(attendance.supply, '') },
+    notice: typeof notice.from === 'number' && typeof notice.to === 'number' ? { from: notice.from, to: notice.to } : null,
     day: str(s.day, base.day),
     lastSeen: num(s.lastSeen, base.lastSeen),
     settings: {
       sound: bool(settings.sound, true),
       volume: num(settings.volume, 0.5, 0, 1),
       unit: settings.unit === 'korean' ? 'korean' : 'alpha',
+      effects: bool(settings.effects, true),
+      damageText: settings.damageText === 'crit' || settings.damageText === 'off' ? settings.damageText : 'all',
+      skipSummon: bool(settings.skipSummon, false),
     },
   };
 }

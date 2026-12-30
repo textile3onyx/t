@@ -1,13 +1,15 @@
 import { arenaPower, ARENA_TIME, FOE_OFFSETS, tierOf } from '../data/arena';
 import { DUNGEONS, type DungeonReward } from '../data/dungeons';
-import { THEMES, type ThemeId } from '../data/stages';
+import { rankOf, TRIAL } from '../data/ranks';
+import { THEMES, themeOf, type ThemeId } from '../data/stages';
 import { formatNumber } from '../lib/format';
 import { useGame } from '../store/gameStore';
 import type { ArenaState, DungeonId } from '../store/types';
 import { useUi } from '../store/uiStore';
 import { adventureFoes, runMods, type AdventureRun } from './adventure';
 import { battleController } from './battleController';
-import { arenaFoe, arenaUnits, partyUnits, type ArenaFoe } from './encounterBuilder';
+import { arenaFoe, arenaUnits, partyUnits, trialBoss, type ArenaFoe } from './encounterBuilder';
+import { trialReady } from './progress';
 import { computeParty, partyOf } from './stats';
 
 const DUNGEON_THEME: Record<DungeonId, ThemeId> = { golem: 'cathedral', brazier: 'ash', ruins: 'fungal' };
@@ -39,6 +41,31 @@ export function launchDungeon(id: DungeonId, level: number): boolean {
       const title = `${def.name} ${level}단계`;
       const lines = won ? rewardLines(useGame.getState().dungeonCleared(id, level)) : [];
       useUi.setState({ result: { mode: 'dungeon', won, title, lines, dungeon: id } });
+    },
+  });
+}
+
+/** 주인공 승급 시험. 동료 없이 1:1로 싸우고 이기면 계급이 오른다. */
+export function launchTrial(): boolean {
+  const s = useGame.getState();
+  if (!trialReady(s)) return false;
+  const next = s.rank + 1;
+  const def = rankOf(next);
+  const party = partyOf(s, 'stage');
+  const solo = { ...party, members: party.members.filter((m) => m.hero.leader) };
+  return battleController.startSpecial({
+    mode: 'trial',
+    title: '승급 시험',
+    sub: `${def.name}에 도전`,
+    foeName: def.trial?.name ?? '',
+    theme: themeOf(s.stage).id,
+    config: { allies: partyUnits(solo), allyTeam: party.teamMods, waves: [trialBoss(next)], timeLimit: TRIAL.time },
+    onEnd: (won) => {
+      if (won) useGame.getState().trialCleared();
+      const lines = won
+        ? [{ label: '계급', value: `${rankOf(next - 1).name} → ${def.name}` }, { label: '이그나 능력치', value: `×${def.mult}` }]
+        : [];
+      useUi.setState({ result: { mode: 'trial', won, title: `${def.name} 승급 시험`, lines } });
     },
   });
 }

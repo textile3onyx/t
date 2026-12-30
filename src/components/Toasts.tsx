@@ -36,18 +36,19 @@ export function Toasts() {
 export function CpToast() {
   const cp = useGame((s) => partyOf(s, 'stage').cp);
   const format = useFormat();
+  const hold = useUi((s) => s.revealing); // 소환 결과를 미리 흘리지 않는다
   const shown = useRef(cp);
   const [pop, setPop] = useState<{ id: number; diff: number } | null>(null);
 
   useEffect(() => {
-    if (Math.abs(cp - shown.current) < 1) return;
+    if (hold || Math.abs(cp - shown.current) < 1) return;
     const timer = setTimeout(() => {
       const diff = cp - shown.current;
       shown.current = cp;
       if (Math.abs(diff) >= 1) setPop({ id: Date.now(), diff });
     }, 140);
     return () => clearTimeout(timer);
-  }, [cp]);
+  }, [cp, hold]);
 
   useEffect(() => {
     if (!pop) return;

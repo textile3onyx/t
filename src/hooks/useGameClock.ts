@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { configureSound } from '@/lib/sound';
+import { configureSound, play } from '@/lib/sound';
 import { offlineReward, useGame } from '@/store/gameStore';
 import { flushSave } from '@/store/storage';
 import { useUi } from '@/store/uiStore';
@@ -12,6 +12,19 @@ export function useGameClock(): void {
   const volume = useGame((s) => s.settings.volume);
 
   useEffect(() => configureSound(sound, volume), [sound, volume]);
+
+  // 모루 승급은 어느 탭에 있든 시간이 되면 끝난다.
+  useEffect(() => {
+    const check = () => {
+      const level = useGame.getState().finishAnvil();
+      if (level === null) return;
+      play('legend');
+      useUi.getState().toast(`모루가 Lv.${level}이 되었습니다. 더 높은 등급이 나옵니다.`, 'good');
+    };
+    check();
+    const timer = setInterval(check, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const resume = () => {

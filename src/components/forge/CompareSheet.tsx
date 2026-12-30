@@ -1,11 +1,13 @@
 import { Hammer } from 'lucide-react';
 import { useMemo } from 'react';
+import { openSlots } from '@/data/features';
 import { dismantleValue, gradeOf, PARTS, type Equip } from '@/data/equipment';
 import { play } from '@/lib/sound';
 import { equipDelta, useGame } from '@/store/gameStore';
 import { Button } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';
 import { HeroPortrait } from '../ui/HeroPortrait';
+import { LockedSlot } from '../ui/LockedSlot';
 import { Sheet } from '../ui/Sheet';
 import { Delta, Num } from '../ui/bits';
 import { CompareTable, EquipFace } from './equipView';
@@ -15,6 +17,7 @@ export function CompareSheet({ item }: { item: Equip }) {
   const gear = useGame((s) => s.gear);
   const heroes = useGame((s) => s.presets.stage.heroes);
   const slot = useGame((s) => s.selectedSlot);
+  const open = useGame((s) => openSlots(s.unlocked));
   const autoOn = useGame((s) => s.autoForge.on);
   const { selectSlot, equipPending, dismantlePending, setAutoForge } = useGame.getState();
   // 슬롯 5개의 전투력 변화를 한꺼번에 보여 준다. 장비가 같으면 다시 계산하지 않는다.
@@ -63,6 +66,7 @@ export function CompareSheet({ item }: { item: Equip }) {
             className="flex-1 flex-col !gap-1"
             variant={delta > 0 ? 'primary' : 'secondary'}
             sfx={null}
+            data-tour="compare-equip"
             onClick={() => {
               play('equip');
               equipPending(slot);
@@ -105,14 +109,15 @@ export function CompareSheet({ item }: { item: Equip }) {
               type="button"
               aria-pressed={i === slot}
               aria-label={`${i + 1}번 슬롯`}
+              disabled={i >= open}
               onClick={() => {
                 play('tap');
                 selectSlot(i);
               }}
               className={`flex flex-col items-center gap-1 rounded-xl py-1.5 ${i === slot ? 'bg-soot-600' : 'bg-soot-800 hover:bg-soot-700'}`}
             >
-              {hero ? <HeroPortrait id={hero} className="size-10" /> : <span className="grid size-10 place-items-center rounded-[10px] bg-soot-950 text-bone-mute">{i + 1}</span>}
-              <Delta value={d} className="text-xs" />
+              {i >= open ? <LockedSlot slot={i} className="size-10" /> : hero ? <HeroPortrait id={hero} className="size-10" /> : <span className="grid size-10 place-items-center rounded-[10px] bg-soot-950 text-bone-mute">{i + 1}</span>}
+              {i < open ? <Delta value={d} className="text-xs" /> : <span className="text-xs text-bone-mute">잠김</span>}
             </button>
           );
         })}

@@ -82,7 +82,7 @@ const SUB_POOL: { key: ModKey; max: number }[] = [
 ];
 
 /** 장비 주 능력치의 스테이지당 성장률 */
-export const EQUIP_GROWTH = 1.062;
+export const EQUIP_GROWTH = 1.085;
 
 let serial = 0;
 
@@ -137,28 +137,46 @@ export function enhanceMult(level: number): number {
 
 // ── 모루 ───────────────────────────────────────────────────
 export const ANVIL_MAX = 15;
-/** Lv.n → Lv.n+1에 필요한 모루 경험치 */
-export const ANVIL_EXP: readonly number[] = [15, 45, 100, 180, 320, 560, 950, 1600, 2600, 4200, 6600, 10000, 15000, 22000];
+/** Lv.n → Lv.n+1 승급을 시작하는 데 필요한 모루 경험치 */
+export const ANVIL_EXP: readonly number[] = [12, 45, 120, 260, 500, 900, 1500, 2500, 4000, 6500, 10000, 15000, 22000, 32000];
 /** 상자 1개를 열 때의 기본 경험치 */
 export const ANVIL_OPEN_EXP = 1;
 
+const MIN = 60;
+const HOUR = 3600;
+/** Lv.n → Lv.n+1 승급에 걸리는 시간(초) */
+export const ANVIL_TIME: readonly number[] = [
+  MIN, 5 * MIN, 15 * MIN, 40 * MIN, 90 * MIN, 3 * HOUR, 5 * HOUR, 8 * HOUR, 12 * HOUR, 18 * HOUR, 24 * HOUR, 36 * HOUR, 48 * HOUR, 72 * HOUR,
+];
+/** 가속권 1장이 줄이는 시간(초)과 1분을 건너뛰는 레드 다이아 */
+export const HASTE_SECONDS = 5 * MIN;
+export const HASTE_DIA_PER_MIN = 2;
+
+export function anvilUpgradeGold(level: number): number {
+  return safe(Math.round(250 * powSafe(3, level - 1)));
+}
+
+export function hasteDia(secondsLeft: number): number {
+  return Math.max(1, Math.ceil(secondsLeft / 60) * HASTE_DIA_PER_MIN);
+}
+
 /** 모루 레벨별 드랍 확률(%). 열은 일반·고급·희귀·영웅·전설·신화·고대 순서이고 행의 합은 100이다. */
 export const ANVIL_TABLE: readonly (readonly number[])[] = [
-  [80, 20, 0, 0, 0, 0, 0],
-  [68, 29, 3, 0, 0, 0, 0],
-  [56, 36, 8, 0, 0, 0, 0],
-  [45, 40, 14, 1, 0, 0, 0],
-  [35, 41, 21, 3, 0, 0, 0],
-  [26, 40, 28, 6, 0, 0, 0],
-  [18, 37, 34, 10.5, 0.5, 0, 0],
-  [11, 32, 39, 16.5, 1.5, 0, 0],
-  [6, 26, 42, 23, 3, 0, 0],
-  [3, 19, 42, 30, 5.9, 0.1, 0],
-  [0, 13, 39, 37, 10.5, 0.5, 0],
-  [0, 8, 33, 42, 15.8, 1.2, 0],
-  [0, 4, 26, 44, 23, 2.95, 0.05],
-  [0, 0, 20, 43, 31, 5.7, 0.3],
-  [0, 0, 12, 40, 38, 9, 1],
+  [88, 12, 0, 0, 0, 0, 0],
+  [80, 19.2, 0.8, 0, 0, 0, 0],
+  [71, 27, 2, 0, 0, 0, 0],
+  [61, 34, 4.9, 0.1, 0, 0, 0],
+  [51, 39, 9.6, 0.4, 0, 0, 0],
+  [42, 42, 15, 0.98, 0.02, 0, 0],
+  [34, 43, 21, 1.93, 0.07, 0, 0],
+  [27, 42.5, 27, 3.3, 0.2, 0, 0],
+  [20, 41, 33, 5.5, 0.48, 0.02, 0],
+  [14, 38, 38.5, 8.5, 0.95, 0.05, 0],
+  [9, 34, 43, 12.2, 1.7, 0.1, 0],
+  [5, 29, 46, 17, 2.8, 0.2, 0],
+  [2, 23, 48, 22, 4.55, 0.44, 0.01],
+  [0, 17, 48, 27.2, 7, 0.77, 0.03],
+  [0, 11, 46, 32, 9.7, 1.2, 0.1],
 ];
 
 export function anvilRow(level: number): readonly number[] {
@@ -169,14 +187,8 @@ export function rollGrade(anvilLevel: number, rng: Rng = Math.random): number {
   return pickWeighted(anvilRow(anvilLevel), rng);
 }
 
-export function gainAnvilExp(level: number, exp: number, gain: number): { level: number; exp: number } {
-  let lv = level;
-  let e = exp + gain;
-  while (lv < ANVIL_MAX) {
-    const need = ANVIL_EXP[lv - 1] ?? Infinity;
-    if (e < need) break;
-    e -= need;
-    lv += 1;
-  }
-  return { level: lv, exp: lv >= ANVIL_MAX ? 0 : e };
+/** 경험치는 다음 승급에 필요한 만큼까지만 쌓인다. 레벨은 골드와 시간을 들여 직접 올린다. */
+export function gainAnvilExp(level: number, exp: number, gain: number): number {
+  if (level >= ANVIL_MAX) return 0;
+  return Math.min(ANVIL_EXP[level - 1] ?? 0, exp + gain);
 }

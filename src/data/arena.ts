@@ -38,7 +38,7 @@ export function tierOf(score: number): TierDef {
 
 /** 승점의 스테이지 환산 전력. 승점이 높을수록 상대가 강해진다. */
 export function arenaPower(score: number): number {
-  return Math.max(1, 3 + (score - ARENA_START) / 22);
+  return Math.max(1, 28 + (score - ARENA_START) / 22);
 }
 
 /** 상대가 나보다 높을수록 많이 얻는다. */

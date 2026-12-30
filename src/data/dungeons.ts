@@ -29,7 +29,7 @@ export interface DungeonDef {
 
 /** 던전 단계의 스테이지 환산 난이도 */
 export function dungeonPower(level: number): number {
-  return 2 + (level - 1) * 3.5;
+  return 15 + (level - 1) * 2.5;
 }
 
 export function golemGuardHits(level: number): number {
@@ -43,7 +43,7 @@ export const DUNGEONS: Record<DungeonId, DungeonDef> = {
     id: 'golem', name: '황금 골렘의 성벽', color: '#e8b64a', time: 60, rewardName: '골드',
     gimmick: `성벽이 서 있는 동안 모든 타격은 1로 고정된다. 타수를 다 깎으면 ${GOLEM.open}초 동안 무너져 ${pct(GOLEM.exposed)} 피해를 받는다.`,
     tip: '난타하는 투사, 받아치는 검사를 세워 타수를 늘리세요.',
-    reward: (level) => ({ gold: safe(killGold(dungeonPower(level) + 3) * 260) }),
+    reward: (level) => ({ gold: safe(killGold(dungeonPower(level) + 3) * 480) }),
     build: (level) => ({
       rule: 'golem', timeLimit: 60, guardHits: golemGuardHits(level),
       waves: [[bossUnit('goldGolem', enemyScale(dungeonPower(level)), { hp: 13, atk: 1.6 }, 2.4)]],

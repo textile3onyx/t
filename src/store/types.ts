@@ -1,5 +1,7 @@
 import type { Equip, PartId } from '../data/equipment';
+import type { FeatureId } from '../data/features';
 import type { GrowthId } from '../data/growth';
+import type { Counts, GuideQuest } from '../data/quests';
 import type { UnitMode } from '../lib/format';
 import type { AdventureRun } from '../engine/adventure';
 
@@ -63,11 +65,29 @@ export interface AutoForge {
   scope: 'slot' | 'all';
 }
 
+export type DamageTextMode = 'all' | 'crit' | 'off';
+
 export interface Settings {
   sound: boolean;
   volume: number;
   unit: UnitMode;
+  /** 끄면 파티클·투사체·흔들림 없이 타격만 그린다 */
+  effects: boolean;
+  damageText: DamageTextMode;
+  /** 소환 연출을 건너뛰고 바로 결과를 연다 */
+  skipSummon: boolean;
 }
+
+/** 일일·주간 숙제 장부. key가 바뀌면(날짜·주) 통째로 비운다. */
+export interface Tally {
+  key: string;
+  counts: Counts;
+  claimed: string[];
+  /** 받은 활약도 상자 수. 낮은 점수부터 차례로 받는다. */
+  chests: number;
+}
+
+export type PickRarity = 'SR' | 'SSR' | 'UR';
 
 /** LocalStorage에 저장되는 전체 상태 */
 export interface SaveState {
@@ -80,6 +100,10 @@ export interface SaveState {
   stone: number;
   scroll: number;
   memory: number;
+  /** 모루 승급 가속권 */
+  haste: number;
+  /** 등급 확정 소환권 */
+  picks: Record<PickRarity, number>;
 
   stage: number;
   waves: number;
@@ -93,6 +117,8 @@ export interface SaveState {
 
   anvilLevel: number;
   anvilExp: number;
+  /** 모루 승급이 끝나는 시각(ms). 0이면 승급 중이 아니다. */
+  anvilEnd: number;
   boxesOpened: number;
   pending: Equip | null;
   autoForge: AutoForge;
@@ -100,11 +126,33 @@ export interface SaveState {
   growth: Record<GrowthId, number>;
   tactics: Record<string, number>;
   summonCount: number;
+  mileage: number;
+  /** 받은 소환 레벨 보상 수 */
+  summonClaimed: number;
+  /** 주인공 계급 번호 */
+  rank: number;
   relics: Record<string, number>;
 
   adventure: { chapter: number; bestDay: number; run: AdventureRun | null };
   dungeons: Record<DungeonId, DungeonState>;
   arena: ArenaState;
+
+  /** 열린 콘텐츠와, 아직 축하 화면을 보지 않은 콘텐츠 */
+  unlocked: FeatureId[];
+  celebrate: FeatureId[];
+  /** 끝낸 튜토리얼 묶음 */
+  tutorials: string[];
+  guide: GuideQuest;
+  counters: Counts;
+  daily: Tally;
+  weekly: Tally;
+  /** 업적별로 받은 단계 수 */
+  achievements: Record<string, number>;
+  /** 받은 스테이지 패스 칸 수 */
+  pass: number;
+  attendance: { count: number; last: string; supply: string };
+  /** 구버전 세이브를 옮긴 뒤 한 번 보여 주는 안내. 조정 전후의 스테이지 */
+  notice: { from: number; to: number } | null;
 
   day: string;
   lastSeen: number;

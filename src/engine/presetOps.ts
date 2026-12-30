@@ -1,6 +1,6 @@
 import { CLASSES } from '../data/classes';
-import { getHero, LEADER_ID } from '../data/heroes';
-import type { Preset } from '../store/types';
+import { getHero, LEADER_ID, RARITY, STAR_POWER, starIndex } from '../data/heroes';
+import type { Preset, SaveState } from '../store/types';
 
 export type PresetError = 'leader' | 'full';
 export type PresetResult = { ok: true; preset: Preset } | { ok: false; error: PresetError };
@@ -32,13 +32,13 @@ export function moveSlotToCell(preset: Preset, slot: number, cell: number): Pres
   return ok(p);
 }
 
-/** 명단의 영웅을 칸에 세운다. */
-export function placeHero(preset: Preset, heroId: string, cell: number): PresetResult {
+/** 명단의 영웅을 칸에 세운다. open은 열려 있는 출격 슬롯 수다. */
+export function placeHero(preset: Preset, heroId: string, cell: number, open: number): PresetResult {
   const current = preset.heroes.indexOf(heroId);
   if (current >= 0) return moveSlotToCell(preset, current, cell);
   const p = clone(preset);
   const occupied = slotAtCell(p, cell);
-  const empty = p.heroes.indexOf(null);
+  const empty = p.heroes.findIndex((h, i) => h === null && i < open);
   if (occupied >= 0) {
     if (p.heroes[occupied] === LEADER_ID) {
       // 주인공은 뺄 수 없다. 빈 슬롯이 있으면 그쪽으로 비켜 준다.
@@ -71,9 +71,24 @@ export function removeSlot(preset: Preset, slot: number): PresetResult {
   return ok(p);
 }
 
-/** 직업별 추천 열에 맞춰 칸을 자동으로 정한다. */
-export function autoArrange(preset: Preset): Preset {
+/**
+ * 가장 강한 동료로 열린 슬롯을 채우고 직업별 추천 열에 세운다.
+ * 이미 나가 있는 동료는 쓰던 슬롯(장비)을 그대로 쓴다.
+ */
+export function autoArrange(preset: Preset, owned: SaveState['heroes'], open: number): Preset {
   const p = clone(preset);
+  const strength = (id: string) => {
+    const h = getHero(id);
+    return RARITY[h.rarity].power * (STAR_POWER[starIndex(owned[id]?.star ?? 1)] ?? 1) * (h.atk + h.hp + h.def);
+  };
+  const ranked = Object.keys(owned).filter((id) => id !== LEADER_ID).sort((a, b) => strength(b) - strength(a));
+  const chosen = new Set([LEADER_ID, ...ranked.slice(0, open - 1)]);
+  p.heroes = p.heroes.map((id, i) => (i < open && id && chosen.has(id) ? id : null));
+  for (const id of chosen) {
+    if (p.heroes.includes(id)) continue;
+    const slot = p.heroes.findIndex((h, i) => h === null && i < open);
+    if (slot >= 0) p.heroes[slot] = id;
+  }
   const free = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8]);
   const rows = [1, 0, 2];
   p.heroes.forEach((id, slot) => {

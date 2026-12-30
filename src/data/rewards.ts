@@ -1,0 +1,30 @@
+/** 퀘스트·업적·패스·출석·해금이 공통으로 쓰는 보상 꾸러미 */
+export interface Reward {
+  /** 현재 스테이지 처치 골드의 몇 배인지. 후반에도 골드 보상이 낡지 않는다. */
+  kills?: number;
+  dia?: number;
+  ticket?: number;
+  box?: number;
+  stone?: number;
+  scroll?: number;
+  memory?: number;
+  haste?: number;
+  /** 등급 확정 소환권 */
+  pickSR?: number;
+  pickSSR?: number;
+  pickUR?: number;
+}
+
+export const REWARD_KEYS = ['kills', 'dia', 'ticket', 'box', 'stone', 'scroll', 'memory', 'haste', 'pickSR', 'pickSSR', 'pickUR'] as const;
+export type RewardKey = (typeof REWARD_KEYS)[number];
+
+export const REWARD_NAME: Record<RewardKey, string> = {
+  kills: '골드', dia: '레드 다이아', ticket: '소환권', box: '단조 상자', stone: '강화석', scroll: '병법서', memory: '고대의 기억',
+  haste: '가속권', pickSR: 'SR 확정권', pickSSR: 'SSR 확정권', pickUR: 'UR 확정권',
+};
+
+export function mergeRewards(list: readonly Reward[]): Reward {
+  const out: Reward = {};
+  for (const r of list) for (const k of REWARD_KEYS) if (r[k]) out[k] = (out[k] ?? 0) + (r[k] ?? 0);
+  return out;
+}

@@ -1,50 +1,45 @@
-import { Anvil, Castle, Compass, Sparkles, TrendingUp, Users, type LucideIcon } from 'lucide-react';
-import { DUNGEON_IDS } from '@/data/dungeons';
-import { GROWTH, GROWTH_IDS } from '@/data/growth';
-import { MAX_STAR, STAR_COST } from '@/data/heroes';
-import { SUMMON_COST_DIA } from '@/data/summon';
-import { bulkCost } from '@/lib/math';
+import { Anvil, Castle, Compass, Lock, Sparkles, TrendingUp, Users, type LucideIcon } from 'lucide-react';
+import { FEATURE_MAP, TAB_FEATURE, type TabId } from '@/data/features';
+import { stageLabel } from '@/data/stages';
+import { ALERTS } from '@/engine/progress';
+import { openTab } from '@/hooks/navigate';
 import { play } from '@/lib/sound';
-import { useGame, type GameState } from '@/store/gameStore';
-import { useUi, type TabId } from '@/store/uiStore';
+import { useGame } from '@/store/gameStore';
+import { useUi } from '@/store/uiStore';
+import { RedDot } from './ui/bits';
 
-const ITEMS: { id: TabId; label: string; icon: LucideIcon; alert: (s: GameState) => boolean }[] = [
-  { id: 'forge', label: '단조', icon: Anvil, alert: (s) => s.pending !== null },
-  { id: 'party', label: '편성', icon: Users, alert: (s) => s.presets.stage.heroes.includes(null) && Object.keys(s.heroes).length > s.presets.stage.heroes.filter(Boolean).length },
-  { id: 'growth', label: '성장', icon: TrendingUp, alert: (s) => GROWTH_IDS.some((id) => s.gold >= bulkCost(GROWTH[id].cost, GROWTH[id].costGrowth, s.growth[id], 10)) },
-  {
-    id: 'summon', label: '소환', icon: Sparkles,
-    alert: (s) =>
-      s.ticket + Math.floor(s.dia / SUMMON_COST_DIA) >= 10 ||
-      Object.values(s.heroes).some((h) => h.star < MAX_STAR && h.shards >= (STAR_COST[h.star - 1] ?? Infinity)),
-  },
-  { id: 'adventure', label: '모험', icon: Compass, alert: (s) => s.adventure.run !== null && s.adventure.run.status !== 'active' },
-  { id: 'dungeon', label: '던전', icon: Castle, alert: (s) => DUNGEON_IDS.some((id) => s.dungeons[id].keys > 0) || !s.arena.dailyClaimed },
+const ITEMS: { id: TabId; label: string; icon: LucideIcon }[] = [
+  { id: 'forge', label: '단조', icon: Anvil },
+  { id: 'party', label: '편성', icon: Users },
+  { id: 'growth', label: '성장', icon: TrendingUp },
+  { id: 'summon', label: '소환', icon: Sparkles },
+  { id: 'adventure', label: '모험', icon: Compass },
+  { id: 'dungeon', label: '던전', icon: Castle },
 ];
 
 function NavItem({ item }: { item: (typeof ITEMS)[number] }) {
-  const active = useUi((s) => s.tab === item.id);
-  const alert = useGame(item.alert);
-  const Icon = item.icon;
+  const feature = TAB_FEATURE[item.id];
+  const open = useGame((s) => s.unlocked.includes(feature));
+  const active = useUi((s) => s.tab === item.id) && open;
+  const alert = useGame((s) => open && ALERTS[item.id](s));
+  const need = stageLabel(FEATURE_MAP.get(feature)?.stage ?? 1);
+  const Icon = open ? item.icon : Lock;
   return (
     <button
       type="button"
+      data-tour={`nav-${item.id}`}
       aria-current={active ? 'page' : undefined}
+      aria-label={open ? item.label : `${item.label} 잠김, 스테이지 ${need} 클리어 시 해금`}
       onClick={() => {
-        play('tap');
-        useUi.getState().setTab(item.id);
+        if (openTab(item.id)) play('tap');
       }}
-      className={`relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 transition-colors duration-150 ${active ? 'text-[#ffd9b0]' : 'text-bone-mute hover:text-bone'}`}
+      className={`relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 transition-colors duration-150 [@media(max-height:700px)]:h-14 ${active ? 'text-[#ffd9b0]' : open ? 'text-bone-mute hover:text-bone' : 'text-[#7d6f7c]'}`}
     >
-      <span className={`grid h-8 w-12 place-items-center rounded-full transition-colors duration-150 ${active ? 'bg-ember-deep text-white' : ''}`}>
-        <Icon size={21} strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
+      <span className={`grid h-8 w-12 place-items-center rounded-full transition-colors duration-150 [@media(max-height:700px)]:h-7 ${active ? 'bg-ember-deep text-white' : ''}`}>
+        <Icon size={open ? 21 : 17} strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
       </span>
-      <span className="text-xs leading-none font-bold">{item.label}</span>
-      {alert && !active && (
-        <span className="absolute top-2 left-[calc(50%+10px)] size-2.5 rounded-full border-2 border-soot-850 bg-ember">
-          <span className="sr-only">확인할 내용 있음</span>
-        </span>
-      )}
+      <span className="text-xs leading-none font-bold">{open ? item.label : `${item.label} ${need}`}</span>
+      {alert && !active && <RedDot className="top-1.5 left-[calc(50%+10px)]" />}
     </button>
   );
 }

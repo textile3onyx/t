@@ -1,6 +1,6 @@
 import type { PartId } from '@/data/equipment';
 
-export type CurrencyIcon = 'gold' | 'dia' | 'box' | 'ticket' | 'stone' | 'scroll' | 'memory' | 'key' | 'exp' | 'coin';
+export type CurrencyIcon = 'gold' | 'dia' | 'box' | 'ticket' | 'stone' | 'scroll' | 'memory' | 'key' | 'exp' | 'coin' | 'haste' | 'mileage' | 'pickSR' | 'pickSSR' | 'pickUR';
 
 const INK = '#1a1018';
 
@@ -12,6 +12,15 @@ export function GameIcon({ name, size = 16, className }: { name: CurrencyIcon; s
     </svg>
   );
 }
+
+/** 등급 확정 소환권: 등급 색 봉투에 별 하나 */
+const pickArt = (fill: string, edge: string) => (
+  <>
+    <path d="M2.500 6.500h19v11h-19Z" fill={fill} />
+    <path d="m2.500 6.500 9.500 7 9.500-7" fill="none" stroke={edge} strokeWidth="1.300" />
+    <path d="m12 8.800 1.500 3 3.300.4-2.400 2.300.6 3.300-3-1.600-3 1.600.6-3.300-2.400-2.300 3.300-.4Z" fill="#fff3cf" strokeWidth="1" />
+  </>
+);
 
 const ART: Record<CurrencyIcon, React.ReactNode> = {
   gold: (
@@ -83,6 +92,21 @@ const ART: Record<CurrencyIcon, React.ReactNode> = {
       <path d="M9.500 9h5v5h-5Z" fill="#59636e" stroke="none" />
     </>
   ),
+  haste: (
+    <>
+      <path d="M6 2.500h12v3.200c0 3-2.500 4.500-4 6.300 1.500 1.800 4 3.300 4 6.300v3.200H6v-3.200c0-3 2.500-4.500 4-6.300-1.500-1.800-4-3.300-4-6.300Z" fill="#d9e9ef" />
+      <path d="M8 5.500h8c-.300 1.800-2.500 3-4 4.700-1.500-1.700-3.700-2.900-4-4.700Zm0 14c0-2.500 2.500-3.500 4-5 1.500 1.500 4 2.500 4 5Z" fill="#ff8a3d" stroke="none" />
+    </>
+  ),
+  mileage: (
+    <>
+      <circle cx="12" cy="12" r="9.500" fill="#4b3a8a" />
+      <path d="m12 5 2 4.500 4.800.5-3.600 3.300 1 4.800L12 15.700 7.800 18.100l1-4.800L5.200 10l4.800-.5Z" fill="#c9b6ff" stroke="none" />
+    </>
+  ),
+  pickSR: pickArt('#8a5bc4', '#e2ccff'),
+  pickSSR: pickArt('#d49a2e', '#fff0c0'),
+  pickUR: pickArt('#d2334a', '#ffd0d4'),
 };
 
 const PART_ART: Record<PartId, string> = {

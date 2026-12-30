@@ -1,0 +1,195 @@
+import { ARENA_TRIES, tierIndex } from '../data/arena';
+import { DUNGEON_IDS } from '../data/dungeons';
+import { ANVIL_EXP, ANVIL_MAX, anvilUpgradeGold } from '../data/equipment';
+import { openSlots, type FeatureId } from '../data/features';
+import { GROWTH } from '../data/growth';
+import { HEROES, MAX_STAR, STAR_COST } from '../data/heroes';
+import {
+  ACHIEVEMENTS, achievementTarget, CHEST_POINTS, DAILY_CHESTS, DAILY_QUESTS, isStateKind, PASS_LENGTH, passStep, WEEKLY_CHESTS, WEEKLY_QUESTS,
+  type AchievementDef, type CounterId, type Counts, type GuideContext, type GuideQuest, type QuestDef,
+} from '../data/quests';
+import { RANKS } from '../data/ranks';
+import type { Reward } from '../data/rewards';
+import { killGold } from '../data/stages';
+import { MILEAGE, SUMMON_COST_DIA, SUMMON_LEVEL_REWARDS, summonLevel } from '../data/summon';
+import { isTacticUnlocked, tacticCost, TACTICS } from '../data/tactics';
+import { bulkCost, safe } from '../lib/math';
+import { localDayKey } from '../lib/time';
+import type { SaveState, Tally } from '../store/types';
+
+/** 숙제·업적·해금의 규칙. 화면과 스토어가 같은 판정을 쓰도록 순수 함수로만 둔다. */
+
+export const isOpen = (s: Pick<SaveState, 'unlocked'>, id: FeatureId): boolean => s.unlocked.includes(id);
+
+export function addCounts(a: Counts, b: Counts): Counts {
+  const out: Counts = { ...a };
+  for (const k of Object.keys(b) as CounterId[]) out[k] = safe((out[k] ?? 0) + (b[k] ?? 0));
+  return out;
+}
+
+/** 행동 하나를 누적·일일·주간 장부에 함께 적는다. */
+export function bump(s: Pick<SaveState, 'counters' | 'daily' | 'weekly'>, add: Counts): Pick<SaveState, 'counters' | 'daily' | 'weekly'> {
+  return {
+    counters: addCounts(s.counters, add),
+    daily: { ...s.daily, counts: addCounts(s.daily.counts, add) },
+    weekly: { ...s.weekly, counts: addCounts(s.weekly.counts, add) },
+  };
+}
+
+export function grant(s: SaveState, r: Reward): Partial<SaveState> {
+  return {
+    gold: safe(s.gold + Math.ceil((r.kills ?? 0) * killGold(s.stage))),
+    dia: safe(s.dia + (r.dia ?? 0)),
+    ticket: safe(s.ticket + (r.ticket ?? 0)),
+    box: safe(s.box + (r.box ?? 0)),
+    stone: safe(s.stone + (r.stone ?? 0)),
+    scroll: safe(s.scroll + (r.scroll ?? 0)),
+    memory: safe(s.memory + (r.memory ?? 0)),
+    haste: safe(s.haste + (r.haste ?? 0)),
+    picks: { SR: s.picks.SR + (r.pickSR ?? 0), SSR: s.picks.SSR + (r.pickSSR ?? 0), UR: s.picks.UR + (r.pickUR ?? 0) },
+  };
+}
+
+// ── 길잡이 ─────────────────────────────────────────────────
+export function guideContext(s: SaveState): GuideContext {
+  return {
+    stage: s.stage, counters: s.counters, unlocked: s.unlocked,
+    keys: DUNGEON_IDS.reduce((sum, id) => sum + s.dungeons[id].keys, 0),
+    tries: s.arena.tries,
+  };
+}
+
+export function guideValue(s: SaveState, q: GuideQuest = s.guide): number {
+  if (!isStateKind(q.kind)) return Math.max(0, (s.counters[q.kind as CounterId] ?? 0) - q.base);
+  switch (q.kind) {
+    case 'stage':
+      return s.stage - 1;
+    case 'atk':
+      return s.growth.atk;
+    case 'hp':
+      return s.growth.hp;
+    case 'party':
+      return s.presets.stage.heroes.filter(Boolean).length;
+    case 'anvil':
+      return s.anvilLevel;
+    case 'push':
+      return s.stage > (q.stage ?? 0) ? q.target : Math.max(0, (s.counters.challenge ?? 0) - q.base);
+    default:
+      return s.rank;
+  }
+}
+
+export const guideDone = (s: SaveState): boolean => guideValue(s) >= s.guide.target;
+
+// ── 일일·주간 ───────────────────────────────────────────────
+export type Board = 'daily' | 'weekly';
+export const QUESTS: Record<Board, readonly QuestDef[]> = { daily: DAILY_QUESTS, weekly: WEEKLY_QUESTS };
+export const CHESTS: Record<Board, readonly Reward[]> = { daily: DAILY_CHESTS, weekly: WEEKLY_CHESTS };
+
+export function questReady(tally: Tally, q: QuestDef): boolean {
+  return !tally.claimed.includes(q.id) && (tally.counts[q.counter] ?? 0) >= q.target;
+}
+
+export function activity(board: Board, tally: Tally): number {
+  return QUESTS[board].reduce((sum, q) => sum + (tally.claimed.includes(q.id) ? q.points : 0), 0);
+}
+
+/** 지금 받을 수 있는 활약도 상자 수 */
+export function chestsReady(board: Board, tally: Tally): number {
+  const points = activity(board, tally);
+  return CHEST_POINTS.filter((p, i) => i >= tally.chests && points >= p).length;
+}
+
+const boardAlert = (s: SaveState, board: Board) => QUESTS[board].some((q) => questReady(s[board], q)) || chestsReady(board, s[board]) > 0;
+
+// ── 업적 ───────────────────────────────────────────────────
+export function achievementValue(s: SaveState, def: AchievementDef): number {
+  switch (def.source) {
+    case 'stage':
+      return s.stage - 1;
+    case 'hero':
+      return Object.keys(s.heroes).length;
+    case 'level':
+      return s.userLevel;
+    default:
+      return s.counters[def.source] ?? 0;
+  }
+}
+
+export function achievementState(s: SaveState, def: AchievementDef): { tier: number; value: number; target: number; ready: boolean; done: boolean } {
+  const tier = s.achievements[def.id] ?? 0;
+  const target = achievementTarget(def, tier);
+  const value = achievementValue(s, def);
+  return { tier, value, target, ready: value >= target, done: def.source === 'hero' && target > HEROES.length };
+}
+
+// ── 패스·출석 ───────────────────────────────────────────────
+/** 받을 수 있는 패스 칸 수 */
+export function passReady(s: SaveState): number {
+  let n = 0;
+  while (s.pass + n < PASS_LENGTH && s.stage - 1 >= passStep(s.pass + n).stage) n += 1;
+  return n;
+}
+
+export const attendReady = (s: SaveState, today = localDayKey()): boolean => s.attendance.last !== today;
+export const supplyReady = (s: SaveState, today = localDayKey()): boolean => s.attendance.supply !== today;
+
+// ── 승급전 ─────────────────────────────────────────────────
+export function trialReady(s: SaveState): boolean {
+  const next = RANKS[s.rank + 1];
+  return isOpen(s, 'promotion') && next !== undefined && s.userLevel >= next.level && s.stage - 1 >= next.stage;
+}
+
+// ── 모루 ───────────────────────────────────────────────────
+export function anvilState(s: Pick<SaveState, 'anvilLevel' | 'anvilExp' | 'anvilEnd' | 'gold'>): { max: boolean; need: number; full: boolean; gold: number; working: boolean } {
+  const working = s.anvilEnd > 0;
+  // 승급하는 동안에도 상자 경험치는 다음 레벨 몫으로 쌓인다.
+  const level = s.anvilLevel + (working ? 1 : 0);
+  const max = level >= ANVIL_MAX;
+  const need = max ? 0 : (ANVIL_EXP[level - 1] ?? 0);
+  return { max, need, full: !working && !max && s.anvilExp >= need, gold: anvilUpgradeGold(s.anvilLevel), working };
+}
+
+/** 소환 레벨 보상·확정권·천장 중 받을 것이 있는지 */
+export function summonBonusReady(s: SaveState): boolean {
+  return (
+    s.summonClaimed < Math.min(SUMMON_LEVEL_REWARDS.length, summonLevel(s.summonCount) - 1) ||
+    s.picks.SR + s.picks.SSR + s.picks.UR > 0 || MILEAGE.some((m) => s.mileage >= m.cost)
+  );
+}
+
+// ── 빨간 점 ─────────────────────────────────────────────────
+export const ALERTS = {
+  quest: (s: SaveState) => boardAlert(s, 'daily') || boardAlert(s, 'weekly'),
+  achievement: (s: SaveState) => ACHIEVEMENTS.some((a) => { const st = achievementState(s, a); return st.ready && !st.done; }),
+  pass: (s: SaveState) => passReady(s) > 0,
+  attend: (s: SaveState) => attendReady(s) || supplyReady(s),
+  rank: trialReady,
+  forge: (s: SaveState) => {
+    const a = anvilState(s);
+    return s.pending !== null || (a.working ? Date.now() >= s.anvilEnd : a.full && s.gold >= a.gold) || (s.box >= 10 && !s.autoForge.on);
+  },
+  party: (s: SaveState) => {
+    const used = s.presets.stage.heroes.filter(Boolean).length;
+    return used < openSlots(s.unlocked) && Object.keys(s.heroes).length > used;
+  },
+  growth: (s: SaveState) => {
+    const g = GROWTH.atk;
+    const h = GROWTH.hp;
+    if (s.gold >= Math.min(bulkCost(g.cost, g.costGrowth, s.growth.atk, 5), bulkCost(h.cost, h.costGrowth, s.growth.hp, 5))) return true;
+    return isOpen(s, 'tactic') && tacticAlert(s);
+  },
+  summon: (s: SaveState) =>
+    s.ticket + Math.floor(s.dia / SUMMON_COST_DIA) >= 10 || summonBonusReady(s) ||
+    Object.values(s.heroes).some((h) => h.star < MAX_STAR && h.shards >= (STAR_COST[h.star - 1] ?? Infinity)),
+  adventure: (s: SaveState) => s.adventure.run !== null && s.adventure.run.status !== 'active',
+  dungeon: (s: SaveState) => DUNGEON_IDS.some((id) => s.dungeons[id].keys > 0) || (isOpen(s, 'arena') && arenaAlert(s)),
+} as const;
+
+export function tacticAlert(s: SaveState): boolean {
+  return TACTICS.some((t) => (s.tactics[t.id] ?? 0) < t.max && isTacticUnlocked(t, s.tactics) && s.scroll >= tacticCost(t, s.tactics[t.id] ?? 0));
+}
+
+export function arenaAlert(s: SaveState): boolean {
+  return !s.arena.dailyClaimed || tierIndex(s.arena.score) > s.arena.tierClaimed || s.arena.tries >= ARENA_TRIES;
+}

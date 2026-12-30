@@ -1,9 +1,10 @@
 import { CLASSES, PASSIVE } from '../data/classes';
 import { ELEMENTS, ELEMENT_IDS, RAINBOW_SYNERGY, type ElementId } from '../data/elements';
 import { enhanceMult, PART_IDS, subMods } from '../data/equipment';
-import { growthValue } from '../data/growth';
+import { growthBonus, growthValue } from '../data/growth';
 import { getHero, HERO_MAP, ownedValue, RARITY, STAR_POWER, starIndex, type HeroDef } from '../data/heroes';
 import { addMods, type ModKey, type Mods } from '../data/mods';
+import { rankOf } from '../data/ranks';
 import { relicMods } from '../data/relics';
 import { TACTICS } from '../data/tactics';
 import { clamp, safe } from '../lib/math';
@@ -12,7 +13,7 @@ import { columnDef } from './formation';
 
 export type StatSource = Pick<
   SaveState,
-  'userLevel' | 'heroes' | 'presets' | 'gear' | 'growth' | 'tactics' | 'relics'
+  'userLevel' | 'heroes' | 'presets' | 'gear' | 'growth' | 'tactics' | 'relics' | 'rank'
 >;
 
 export interface UnitStats {
@@ -134,9 +135,11 @@ export function buildStats(
   star: number,
   flat: { atk: number; hp: number; def: number; critRate: number; critDmg: number },
   mods: Mods,
+  /** 주인공 계급 배율 */
+  rank = 1,
 ): UnitStats {
   const cls = CLASSES[hero.cls];
-  const power = RARITY[hero.rarity].power * (STAR_POWER[starIndex(star)] ?? 1);
+  const power = RARITY[hero.rarity].power * (STAR_POWER[starIndex(star)] ?? 1) * rank;
   return {
     atk: Math.max(1, safe(flat.atk * cls.atk * hero.atk * power * (1 + (mods.atkPct ?? 0)))),
     hp: Math.max(1, safe(flat.hp * cls.hp * hero.hp * power * (1 + (mods.hpPct ?? 0)))),
@@ -179,6 +182,8 @@ export function computeParty(src: StatSource, presetId: PresetId, runMods?: Mods
     critRate: growthValue('critRate', src.growth.critRate),
     critDmg: growthValue('critDmg', src.growth.critDmg),
   };
+  // 단련 구간 보너스는 장비까지 더한 고정 합에 곱한다.
+  const step = { atk: 1 + growthBonus(src.growth.atk), hp: 1 + growthBonus(src.growth.hp), def: 1 + growthBonus(src.growth.def) };
   const members: PartyMember[] = [];
   preset.heroes.forEach((id, slot) => {
     const hero = id ? HERO_MAP.get(id) : undefined;
@@ -193,13 +198,14 @@ export function computeParty(src: StatSource, presetId: PresetId, runMods?: Mods
       hero,
       star,
       {
-        atk: BASE.atk * lvMult + grow.atk + gear.atk,
-        hp: BASE.hp * lvMult + grow.hp + gear.hp,
-        def: BASE.def * lvMult + grow.def + gear.def,
+        atk: (BASE.atk * lvMult + grow.atk + gear.atk) * step.atk,
+        hp: (BASE.hp * lvMult + grow.hp + gear.hp) * step.hp,
+        def: (BASE.def * lvMult + grow.def + gear.def) * step.def,
         critRate: grow.critRate,
         critDmg: grow.critDmg,
       },
       mods,
+      hero.leader ? rankOf(src.rank).mult : 1,
     );
     members.push({ slot, hero, star, cell, stats, cp: combatPower(stats) });
   });
@@ -222,7 +228,8 @@ export function partyOf(src: StatSource, presetId: PresetId): Party {
     hit.src.gear === src.gear &&
     hit.src.growth === src.growth &&
     hit.src.tactics === src.tactics &&
-    hit.src.relics === src.relics
+    hit.src.relics === src.relics &&
+    hit.src.rank === src.rank
   ) {
     return hit.party;
   }

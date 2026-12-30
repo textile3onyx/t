@@ -49,6 +49,15 @@ export function Stars({ star, size = 11 }: { star: number; size?: number }) {
   );
 }
 
+/** 받을 것이 있다는 빨간 점. 부모에 relative가 필요하다. */
+export function RedDot({ className = '-top-0.5 -right-0.5' }: { className?: string }) {
+  return (
+    <span className={`pointer-events-none absolute size-3 rounded-full border-2 border-soot-850 bg-[#ff4338] ${className}`}>
+      <span className="sr-only">확인할 내용 있음</span>
+    </span>
+  );
+}
+
 export function Segmented<T extends string | number>({
   value, options, onChange, label, className = '',
 }: {
@@ -69,7 +78,7 @@ export function Segmented<T extends string | number>({
           className={`relative min-h-9 flex-1 rounded-[7px] px-2 text-[13px] font-bold transition-colors duration-150 ${o.value === value ? 'bg-soot-700 text-bone shadow-[inset_0_1px_0_rgba(255,240,220,0.16)]' : 'text-bone-mute hover:text-bone'}`}
         >
           {o.label}
-          {o.badge && <span className="absolute top-1 right-1 size-2 rounded-full bg-ember" />}
+          {o.badge && <RedDot className="top-0.5 right-0.5" />}
         </button>
       ))}
     </div>

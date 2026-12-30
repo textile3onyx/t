@@ -2,16 +2,20 @@ import type { ClassId } from './classes';
 import type { ElementId } from './elements';
 import type { ModKey } from './mods';
 
-export type Rarity = 'R' | 'SR' | 'SSR' | 'UR';
+export type Rarity = 'N' | 'UC' | 'R' | 'SR' | 'SSR' | 'UR';
 
-export const RARITIES: readonly Rarity[] = ['R', 'SR', 'SSR', 'UR'];
+export const RARITIES: readonly Rarity[] = ['N', 'UC', 'R', 'SR', 'SSR', 'UR'];
+/** 등급 서열. 0이 가장 낮다. */
+export const rarityRank = (r: Rarity): number => RARITIES.indexOf(r);
 
-export const RARITY: Record<Rarity, { name: string; color: string; deep: string; power: number; owned: number }> = {
+export const RARITY: Record<Rarity, { name: string; label: string; color: string; deep: string; power: number; owned: number }> = {
   // power: 출격 능력치 배율, owned: ★1 보유 효과 기준값
-  R: { name: 'R', color: '#8fa7bd', deep: '#2b3642', power: 1, owned: 0.012 },
-  SR: { name: 'SR', color: '#b583ea', deep: '#3b2356', power: 1.22, owned: 0.022 },
-  SSR: { name: 'SSR', color: '#f0b849', deep: '#5a3a0c', power: 1.52, owned: 0.04 },
-  UR: { name: 'UR', color: '#ff5d5d', deep: '#5e1420', power: 1.9, owned: 0.07 },
+  N: { name: 'N', label: '일반', color: '#a9a2a6', deep: '#312c33', power: 0.72, owned: 0.004 },
+  UC: { name: 'UC', label: '고급', color: '#7fbf6a', deep: '#22361e', power: 0.86, owned: 0.007 },
+  R: { name: 'R', label: '희귀', color: '#5ea8e0', deep: '#17344d', power: 1, owned: 0.012 },
+  SR: { name: 'SR', label: '영웅', color: '#b583ea', deep: '#3b2356', power: 1.22, owned: 0.022 },
+  SSR: { name: 'SSR', label: '전설', color: '#f0b849', deep: '#5a3a0c', power: 1.52, owned: 0.04 },
+  UR: { name: 'UR', label: '신화', color: '#ff4d5e', deep: '#5e1022', power: 1.9, owned: 0.07 },
 };
 
 export type StatusKind = 'stun' | 'silence' | 'bleed' | 'burn' | 'atkUp' | 'defUp' | 'defDown' | 'regen';
@@ -94,11 +98,11 @@ export interface HeroDef {
 
 export const LEADER_ID = 'igna';
 
-/** 5속성 × 4직업, 칸마다 정확히 한 명 */
+/** R 이상은 5속성 × 4직업 칸마다 정확히 한 명, N·UC는 초반 자리를 채우는 용병이다. */
 export const HEROES: readonly HeroDef[] = [
   // ── 불 ─────────────────────────────
   {
-    id: 'igna', name: '이그나', title: '잿불의 계승자', rarity: 'SSR', element: 'fire', cls: 'swordsman', leader: true,
+    id: 'igna', name: '이그나', title: '잿불의 계승자', rarity: 'R', element: 'fire', cls: 'swordsman', leader: true,
     atk: 1.05, hp: 1.1, def: 1.05, critRate: 0.12, critDmg: 0.6, owned: 'atkPct',
     skill: { name: '불씨 가르기', cd: 7, target: 'row', hits: 2, coef: 1.7, effects: [{ kind: 'burn', chance: 0.7, dur: 4, val: 0.18 }], vfx: 'flame' },
     lore: '꺼진 왕국의 마지막 화로에서 불씨 하나를 훔쳐 나왔다. 그 불이 아직 꺼지지 않았다.',
@@ -241,6 +245,120 @@ export const HEROES: readonly HeroDef[] = [
     lore: '백 수 앞을 읽는다. 읽지 못한 단 한 수 때문에 심연에 떨어졌다.',
     look: { skin: '#cfc4dc', hair: '#3a2a5e', hairStyle: 'long', armor: '#241a3a', trim: '#b07be0', cape: '#160f26', head: 'crown', weapon: 'orb', metal: '#c89aff', robe: true },
   },
+  // ── N 용병 ─────────────────────────
+  {
+    id: 'dolsoe', name: '돌쇠', title: '마을 장정', rarity: 'N', element: 'nature', cls: 'guardian',
+    atk: 0.95, hp: 1.02, def: 1.0, critRate: 0.04, critDmg: 0.5, owned: 'hpPct',
+    skill: { name: '몸으로 막기', cd: 12, target: 'single', hits: 1, coef: 1.0, shield: 0.06, vfx: 'quake' },
+    lore: '삽 한 자루로 마을 어귀를 지켰다. 품삯은 감자였다.',
+    look: { skin: '#e2b188', hair: '#3f2d22', hairStyle: 'short', armor: '#8a7a55', trim: '#d9c79a', head: 'strawhat', weapon: 'shovel', bulky: true },
+  },
+  {
+    id: 'gildo', name: '길도', title: '성문 보초', rarity: 'N', element: 'light', cls: 'guardian',
+    atk: 1.0, hp: 0.98, def: 1.05, critRate: 0.04, critDmg: 0.5, owned: 'defPct',
+    skill: { name: '창 막아서기', cd: 12, target: 'single', hits: 1, coef: 1.2, effects: [{ kind: 'stun', chance: 0.2, dur: 0.8 }], vfx: 'slash' },
+    lore: '교대가 오지 않은 지 삼 년째다. 아직 근무 중이라고 우긴다.',
+    look: { skin: '#edc6a2', hair: '#6b5a44', hairStyle: 'short', armor: '#7d8087', trim: '#b9a36a', head: 'helm', weapon: 'lance', metal: '#b8bcc4' },
+  },
+  {
+    id: 'seni', name: '세니', title: '허수아비 검사', rarity: 'N', element: 'nature', cls: 'swordsman',
+    atk: 1.0, hp: 1.0, def: 0.95, critRate: 0.07, critDmg: 0.5, owned: 'atkPct',
+    skill: { name: '어깨너머 검술', cd: 9, target: 'single', hits: 2, coef: 0.8, vfx: 'slash' },
+    lore: '허수아비를 상대로 천 번 이겼다.',
+    look: { skin: '#f0cfae', hair: '#a9823f', hairStyle: 'ponytail', armor: '#6f7f52', trim: '#cbbf87', head: 'none', weapon: 'sword', metal: '#a8a49a' },
+  },
+  {
+    id: 'ben', name: '벤', title: '탈영병', rarity: 'N', element: 'dark', cls: 'swordsman',
+    atk: 1.02, hp: 0.95, def: 1.0, critRate: 0.08, critDmg: 0.5, owned: 'critDmg',
+    skill: { name: '도망치며 베기', cd: 9, target: 'lowest', hits: 1, coef: 1.7, vfx: 'slash' },
+    lore: '도망친 날의 날씨를 정확히 기억한다. 맑았다.',
+    look: { skin: '#d9b493', hair: '#4d4650', hairStyle: 'spiky', armor: '#4b4a58', trim: '#8d8798', head: 'bandana', weapon: 'sword', metal: '#9a97a4' },
+  },
+  {
+    id: 'pik', name: '피크', title: '숯장수', rarity: 'N', element: 'fire', cls: 'fighter',
+    atk: 1.0, hp: 1.0, def: 0.95, critRate: 0.06, critDmg: 0.5, owned: 'atkPct',
+    skill: { name: '달군 부지깽이', cd: 9, target: 'single', hits: 2, coef: 0.75, effects: [{ kind: 'burn', chance: 0.3, dur: 3, val: 0.1 }], vfx: 'flame' },
+    lore: '얼굴의 검댕은 씻어도 지워지지 않는다. 씻은 적은 없다.',
+    look: { skin: '#b98a6a', hair: '#2c2424', hairStyle: 'bald', armor: '#5a3a32', trim: '#c9764a', head: 'bandana', weapon: 'hammer', beard: '#2c2424', bulky: true },
+  },
+  {
+    id: 'rat', name: '라트', title: '하수구 도굴꾼', rarity: 'N', element: 'water', cls: 'fighter',
+    atk: 1.03, hp: 0.95, def: 0.95, critRate: 0.08, critDmg: 0.5, owned: 'critDmg',
+    skill: { name: '구정물 끼얹기', cd: 10, target: 'random', hits: 3, coef: 0.55, vfx: 'wave' },
+    lore: '금니가 많은 도시일수록 하수구가 깊다고 믿는다.',
+    look: { skin: '#c7b299', hair: '#5a6a6e', hairStyle: 'wild', armor: '#3f5456', trim: '#8fa7a2', head: 'goggles', weapon: 'axes' },
+  },
+  {
+    id: 'mari', name: '마리', title: '우물지기', rarity: 'N', element: 'water', cls: 'strategist',
+    atk: 0.95, hp: 1.02, def: 1.0, critRate: 0.05, critDmg: 0.5, owned: 'hpPct',
+    skill: { name: '시원한 물 한 바가지', cd: 12, target: 'all', hits: 1, coef: 0.4, heal: 0.08, vfx: 'wave' },
+    lore: '우물이 마르던 날 처음 마을을 나섰다.',
+    look: { skin: '#f3d6be', hair: '#7a5236', hairStyle: 'twin', armor: '#5b7f98', trim: '#dbe6ea', head: 'none', weapon: 'staff', metal: '#8fb9cf', robe: true },
+  },
+  {
+    id: 'tomi', name: '토미', title: '횃불잡이', rarity: 'N', element: 'fire', cls: 'strategist',
+    atk: 1.02, hp: 0.95, def: 0.95, critRate: 0.06, critDmg: 0.5, owned: 'defPct',
+    skill: { name: '횃불 휘두르기', cd: 11, target: 'all', hits: 1, coef: 0.6, effects: [{ kind: 'burn', chance: 0.25, dur: 3, val: 0.08 }], vfx: 'flame' },
+    lore: '어둠이 무서워 횃불을 들었다. 지금은 횃불이 조금 무섭다.',
+    look: { skin: '#f1cba6', hair: '#c97a3a', hairStyle: 'bob', armor: '#6a4a3a', trim: '#e6b873', head: 'hood', weapon: 'match', robe: true },
+  },
+  // ── UC 용병 ────────────────────────
+  {
+    id: 'hilda', name: '힐다', title: '여관 문지기', rarity: 'UC', element: 'fire', cls: 'guardian',
+    atk: 1.02, hp: 1.02, def: 1.0, critRate: 0.05, critDmg: 0.5, owned: 'hpPct',
+    skill: { name: '문 닫을 시간', cd: 11, target: 'row', hits: 1, coef: 1.1, shield: 0.08, vfx: 'quake' },
+    lore: '취객 백이십 명을 하룻밤에 재웠다. 전부 주먹으로.',
+    look: { skin: '#efc3a0', hair: '#b7472f', hairStyle: 'ponytail', armor: '#7a4a3a', trim: '#e8c07a', head: 'none', weapon: 'towershield', metal: '#a36a48', bulky: true },
+  },
+  {
+    id: 'abel', name: '아벨', title: '순찰 기사', rarity: 'UC', element: 'light', cls: 'swordsman',
+    atk: 1.0, hp: 1.03, def: 1.03, critRate: 0.08, critDmg: 0.5, owned: 'defPct',
+    skill: { name: '정석 베기', cd: 8, target: 'single', hits: 2, coef: 1.0, effects: [{ kind: 'defDown', chance: 0.4, dur: 3, val: 0.12 }], vfx: 'slash' },
+    lore: '순찰 일지를 하루도 거르지 않았다. 나라가 망한 날도 썼다.',
+    look: { skin: '#f0cba8', hair: '#c9a96a', hairStyle: 'short', armor: '#8a93a3', trim: '#e2c878', cape: '#5a4a6a', head: 'helm', weapon: 'sword', metal: '#d6dbe4' },
+  },
+  {
+    id: 'kori', name: '코리', title: '빙판 결투사', rarity: 'UC', element: 'water', cls: 'swordsman',
+    atk: 1.05, hp: 0.97, def: 0.95, critRate: 0.12, critDmg: 0.5, owned: 'critDmg',
+    skill: { name: '미끄러지는 찌르기', cd: 8, target: 'single', hits: 3, coef: 0.7, vfx: 'ice' },
+    lore: '얼음 위에서만 진 적이 없다.',
+    look: { skin: '#f4ddce', hair: '#a9d3e6', hairStyle: 'bob', armor: '#4c6f8c', trim: '#e6f3f8', head: 'mask', weapon: 'rapier', metal: '#cfe8f4' },
+  },
+  {
+    id: 'moro', name: '모로', title: '작살잡이', rarity: 'UC', element: 'water', cls: 'fighter',
+    atk: 1.04, hp: 1.02, def: 0.98, critRate: 0.08, critDmg: 0.55, owned: 'atkPct',
+    skill: { name: '작살 던지기', cd: 9, target: 'lowest', hits: 2, coef: 1.0, effects: [{ kind: 'bleed', chance: 0.5, dur: 4, val: 0.1 }], vfx: 'wave' },
+    lore: '고래를 놓친 뒤로 바다를 떠났다. 고래는 아직 살아 있다.',
+    look: { skin: '#a06f4e', hair: '#1f2c36', hairStyle: 'bald', armor: '#35586a', trim: '#c9d8dc', head: 'bandana', weapon: 'trident', metal: '#b9cbd2', beard: '#1f2c36' },
+  },
+  {
+    id: 'lino', name: '리노', title: '들개 사냥꾼', rarity: 'UC', element: 'nature', cls: 'fighter',
+    atk: 1.05, hp: 1.0, def: 0.95, critRate: 0.1, critDmg: 0.5, owned: 'atkPct',
+    skill: { name: '도끼 난타', cd: 8, target: 'single', hits: 4, coef: 0.55, vfx: 'slash' },
+    lore: '들개 서른 마리를 길들이고 서른한 마리째에게 물렸다.',
+    look: { skin: '#cf9d74', hair: '#5a6b3a', hairStyle: 'wild', armor: '#6b5236', trim: '#a9b86a', head: 'horns', weapon: 'woodaxe' },
+  },
+  {
+    id: 'pell', name: '펠', title: '종지기', rarity: 'UC', element: 'light', cls: 'fighter',
+    atk: 1.0, hp: 1.08, def: 1.02, critRate: 0.05, critDmg: 0.5, owned: 'hpPct',
+    skill: { name: '정오의 타종', cd: 10, target: 'all', hits: 1, coef: 0.75, effects: [{ kind: 'stun', chance: 0.15, dur: 0.8 }], vfx: 'beam' },
+    lore: '종이 떨어진 뒤로는 망치만 들고 다닌다. 시간은 여전히 정확하다.',
+    look: { skin: '#e9c39c', hair: '#d8d0c0', hairStyle: 'short', armor: '#9a8660', trim: '#f0dba0', head: 'none', weapon: 'hammer', beard: '#d8d0c0', bulky: true },
+  },
+  {
+    id: 'ceda', name: '세다', title: '약초꾼', rarity: 'UC', element: 'nature', cls: 'strategist',
+    atk: 0.95, hp: 1.05, def: 1.0, critRate: 0.05, critDmg: 0.5, owned: 'hpPct',
+    skill: { name: '쓴 약 달이기', cd: 11, target: 'all', hits: 1, coef: 0.45, heal: 0.12, vfx: 'root' },
+    lore: '쓸수록 잘 듣는다고 한다. 본인은 절대 마시지 않는다.',
+    look: { skin: '#e6c3a0', hair: '#7a8f52', hairStyle: 'long', armor: '#5f6f45', trim: '#d9e0a8', head: 'hood', weapon: 'staff', metal: '#a5c86a', robe: true },
+  },
+  {
+    id: 'nokt', name: '녹트', title: '금서 필경사', rarity: 'UC', element: 'dark', cls: 'strategist',
+    atk: 1.05, hp: 0.96, def: 0.96, critRate: 0.08, critDmg: 0.55, owned: 'skillDmg',
+    skill: { name: '잘못 읽은 주문', cd: 10, target: 'all', hits: 2, coef: 0.45, effects: [{ kind: 'silence', chance: 0.25, dur: 1.5 }], vfx: 'void' },
+    lore: '베껴 쓰다 보니 외웠고, 외우다 보니 들렸다.',
+    look: { skin: '#d9cbd6', hair: '#4a3a6a', hairStyle: 'bob', armor: '#3a3052', trim: '#a88fd6', head: 'circlet', weapon: 'book', metal: '#c9b3f0', robe: true },
+  },
 ];
 
 export const HERO_MAP: ReadonlyMap<string, HeroDef> = new Map(HEROES.map((h) => [h.id, h]));
@@ -251,12 +369,9 @@ export function getHero(id: string): HeroDef {
   return hero;
 }
 
-export const SUMMON_POOL: Record<Rarity, HeroDef[]> = {
-  R: HEROES.filter((h) => h.rarity === 'R' && !h.leader),
-  SR: HEROES.filter((h) => h.rarity === 'SR' && !h.leader),
-  SSR: HEROES.filter((h) => h.rarity === 'SSR' && !h.leader),
-  UR: HEROES.filter((h) => h.rarity === 'UR' && !h.leader),
-};
+export const SUMMON_POOL = Object.fromEntries(
+  RARITIES.map((r) => [r, HEROES.filter((h) => h.rarity === r && !h.leader)]),
+) as Record<Rarity, HeroDef[]>;
 
 export const MAX_STAR = 5;
 /** ★n → ★n+1에 드는 조각 */
@@ -267,7 +382,7 @@ export const STAR_POWER: readonly number[] = [1, 1.15, 1.32, 1.52, 1.75];
 export const STAR_OWNED: readonly number[] = [1, 1.8, 2.8, 4.2, 6.5];
 export const SHARDS_PER_DUPLICATE = 10;
 /** ★5 이후의 중복은 병법서로 바뀐다 */
-export const MAXED_DUPLICATE_SCROLLS: Record<Rarity, number> = { R: 5, SR: 12, SSR: 40, UR: 120 };
+export const MAXED_DUPLICATE_SCROLLS: Record<Rarity, number> = { N: 1, UC: 2, R: 5, SR: 12, SSR: 40, UR: 120 };
 
 export function starIndex(star: number): number {
   return Math.min(MAX_STAR, Math.max(1, Math.floor(star))) - 1;

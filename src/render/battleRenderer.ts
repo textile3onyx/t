@@ -1,10 +1,12 @@
 import { ELEMENTS } from '../data/elements';
-import type { SkillVfx } from '../data/heroes';
+import { LEADER_ID, type SkillVfx } from '../data/heroes';
+import { rankOf } from '../data/ranks';
 import type { ThemeId } from '../data/stages';
 import { BRAZIER, type Battle, type BattleEvent, type TextTone, type Unit } from '../engine/battle';
 import { alpha } from '../lib/color';
 import { formatNumber } from '../lib/format';
 import { clamp } from '../lib/math';
+import type { DamageTextMode } from '../store/types';
 import { buildBackdrop, drawLoop, HORIZON, PALETTES, type Backdrop } from './backdrop';
 import { BOX, unitSprite } from './sprites';
 
@@ -89,6 +91,11 @@ export class BattleRenderer {
   private time = 0;
   private banner: { text: string; sub: string; t: number; color: string } | null = null;
   private readonly calm: boolean;
+  /** 끄면 파티클·투사체·스킬 이펙트·흔들림을 만들지 않는다 */
+  effectsOn = true;
+  textMode: DamageTextMode = 'all';
+  /** 주인공 계급. 오라의 색과 크기를 정한다. */
+  rank = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -132,11 +139,16 @@ export class BattleRenderer {
     return (this.h * (1 - HORIZON) - 20) / 3;
   }
 
+  private get colGap(): number {
+    return Math.min(this.w * 0.112, 56);
+  }
+
   private cellPos(side: 0 | 1, cell: number): { x: number; y: number } {
     const row = Math.floor(cell / 3);
     const col = cell % 3;
-    const dx = Math.min(this.w * 0.128, 62);
-    const x = this.w * 0.085 + col * dx + (2 - row) * 5;
+    // 양쪽 가장자리의 아이콘 열과 겹치지 않게 안쪽으로 들인다.
+    const dx = this.colGap;
+    const x = this.w * 0.05 + 46 + col * dx + (2 - row) * 5;
     const y = this.h * HORIZON + 14 + (row + 0.74) * this.rowGap;
     return { x: side === 0 ? x : this.w - x, y };
   }
@@ -261,6 +273,7 @@ export class BattleRenderer {
   }
 
   private skillEffect(vfx: SkillVfx, x: number, y: number, size: number): void {
+    if (!this.effectsOn) return;
     const color = VFX_COLOR[vfx];
     const after = (delay: number, dur: number, draw: Effect['draw']) => this.effects.push({ t: -delay, dur, draw });
     switch (vfx) {
@@ -388,7 +401,7 @@ export class BattleRenderer {
       return;
     }
     if (e.crit) {
-      this.addText(c.x + jitter, c.y - 14, `${formatNumber(e.amount)}!`, 19, '#ffc94a', true, 0.95);
+      this.addText(c.x + jitter, c.y - 14, `${formatNumber(e.amount)}!`, 19, '#ffc94a', true, 0.95, true);
       this.burst(c.x, c.y, '#ffd873', 6, 130);
       if (c.u.side === 1) this.addShake(1.6);
     } else {
@@ -406,6 +419,7 @@ export class BattleRenderer {
   }
 
   private onInferno(): void {
+    if (!this.effectsOn) return;
     this.addShake(9);
     this.effects.push({
       t: 0, dur: 0.8,
@@ -424,10 +438,11 @@ export class BattleRenderer {
 
   // ── 연출 부품 ───────────────────────────────────────────────
   private addShake(n: number): void {
-    if (!this.calm) this.shake = Math.min(12, this.shake + n);
+    if (!this.calm && this.effectsOn) this.shake = Math.min(12, this.shake + n);
   }
 
-  private addText(x: number, y: number, text: string, size: number, color: string, display: boolean, dur: number): void {
+  private addText(x: number, y: number, text: string, size: number, color: string, display: boolean, dur: number, crit = false): void {
+    if (this.textMode === 'off' || (this.textMode === 'crit' && !crit)) return;
     if (this.texts.length > 46) this.texts.shift();
     // 긴 문구는 화면 밖으로 잘리지 않게 폭만큼 안쪽으로 당긴다. 한글은 글자당 대략 글자 크기만큼 차지한다.
     const half = display ? (text.length * size) / 2 : 14;
@@ -446,6 +461,7 @@ export class BattleRenderer {
   }
 
   private burst(x: number, y: number, color: string, count: number, speed: number, gravity = 220): void {
+    if (!this.effectsOn) return;
     const n = this.calm ? Math.ceil(count / 4) : count;
     for (let i = 0; i < n && this.particles.length < 280; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -458,6 +474,7 @@ export class BattleRenderer {
   }
 
   private ring(x: number, y: number, r: number, color: string, dur: number): void {
+    if (!this.effectsOn) return;
     this.effects.push({
       t: 0, dur,
       draw: (ctx, p) => {
@@ -485,6 +502,7 @@ export class BattleRenderer {
   }
 
   private projectile(b: Battle, src: number, dst: number, color: string, dur: number): void {
+    if (!this.effectsOn) return;
     const a = this.center(b, src);
     const c = this.center(b, dst);
     if (!a || !c) return;
@@ -512,6 +530,7 @@ export class BattleRenderer {
   }
 
   private bolt(x0: number, y0: number, x1: number, y1: number, color: string, dur: number, width: number, delay = 0): void {
+    if (!this.effectsOn) return;
     this.effects.push({ t: -delay, dur, draw: (ctx, p) => this.drawBolt(ctx, x0, y0, x1, y1, color, p, width) });
   }
 
@@ -573,7 +592,7 @@ export class BattleRenderer {
   private drawTiles(theme: ThemeId): void {
     const { ctx } = this;
     const p = PALETTES[theme];
-    const hw = Math.min(this.w * 0.128, 62) * 0.47;
+    const hw = this.colGap * 0.47;
     const hh = this.rowGap * 0.42;
     for (const side of [0, 1] as const) {
       for (let cell = 0; cell < 9; cell++) {
@@ -656,6 +675,8 @@ export class BattleRenderer {
     ctx.ellipse(v.x + ox + enter, v.y + 2, 17 * size, 5 * size, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    if (u.alive && u.side === 0 && u.init.sprite.type === 'hero' && u.init.sprite.id === LEADER_ID) this.drawAura(x, y, size);
+
     const sprite = unitSprite(u.init, Math.ceil(this.dpr * 1.2));
     ctx.save();
     ctx.translate(x, y);
@@ -697,6 +718,51 @@ export class BattleRenderer {
         ctx.fill();
       }
     }
+  }
+
+  /** 주인공 계급 오라. 계급이 오를수록 고리와 불티가 하나씩 늘고 빛기둥이 높아진다. */
+  private drawAura(x: number, y: number, size: number): void {
+    const color = rankOf(this.rank).aura;
+    if (!color) return;
+    const { ctx } = this;
+    const n = this.rank;
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 2.6);
+    const rx = (20 + n * 1.6) * size;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    if (this.effectsOn) {
+      const height = (34 + n * 7) * size;
+      const g = ctx.createLinearGradient(0, y + 4, 0, y - height);
+      g.addColorStop(0, alpha(color, 0.34 + 0.1 * pulse));
+      g.addColorStop(1, alpha(color, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x - rx, y);
+      ctx.quadraticCurveTo(x - rx * 0.7, y - height * 0.6, x - rx * 0.35, y - height);
+      ctx.lineTo(x + rx * 0.35, y - height);
+      ctx.quadraticCurveTo(x + rx * 0.7, y - height * 0.6, x + rx, y);
+      ctx.ellipse(x, y, rx, rx * 0.3, 0, 0, Math.PI);
+      ctx.fill();
+    }
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < Math.min(3, 1 + Math.floor(n / 2)); i++) {
+      ctx.strokeStyle = alpha(color, 0.75 - i * 0.2);
+      ctx.beginPath();
+      ctx.ellipse(x, y + 1, rx * (1 + i * 0.22 + pulse * 0.05), rx * (0.3 + i * 0.07), 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (this.effectsOn && !this.calm) {
+      ctx.fillStyle = color;
+      for (let i = 0; i < 3 + n * 2; i++) {
+        const life = (this.time * (0.5 + (i % 3) * 0.12) + i * 0.37) % 1;
+        const angle = i * 2.4 + this.time * 0.8;
+        ctx.globalAlpha = Math.sin(life * Math.PI) * 0.9;
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(angle) * rx * (1 - life * 0.4), y - life * (36 + n * 6) * size, 1.6 - life * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   private drawBars(u: Unit): void {

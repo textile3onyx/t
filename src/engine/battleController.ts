@@ -1,5 +1,5 @@
 import type { ThemeId } from '../data/stages';
-import { BOSS_TIME, isChapterBoss, stageLabel, themeOf, WAVES_PER_STAGE } from '../data/stages';
+import { BOSS_TIER, bossTier, stageLabel, themeOf, wavesFor } from '../data/stages';
 import { play } from '../lib/sound';
 import { BattleRenderer } from '../render/battleRenderer';
 import { useGame } from '../store/gameStore';
@@ -87,20 +87,26 @@ class BattleController {
 
   challengeBoss(): boolean {
     const s = useGame.getState();
-    if (this.mode !== 'stage' || s.waves < WAVES_PER_STAGE) return false;
+    if (this.mode !== 'stage' || s.waves < wavesFor(s.stage)) return false;
     this.mode = 'boss';
     this.stage = s.stage;
     this.party = partyOf(s, 'stage');
     this.battle = createBattle({
-      allies: partyUnits(this.party), allyTeam: this.party.teamMods, waves: [stageBoss(s.stage)], timeLimit: BOSS_TIME,
+      allies: partyUnits(this.party), allyTeam: this.party.teamMods, waves: [stageBoss(s.stage)], timeLimit: BOSS_TIER[bossTier(s.stage)].time,
     });
     this.endIn = 0;
     this.renderer?.reset();
     const boss = living(this.battle, 1)[0];
-    this.renderer?.showBanner(boss?.init.name ?? '보스', isChapterBoss(s.stage) ? '지역 보스' : `${stageLabel(s.stage)} 보스`, '#ff7a5a');
+    this.renderer?.showBanner(boss?.init.name ?? '보스', `${stageLabel(s.stage)} ${BOSS_TIER[bossTier(s.stage)].name}`, '#ff7a5a');
     play('boss');
+    s.bossChallenged();
     this.pushHud();
     return true;
+  }
+
+  /** 세이브를 바꾼 뒤 전투를 처음부터 다시 시작한다. */
+  restart(): void {
+    this.startStage();
   }
 
   startSpecial(special: SpecialBattle): boolean {
@@ -157,7 +163,7 @@ class BattleController {
         // 지면 자동 도전을 끄고 사냥으로 돌아가 성장할 시간을 준다.
         s.setAutoBoss(false);
         play('lose');
-        useUi.getState().toast('보스전 패배. 성장한 뒤 다시 도전하세요.', 'bad');
+        useUi.getState().toast('보스전 패배. 사냥을 반복합니다. 강해지면 다시 도전하세요.', 'bad');
         this.startStage();
       }
       return;
@@ -190,7 +196,12 @@ class BattleController {
       this.hudIn = HUD_INTERVAL;
       this.pushHud();
     }
-    this.renderer?.frame(this.battle, this.special?.theme ?? themeOf(this.stage).id, dt, speed);
+    if (!this.renderer || useUi.getState().powerSave) return; // 절전 중에는 계산만 하고 그리지 않는다
+    const { settings, rank } = useGame.getState();
+    this.renderer.effectsOn = settings.effects;
+    this.renderer.textMode = settings.damageText;
+    this.renderer.rank = rank;
+    this.renderer.frame(this.battle, this.special?.theme ?? themeOf(this.stage).id, dt, speed);
   }
 
   private tick(b: Battle): void {
@@ -232,7 +243,7 @@ class BattleController {
     b.over = null;
     b.pause = b.intermission;
     b.events = [];
-    if (autoBoss && waves >= WAVES_PER_STAGE) this.challengeBoss();
+    if (autoBoss && waves >= wavesFor(this.stage)) this.challengeBoss();
   }
 
   private pushHud(): void {

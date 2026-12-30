@@ -1,11 +1,7 @@
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-
-const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])';
-
-/** 열려 있는 시트를 쌓아 두고 맨 위의 것만 Esc·Tab에 반응하게 한다. */
-const stack: string[] = [];
+import { useDialog } from './useDialog';
 
 /** 휴대폰 화면 틀 안에서 열리는 하단 시트. 내용이 길면 본문만 스크롤된다. */
 export function Sheet({
@@ -18,42 +14,7 @@ export function Sheet({
   /** false면 바깥을 눌러도 닫히지 않고 닫기 버튼도 없다. 반드시 선택해야 하는 화면에 쓴다. */
   dismissible?: boolean;
 }) {
-  const id = useId();
-  const panel = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  useEffect(() => {
-    close.current = onClose;
-  });
-
-  useEffect(() => {
-    const before = document.activeElement;
-    stack.push(id);
-    panel.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (stack.at(-1) !== id) return;
-      if (e.key === 'Escape' && dismissible) close.current();
-      if (e.key !== 'Tab' || !panel.current) return;
-      const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      const first = items[0];
-      const final = items.at(-1);
-      if (!first || !final) return;
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) {
-        e.preventDefault();
-        final.focus();
-      } else if (!e.shiftKey && document.activeElement === final) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      const at = stack.indexOf(id);
-      if (at >= 0) stack.splice(at, 1);
-      if (before instanceof HTMLElement) before.focus({ preventScroll: true });
-    };
-  }, [dismissible, id]);
-
+  const { id, panel } = useDialog(onClose, dismissible);
   const root = document.getElementById('overlay-root');
   if (!root) return null;
   return createPortal(
@@ -79,6 +40,34 @@ export function Sheet({
         </header>
         <div className="scroll-y min-h-0 flex-1 px-4 pb-4">{children}</div>
         {footer && <footer className="shrink-0 bg-soot-800 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">{footer}</footer>}
+      </div>
+    </div>,
+    root,
+  );
+}
+
+/** 화면 가운데에 뜨는 축하·알림 창 */
+export function Popup({ label, onClose, children, glow = '#ff7a35' }: { label: string; onClose: () => void; children: ReactNode; glow?: string }) {
+  const { panel } = useDialog(onClose, true);
+  const root = document.getElementById('overlay-root');
+  if (!root) return null;
+  return createPortal(
+    <div className="pointer-events-auto absolute inset-0 grid place-items-center overflow-hidden px-6">
+      <div className="absolute inset-0 animate-fade bg-black/75" />
+      <span
+        className="absolute size-[640px]"
+        aria-hidden="true"
+        style={{
+          background: `repeating-conic-gradient(from 0deg, ${glow}3d 0 8deg, transparent 8deg 24deg)`,
+          maskImage: 'radial-gradient(circle, #000 8%, transparent 56%)', WebkitMaskImage: 'radial-gradient(circle, #000 8%, transparent 56%)',
+          animation: 'ray 18s linear infinite',
+        }}
+      />
+      <div
+        ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+        className="relative w-full max-w-[330px] animate-pop rounded-2xl bg-soot-850 px-5 pt-6 pb-5 text-center shadow-[inset_0_1px_0_rgba(255,236,214,0.18),0_18px_50px_rgba(0,0,0,0.6)] outline-none"
+      >
+        {children}
       </div>
     </div>,
     root,

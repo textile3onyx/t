@@ -1,8 +1,9 @@
 import { CLASSES, PASSIVE } from '../data/classes';
-import { HEROES, type HeroDef } from '../data/heroes';
+import { HEROES, rarityRank, type HeroDef } from '../data/heroes';
 import { getBoss, getMonster, type MonsterDef } from '../data/monsters';
 import type { Mods } from '../data/mods';
-import { enemyScale, ENEMY, isChapterBoss, themeOf, type EnemyScale } from '../data/stages';
+import { rankOf, TRIAL } from '../data/ranks';
+import { BOSS_TIER, bossTier, enemyScale, ENEMY, themeOf, type EnemyScale } from '../data/stages';
 import { mulberry32, pick, powSafe, safe, shuffle, type Rng } from '../lib/math';
 import type { UnitInit } from './battle';
 import { columnDef } from './formation';
@@ -92,11 +93,36 @@ export function stageWave(stage: number, wave: number, rng: Rng = Math.random): 
   return placeMonsters(ids, rng).map(({ id, cell }) => monsterUnit(getMonster(id), scale, cell));
 }
 
+/** 일반 보스는 그 지역 몬스터의 우두머리, 중보스는 한 줄을 때리는 지역 보스, 챕터 보스는 전체 공격을 쓰는 지역 보스다. */
 export function stageBoss(stage: number): UnitInit[] {
-  const chapter = isChapterBoss(stage);
-  const hp = ENEMY.bossHp * (chapter ? ENEMY.chapterBossHp : 1);
-  const atk = ENEMY.bossAtk * (chapter ? ENEMY.chapterBossAtk : 1);
-  return [bossUnit(themeOf(stage).boss, enemyScale(stage), { hp, atk }, chapter ? 2.4 : 2)];
+  const tier = bossTier(stage);
+  const def = BOSS_TIER[tier];
+  const theme = themeOf(stage);
+  const scale = enemyScale(stage);
+  const mult = { hp: ENEMY.bossHp * def.hp, atk: ENEMY.bossAtk * def.atk };
+  if (tier === 'normal') {
+    const mob = getMonster(theme.monsters[stage % theme.monsters.length] ?? theme.monsters[0] ?? 'ashSlime');
+    const unit = monsterUnit({ ...mob, atk: 1, hp: 1, def: ENEMY.bossDef, interval: 1.8 }, scale, 4, mult, def.size);
+    return [{ ...unit, name: `우두머리 ${mob.name}`, boss: true, mods: { statusResist: 0.25 } }];
+  }
+  const unit = bossUnit(theme.boss, scale, mult, def.size);
+  return [tier === 'mid' && unit.skill ? { ...unit, skill: { ...unit.skill, target: 'row' } } : unit];
+}
+
+/** 승급 시험 상대. rank번째 계급에 오르기 위해 주인공 혼자 이겨야 한다. */
+export function trialBoss(rank: number): UnitInit[] {
+  const trial = rankOf(rank).trial;
+  if (!trial) return [];
+  const scale = enemyScale(trial.power);
+  return [{
+    key: `trial${rank}`,
+    sprite: { type: 'monster', shape: trial.shape, color: trial.color, accent: trial.accent },
+    name: trial.name, cls: null, element: 'light', cell: 4, boss: true, size: 2.2,
+    atk: scale.atk * TRIAL.atk, hp: scale.hp * TRIAL.hp, def: scale.def * ENEMY.bossDef,
+    critRate: 0.1, critDmg: 0.5, interval: 1.5,
+    skill: { name: '시험의 일격', cd: 8, target: 'single', hits: 2, coef: 1.1, effects: [{ kind: 'stun', chance: 0.25, dur: 0.8 }], vfx: 'slash' },
+    mods: { statusResist: 0.4 },
+  }];
 }
 
 // ── 결투장 AI ───────────────────────────────────────────────
@@ -116,9 +142,12 @@ export function arenaFoe(seed: number, index: number, score: number, power: numb
   const rng = mulberry32(seed * 31 + index * 7919 + Math.floor(score));
   const strength = Math.min(1, foeScore / 3000);
   const pool = HEROES.filter((h) => {
-    if (h.rarity === 'UR') return strength > 0.45;
-    if (h.rarity === 'SSR') return strength > 0.2;
-    return true;
+    // 승점이 오를수록 낮은 등급이 빠지고 높은 등급이 섞인다.
+    const r = rarityRank(h.rarity);
+    if (r >= 5) return strength > 0.75;
+    if (r >= 4) return strength > 0.55;
+    if (r >= 3) return strength > 0.36;
+    return r >= 1 || strength < 0.4;
   });
   // 수호자 1명은 반드시 포함해 진형이 성립하게 한다.
   const guard = pick(pool.filter((h) => h.cls === 'guardian'), rng);
@@ -138,9 +167,9 @@ export function arenaFoe(seed: number, index: number, score: number, power: numb
 /** 스테이지 환산 전력 power에서 플레이어가 가질 법한 능력치 */
 export function peerFlat(power: number): { atk: number; hp: number; def: number } {
   const s = Math.max(1, power);
-  // 시뮬레이션에서 스테이지 s의 파티 평균 공격력은 1.1^s에 비례했다. 9스테이지까지는 선형으로 따라붙는다.
-  const atk = safe(125 * powSafe(1.1, s - 1) * Math.min(1, s / 9));
-  return { atk, hp: safe(atk * 7.5), def: atk * 0.36 };
+  // 시뮬레이션에서 스테이지 30~60의 동료 평균 공격력이 1.1^s에 비례했다.
+  const atk = safe(125 * powSafe(1.1, s - 1));
+  return { atk, hp: safe(atk * 9), def: atk * 0.45 };
 }
 
 export function arenaUnits(foe: ArenaFoe): { units: UnitInit[]; cp: number } {

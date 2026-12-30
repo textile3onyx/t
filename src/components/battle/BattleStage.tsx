@@ -1,10 +1,11 @@
 import { FastForward, Flag, SkipForward, Skull, Timer } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { stageLabel, themeOf, WAVES_PER_STAGE } from '@/data/stages';
+import { BOSS_TIER, bossTier, stageLabel, themeOf, wavesFor } from '@/data/stages';
 import { battleController } from '@/engine/battleController';
 import { play } from '@/lib/sound';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
+import { QuickToggles, SideMenu } from './SideMenu';
 
 function SpeedButton() {
   const speed = useGame((s) => s.speed);
@@ -30,7 +31,11 @@ function StageHud() {
   const waves = useGame((s) => s.waves);
   const autoBoss = useGame((s) => s.autoBoss);
   const setAutoBoss = useGame((s) => s.setAutoBoss);
-  const ready = waves >= WAVES_PER_STAGE;
+  const need = wavesFor(stage);
+  const ready = waves >= need;
+  // 보스에게 진 뒤에는 사냥을 반복한다. 다시 도전할 수 있다는 것을 반짝여 알린다.
+  const retry = ready && !autoBoss;
+  const tier = BOSS_TIER[bossTier(stage)].name;
   return (
     <>
       <div className="min-w-0 flex-1">
@@ -38,8 +43,8 @@ function StageHud() {
           <span className="text-[19px]">{stageLabel(stage)}</span>
           <span className="truncate text-[13px] text-bone-dim">{themeOf(stage).name}</span>
         </p>
-        <div className="mt-2 flex w-[132px] gap-1" role="progressbar" aria-label="웨이브" aria-valuenow={waves} aria-valuemin={0} aria-valuemax={WAVES_PER_STAGE}>
-          {Array.from({ length: WAVES_PER_STAGE }, (_, i) => (
+        <div className="mt-2 flex w-[132px] gap-[3px]" role="progressbar" aria-label="웨이브" aria-valuenow={waves} aria-valuemin={0} aria-valuemax={need}>
+          {Array.from({ length: need }, (_, i) => (
             <span key={i} className={`h-1.5 flex-1 rounded-full ${i < waves ? 'bg-ember' : 'bg-black/60'}`} />
           ))}
         </div>
@@ -51,10 +56,10 @@ function StageHud() {
           setAutoBoss(true);
           battleController.challengeBoss();
         }}
-        className={`flex h-9 items-center gap-1 rounded-lg px-2.5 text-[13px] font-extrabold ${ready ? 'bg-ember-deep text-white shadow-[inset_0_1px_0_rgba(255,220,190,0.4)]' : 'bg-soot-950/80 text-bone-mute'}`}
+        className={`flex h-9 items-center gap-1 rounded-lg px-2.5 text-[13px] font-extrabold ${retry ? 'animate-retry bg-[#e0391c] text-white' : ready ? 'bg-ember-deep text-white shadow-[inset_0_1px_0_rgba(255,220,190,0.4)]' : 'bg-soot-950/80 text-bone-mute'}`}
       >
         <Skull size={15} aria-hidden="true" />
-        보스 도전{ready && !autoBoss ? '!' : ''}
+        {retry ? '보스 재도전' : tier}
       </button>
     </>
   );
@@ -94,12 +99,14 @@ export function BattleStage() {
   const farming = useUi((s) => s.hud.mode === 'stage');
   useEffect(() => (canvas.current ? battleController.attach(canvas.current) : undefined), []);
   return (
-    <section aria-label="전투" className="relative h-[clamp(150px,31dvh,300px)] [@media(max-height:700px)]:h-[25dvh] shrink-0 overflow-hidden bg-soot-950">
+    <section aria-label="전투" data-tour="battle" className="relative h-[clamp(196px,31dvh,300px)] shrink-0 overflow-hidden bg-soot-950">
       <canvas ref={canvas} className="absolute inset-0 size-full" />
       <div className="absolute inset-x-0 top-0 flex items-start gap-2 bg-linear-to-b from-black/60 to-transparent px-3 pt-2 pb-4">
         {farming ? <StageHud /> : <BossHud />}
         <SpeedButton />
       </div>
+      <SideMenu />
+      <QuickToggles />
     </section>
   );
 }

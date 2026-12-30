@@ -3,29 +3,40 @@ import { persist } from 'zustand/middleware';
 import { ARENA_TRIES, FOE_OFFSETS, losePoints, tierIndex, TIERS, winPoints } from '../data/arena';
 import { DAILY_KEYS, DUNGEON_IDS, DUNGEONS, type DungeonReward } from '../data/dungeons';
 import {
-  ANVIL_OPEN_EXP, dismantleValue, ENHANCE_CAP, enhanceCost, gainAnvilExp, rollEquip, rollGrade, type Equip, type PartId,
+  ANVIL_OPEN_EXP, ANVIL_TIME, dismantleValue, ENHANCE_CAP, enhanceCost, gainAnvilExp, HASTE_SECONDS, hasteDia, rollEquip, rollGrade, type Equip,
+  type PartId,
 } from '../data/equipment';
+import { FEATURE_IDS, FEATURES, featuresAt, openSlots } from '../data/features';
 import { GROWTH, type GrowthId } from '../data/growth';
 import {
-  getHero, HERO_MAP, LEADER_ID, MAXED_DUPLICATE_SCROLLS, MAX_STAR, SHARDS_PER_DUPLICATE, STAR_COST,
+  getHero, HERO_MAP, LEADER_ID, MAXED_DUPLICATE_SCROLLS, MAX_STAR, SHARDS_PER_DUPLICATE, STAR_COST, SUMMON_POOL, type HeroDef,
 } from '../data/heroes';
+import { ACHIEVEMENTS, ATTENDANCE, makeGuide, passStep, SUPPLY } from '../data/quests';
+import { RANKS } from '../data/ranks';
+import { mergeRewards, type Reward } from '../data/rewards';
 import { RELICS, RELIC_MAP, RELIC_MAX, RELIC_SLOTS, relicCost } from '../data/relics';
 import {
-  DROP, expToNext, isChapterBoss, killExp, killGold, OFFLINE, WAVES_PER_STAGE,
+  bossTier, DROP, expToNext, killExp, killGold, OFFLINE, wavesFor,
 } from '../data/stages';
-import { rollHero, SUMMON_COST_DIA, summonLevel } from '../data/summon';
+import { FIRST_ROW, MILEAGE, rollHero, SUMMON_COST_DIA, SUMMON_LEVEL_REWARDS, summonLevel, summonRow } from '../data/summon';
 import { isTacticUnlocked, TACTIC_MAP, tacticCost } from '../data/tactics';
+import { TUTORIAL_IDS } from '../data/tutorials';
 import {
   advanceDay, choose, finishBattle, LAST_DAY, newRun, pickSkill, runRewards, settle, type AdvContext, type AdvRewards,
 } from '../engine/adventure';
+import {
+  achievementState, activity, anvilState, attendReady, bump, chestsReady, CHESTS, grant, guideContext, guideDone, isOpen, passReady, questReady,
+  QUESTS, supplyReady, trialReady, type Board,
+} from '../engine/progress';
+import { rescaleLegacy } from '../engine/legacy';
 import { placeHero, moveSlotToCell, removeSlot, swapSlots, autoArrange, type PresetResult } from '../engine/presetOps';
 import { computeParty, partyOf } from '../engine/stats';
 import { setUnitMode } from '../lib/format';
 import { bulkCost, clamp, maxAffordable, pick, safe } from '../lib/math';
-import { localDayKey } from '../lib/time';
+import { localDayKey, localWeekKey } from '../lib/time';
 import { initialState, restoreSave } from './initial';
 import { gameStorage, SAVE_KEY } from './storage';
-import type { AutoForge, DungeonId, PresetId, SaveState, Settings } from './types';
+import type { AutoForge, DungeonId, PickRarity, PresetId, SaveState, Settings } from './types';
 import type { OfflineReward } from './uiStore';
 
 export type Multiplier = 1 | 10 | 100 | 'max';
@@ -43,6 +54,7 @@ export interface GameActions {
   rewardKill: (stage: number) => void;
   waveCleared: () => void;
   stageCleared: (stage: number) => void;
+  bossChallenged: () => void;
   setAutoBoss: (on: boolean) => void;
   toggleSpeed: () => void;
 
@@ -53,11 +65,19 @@ export interface GameActions {
   autoForgeStep: () => ForgeStep;
   setAutoForge: (patch: Partial<AutoForge>) => void;
   enhance: (slot: number, part: PartId, count: number) => boolean;
+  startAnvil: () => boolean;
+  /** 가속권을 필요한 만큼 쓰거나, 다이아로 남은 시간을 모두 건너뛴다 */
+  hasteAnvil: (pay: 'haste' | 'dia') => boolean;
+  /** 시간이 다 된 승급을 마무리한다. 레벨이 올랐으면 새 레벨을 돌려준다. */
+  finishAnvil: () => number | null;
 
   buyGrowth: (id: GrowthId, multi: Multiplier) => boolean;
   buyTactic: (id: string, multi: Multiplier) => boolean;
 
   summon: (count: number) => SummonResult[] | null;
+  usePick: (rarity: PickRarity) => SummonResult[] | null;
+  useMileage: (rarity: PickRarity) => SummonResult[] | null;
+  claimSummonLevel: () => Reward | null;
   promote: (heroId: string) => boolean;
 
   placeHero: (preset: PresetId, heroId: string, cell: number) => PresetResult;
@@ -84,11 +104,24 @@ export interface GameActions {
   claimDaily: () => boolean;
   claimTier: () => boolean;
 
+  claimGuide: () => Reward | null;
+  /** id를 주면 그 퀘스트만, 없으면 활약도 상자까지 한꺼번에 받는다 */
+  claimQuests: (board: Board, id?: string) => Reward | null;
+  claimChests: (board: Board) => Reward | null;
+  claimAchievements: (id?: string) => Reward | null;
+  claimPass: () => Reward | null;
+  claimAttendance: () => Reward | null;
+  claimSupply: () => Reward | null;
+  trialCleared: () => void;
+  closeCelebrate: () => void;
+  finishTutorial: (id: string) => void;
+  closeNotice: () => void;
+
   rollDay: () => void;
   touch: () => void;
   collectOffline: (reward: OfflineReward) => void;
   setSettings: (patch: Partial<Settings>) => void;
-  cheat: (kind: 'dia' | 'box' | 'gold' | 'keys' | 'misc') => void;
+  cheat: (kind: 'dia' | 'box' | 'gold' | 'keys' | 'misc' | 'unlock' | 'restart') => void;
 }
 
 export type GameState = SaveState & GameActions;
@@ -112,6 +145,31 @@ function payDungeon(s: SaveState, reward: DungeonReward): Partial<SaveState> {
     stone: safe(s.stone + (reward.stone ?? 0)),
     box: safe(s.box + (reward.box ?? 0)),
   };
+}
+
+/** 경험치를 모루에 넣는다. 승급 중이면 다음 레벨 몫으로 쌓인다. */
+function anvilExp(s: SaveState, gain: number): number {
+  return gainAnvilExp(s.anvilLevel + (s.anvilEnd > 0 ? 1 : 0), s.anvilExp, gain);
+}
+
+/** 영웅 하나를 얻는다. 중복이면 조각, 최대 별이면 병법서가 된다. heroes를 직접 고친다. */
+function gainHero(heroes: SaveState['heroes'], hero: HeroDef): SummonResult {
+  const owned = heroes[hero.id];
+  if (!owned) {
+    heroes[hero.id] = { star: 1, shards: 0 };
+    return { heroId: hero.id, isNew: true, shards: 0, scrolls: 0 };
+  }
+  if (owned.star >= MAX_STAR) return { heroId: hero.id, isNew: false, shards: 0, scrolls: MAXED_DUPLICATE_SCROLLS[hero.rarity] };
+  heroes[hero.id] = { ...owned, shards: owned.shards + SHARDS_PER_DUPLICATE };
+  return { heroId: hero.id, isNew: false, shards: SHARDS_PER_DUPLICATE, scrolls: 0 };
+}
+
+/** 새로 열리는 기능과 해금 선물 */
+function unlockAt(s: SaveState, cleared: number): Partial<SaveState> {
+  const fresh = featuresAt(cleared).filter((id) => !s.unlocked.includes(id));
+  if (fresh.length === 0) return {};
+  const gift = mergeRewards(FEATURES.flatMap((f) => (f.grant && fresh.includes(f.id) ? [f.grant] : [])));
+  return { ...grant(s, gift), unlocked: [...s.unlocked, ...fresh], celebrate: [...s.celebrate, ...fresh] };
 }
 
 /** 유물 n개 획득. 이미 가진 유물은 레벨이 1 오르고, 최대 레벨이면 고대의 기억으로 바뀐다. */
@@ -170,14 +228,15 @@ export function offlineReward(s: SaveState, now: number): OfflineReward | null {
   if (elapsed < OFFLINE.minSeconds) return null;
   const seconds = Math.min(elapsed, OFFLINE.maxSeconds);
   const kills = seconds * OFFLINE.killsPerSecond;
+  const forge = isOpen(s, 'forge');
   return {
     seconds,
     gold: safe(Math.floor(kills * killGold(s.stage))),
     exp: safe(Math.floor(kills * killExp(s.stage))),
-    box: Math.floor((seconds / 60) * OFFLINE.boxesPerMinute),
-    ticket: Math.floor((seconds / 3600) * OFFLINE.ticketsPerHour),
-    scroll: Math.floor((seconds / 3600) * OFFLINE.scrollsPerHour),
-    stone: Math.floor((seconds / 3600) * OFFLINE.stonesPerHour),
+    box: forge ? Math.floor((seconds / 60) * OFFLINE.boxesPerMinute) : 0,
+    ticket: isOpen(s, 'summon') ? Math.floor((seconds / 3600) * OFFLINE.ticketsPerHour) : 0,
+    scroll: isOpen(s, 'tactic') ? Math.floor((seconds / 3600) * OFFLINE.scrollsPerHour) : 0,
+    stone: forge ? Math.floor((seconds / 3600) * OFFLINE.stonesPerHour) : 0,
   };
 }
 
@@ -203,34 +262,45 @@ export const useGame = create<GameState>()(
         // ── 스테이지 ──────────────────────────────
         rewardKill: (stage) =>
           set((s) => {
-            const roll = (p: number) => (Math.random() < p ? 1 : 0);
+            const roll = (open: boolean, p: number) => (open && Math.random() < p ? 1 : 0);
+            const forge = isOpen(s, 'forge');
+            const gold = Math.ceil(killGold(stage) * (0.85 + Math.random() * 0.3));
+            const box = roll(forge, DROP.box);
             return {
-              gold: safe(s.gold + Math.ceil(killGold(stage) * (0.85 + Math.random() * 0.3))),
-              box: s.box + roll(DROP.box),
-              ticket: s.ticket + roll(DROP.ticket),
-              scroll: s.scroll + roll(DROP.scroll),
-              stone: s.stone + roll(DROP.stone),
+              gold: safe(s.gold + gold),
+              box: s.box + box,
+              ticket: s.ticket + roll(isOpen(s, 'summon'), DROP.ticket),
+              scroll: s.scroll + roll(isOpen(s, 'tactic'), DROP.scroll),
+              stone: s.stone + roll(forge, DROP.stone),
               ...grantExp(s, killExp(stage)),
+              ...bump(s, { kill: 1, earnGold: gold, earnBox: box }),
             };
           }),
-        waveCleared: () => set((s) => ({ waves: Math.min(WAVES_PER_STAGE, s.waves + 1) })),
+        waveCleared: () => set((s) => ({ waves: Math.min(wavesFor(s.stage), s.waves + 1) })),
+        bossChallenged: () => set((s) => bump(s, { challenge: 1 })),
         stageCleared: (stage) =>
           set((s) => {
             if (stage !== s.stage) return s;
-            const d = isChapterBoss(stage) ? DROP.chapterBoss : DROP.boss;
+            const d = DROP.boss[bossTier(stage)];
             const leader = s.heroes[LEADER_ID] ?? { star: 1, shards: 0 };
-            return {
+            const gold = Math.ceil(killGold(stage) * DROP.bossGold);
+            const forge = isOpen(s, 'forge');
+            const box = forge ? d.box : 0;
+            const next: SaveState = {
+              ...s,
               stage: s.stage + 1,
               waves: 0,
-              gold: safe(s.gold + Math.ceil(killGold(stage) * 20)),
-              box: s.box + d.boxes,
-              ticket: s.ticket + d.tickets,
-              dia: s.dia + d.dia,
-              scroll: s.scroll + d.scrolls,
-              stone: s.stone + d.stones,
-              heroes: { ...s.heroes, [LEADER_ID]: { ...leader, shards: leader.shards + d.leaderShards } },
+              gold: safe(s.gold + gold),
+              box: s.box + box,
+              stone: s.stone + (forge ? d.stone : 0),
+              ticket: s.ticket + (isOpen(s, 'summon') ? d.ticket : 0),
+              dia: s.dia + (isOpen(s, 'summon') ? d.dia : 0),
+              scroll: s.scroll + (isOpen(s, 'tactic') ? d.scroll : 0),
+              heroes: isOpen(s, 'summon') ? { ...s.heroes, [LEADER_ID]: { ...leader, shards: leader.shards + d.leaderShards } } : s.heroes,
               ...grantExp(s, killExp(stage) * 12),
+              ...bump(s, { boss: 1, earnGold: gold, earnBox: box }),
             };
+            return { ...next, ...unlockAt(next, stage) };
           }),
         setAutoBoss: (autoBoss) => set({ autoBoss }),
         toggleSpeed: () => set((s) => ({ speed: s.speed === 1 ? 2 : 1 })),
@@ -241,8 +311,9 @@ export const useGame = create<GameState>()(
           const s = get();
           if (s.pending || s.box < 1) return null;
           const item = rollEquip(rollGrade(s.anvilLevel), s.stage);
-          const anvil = gainAnvilExp(s.anvilLevel, s.anvilExp, ANVIL_OPEN_EXP);
-          set({ box: s.box - 1, pending: item, anvilLevel: anvil.level, anvilExp: anvil.exp, boxesOpened: s.boxesOpened + 1 });
+          set({
+            box: s.box - 1, pending: item, anvilExp: anvilExp(s, ANVIL_OPEN_EXP), boxesOpened: s.boxesOpened + 1, ...bump(s, { forge: 1 }),
+          });
           return item;
         },
         equipPending: (slot) =>
@@ -252,21 +323,18 @@ export const useGame = create<GameState>()(
             if (!item || !gear) return s;
             const old = gear.items[item.part];
             const value = old ? dismantleValue(old) : { gold: 0, exp: 0 };
-            const anvil = gainAnvilExp(s.anvilLevel, s.anvilExp, value.exp);
             return {
               pending: null,
               gear: s.gear.map((g, i) => (i === slot ? { ...g, items: { ...g.items, [item.part]: item } } : g)),
               gold: safe(s.gold + value.gold),
-              anvilLevel: anvil.level,
-              anvilExp: anvil.exp,
+              anvilExp: anvilExp(s, value.exp),
             };
           }),
         dismantlePending: () =>
           set((s) => {
             if (!s.pending) return s;
             const value = dismantleValue(s.pending);
-            const anvil = gainAnvilExp(s.anvilLevel, s.anvilExp, value.exp);
-            return { pending: null, gold: safe(s.gold + value.gold), anvilLevel: anvil.level, anvilExp: anvil.exp };
+            return { pending: null, gold: safe(s.gold + value.gold), anvilExp: anvilExp(s, value.exp) };
           }),
         autoForgeStep: () => {
           const s = get();
@@ -299,8 +367,39 @@ export const useGame = create<GameState>()(
             stone: s.stone - cost.stone,
             gold: s.gold - cost.gold,
             gear: s.gear.map((g, i) => (i === slot ? { ...g, enhance: { ...g.enhance, [part]: level + n } } : g)),
+            ...bump(s, { enhance: n, spend: cost.gold }),
           });
           return true;
+        },
+        startAnvil: () => {
+          const s = get();
+          const a = anvilState(s);
+          if (!a.full || s.gold < a.gold) return false;
+          set({
+            gold: s.gold - a.gold, anvilExp: 0, anvilEnd: Date.now() + (ANVIL_TIME[s.anvilLevel - 1] ?? 60) * 1000, ...bump(s, { spend: a.gold }),
+          });
+          return true;
+        },
+        hasteAnvil: (pay) => {
+          const s = get();
+          const left = Math.ceil((s.anvilEnd - Date.now()) / 1000);
+          if (s.anvilEnd <= 0 || left <= 0) return false;
+          if (pay === 'dia') {
+            const dia = hasteDia(left);
+            if (s.dia < dia) return false;
+            set({ dia: s.dia - dia, anvilEnd: Date.now() });
+            return true;
+          }
+          const n = Math.min(s.haste, Math.ceil(left / HASTE_SECONDS));
+          if (n < 1) return false;
+          set({ haste: s.haste - n, anvilEnd: s.anvilEnd - n * HASTE_SECONDS * 1000 });
+          return true;
+        },
+        finishAnvil: () => {
+          const s = get();
+          if (s.anvilEnd <= 0 || Date.now() < s.anvilEnd) return null;
+          set({ anvilLevel: s.anvilLevel + 1, anvilEnd: 0 });
+          return s.anvilLevel + 1;
         },
 
         // ── 성장 ────────────────────────────────
@@ -308,7 +407,9 @@ export const useGame = create<GameState>()(
           const s = get();
           const plan = growthPlan(s.gold, id, s.growth[id], multi);
           if (plan.count <= 0 || plan.cost > s.gold) return false;
-          set({ gold: s.gold - plan.cost, growth: { ...s.growth, [id]: s.growth[id] + plan.count } });
+          set({
+            gold: s.gold - plan.cost, growth: { ...s.growth, [id]: s.growth[id] + plan.count }, ...bump(s, { growth: plan.count, spend: plan.cost }),
+          });
           return true;
         },
         buyTactic: (id, multi) => {
@@ -318,7 +419,7 @@ export const useGame = create<GameState>()(
           const level = s.tactics[id] ?? 0;
           const plan = tacticPlan(s.scroll, id, level, multi);
           if (plan.count <= 0 || plan.cost > s.scroll) return false;
-          set({ scroll: s.scroll - plan.cost, tactics: { ...s.tactics, [id]: level + plan.count } });
+          set({ scroll: s.scroll - plan.cost, tactics: { ...s.tactics, [id]: level + plan.count }, ...bump(s, { tactic: plan.count }) });
           return true;
         },
 
@@ -330,25 +431,40 @@ export const useGame = create<GameState>()(
           const dia = (count - tickets) * SUMMON_COST_DIA;
           if (s.dia < dia) return null;
           const heroes = { ...s.heroes };
-          const results: SummonResult[] = [];
-          let scroll = s.scroll;
-          for (let i = 0; i < count; i++) {
-            const hero = rollHero(summonLevel(s.summonCount + i));
-            const owned = heroes[hero.id];
-            if (!owned) {
-              heroes[hero.id] = { star: 1, shards: 0 };
-              results.push({ heroId: hero.id, isNew: true, shards: 0, scrolls: 0 });
-            } else if (owned.star >= MAX_STAR) {
-              const scrolls = MAXED_DUPLICATE_SCROLLS[hero.rarity];
-              scroll += scrolls;
-              results.push({ heroId: hero.id, isNew: false, shards: 0, scrolls });
-            } else {
-              heroes[hero.id] = { ...owned, shards: owned.shards + SHARDS_PER_DUPLICATE };
-              results.push({ heroId: hero.id, isNew: false, shards: SHARDS_PER_DUPLICATE, scrolls: 0 });
-            }
-          }
-          set({ ticket: s.ticket - tickets, dia: s.dia - dia, summonCount: s.summonCount + count, heroes, scroll });
+          const results = Array.from({ length: count }, (_, i) => {
+            const n = s.summonCount + i;
+            return gainHero(heroes, rollHero(n < 10 ? FIRST_ROW : summonRow(summonLevel(n))));
+          });
+          set({
+            ticket: s.ticket - tickets, dia: s.dia - dia, summonCount: s.summonCount + count, mileage: s.mileage + count, heroes,
+            scroll: s.scroll + results.reduce((sum, r) => sum + r.scrolls, 0), ...bump(s, { summon: count }),
+          });
           return results;
+        },
+        usePick: (rarity) => {
+          const s = get();
+          if (s.picks[rarity] < 1) return null;
+          const heroes = { ...s.heroes };
+          const result = gainHero(heroes, pick(SUMMON_POOL[rarity]));
+          set({ picks: { ...s.picks, [rarity]: s.picks[rarity] - 1 }, heroes, scroll: s.scroll + result.scrolls });
+          return [result];
+        },
+        useMileage: (rarity) => {
+          const s = get();
+          const cost = MILEAGE.find((m) => m.rarity === rarity)?.cost ?? Infinity;
+          if (s.mileage < cost) return null;
+          const heroes = { ...s.heroes };
+          const result = gainHero(heroes, pick(SUMMON_POOL[rarity]));
+          set({ mileage: s.mileage - cost, heroes, scroll: s.scroll + result.scrolls });
+          return [result];
+        },
+        claimSummonLevel: () => {
+          const s = get();
+          const upto = Math.min(SUMMON_LEVEL_REWARDS.length, summonLevel(s.summonCount) - 1);
+          if (s.summonClaimed >= upto) return null;
+          const reward = mergeRewards(SUMMON_LEVEL_REWARDS.slice(s.summonClaimed, upto));
+          set({ ...grant(s, reward), summonClaimed: upto });
+          return reward;
         },
         promote: (heroId) => {
           const s = get();
@@ -363,16 +479,18 @@ export const useGame = create<GameState>()(
             scroll += Math.floor(shards / SHARDS_PER_DUPLICATE) * MAXED_DUPLICATE_SCROLLS[getHero(heroId).rarity];
             shards = 0;
           }
-          set({ heroes: { ...s.heroes, [heroId]: { star, shards } }, scroll });
+          set({ heroes: { ...s.heroes, [heroId]: { star, shards } }, scroll, ...bump(s, { star: 1 }) });
           return true;
         },
 
         // ── 편성 ────────────────────────────────
-        placeHero: (id, heroId, cell) => applyPreset(id, placeHero(get().presets[id], heroId, cell)),
+        placeHero: (id, heroId, cell) => applyPreset(id, placeHero(get().presets[id], heroId, cell, openSlots(get().unlocked))),
         moveSlot: (id, slot, cell) => void applyPreset(id, moveSlotToCell(get().presets[id], slot, cell)),
-        swapSlots: (id, a, b) => void applyPreset(id, swapSlots(get().presets[id], a, b)),
+        swapSlots: (id, a, b) => {
+          if (Math.max(a, b) < openSlots(get().unlocked)) applyPreset(id, swapSlots(get().presets[id], a, b));
+        },
         removeSlot: (id, slot) => applyPreset(id, removeSlot(get().presets[id], slot)),
-        autoArrange: (id) => set((s) => ({ presets: { ...s.presets, [id]: autoArrange(s.presets[id]) } })),
+        autoArrange: (id) => set((s) => ({ presets: { ...s.presets, [id]: autoArrange(s.presets[id], s.heroes, openSlots(s.unlocked)) } })),
         copyPreset: (from, to) => set((s) => ({ presets: { ...s.presets, [to]: structuredClone(s.presets[from]) } })),
         equipRelic: (id, index, relic) =>
           set((s) => {
@@ -399,7 +517,11 @@ export const useGame = create<GameState>()(
             return { adventure: { ...s.adventure, run } };
           }),
         adventureNext: () =>
-          set((s) => (s.adventure.run ? { adventure: { ...s.adventure, run: advanceDay(s.adventure.run, adventureContext(s)) } } : s)),
+          set((s) => {
+            if (!s.adventure.run) return s;
+            const run = advanceDay(s.adventure.run, adventureContext(s));
+            return { adventure: { ...s.adventure, run }, ...bump(s, { adventure: Math.max(0, run.day - s.adventure.run.day) }) };
+          }),
         adventureChoose: (index) =>
           set((s) => (s.adventure.run ? { adventure: { ...s.adventure, run: choose(s.adventure.run, index, adventureContext(s)) } } : s)),
         adventurePick: (id) =>
@@ -438,6 +560,7 @@ export const useGame = create<GameState>()(
           set({
             ...payDungeon(s, reward),
             dungeons: { ...s.dungeons, [id]: { best: Math.max(d.best, level), keys: Math.max(0, d.keys - 1) } },
+            ...bump(s, { dungeon: 1 }),
           });
           return reward;
         },
@@ -446,7 +569,7 @@ export const useGame = create<GameState>()(
           const d = s.dungeons[id];
           if (d.best < 1 || d.keys < 1) return null;
           const reward = DUNGEONS[id].reward(d.best);
-          set({ ...payDungeon(s, reward), dungeons: { ...s.dungeons, [id]: { ...d, keys: d.keys - 1 } } });
+          set({ ...payDungeon(s, reward), dungeons: { ...s.dungeons, [id]: { ...d, keys: d.keys - 1 } }, ...bump(s, { dungeon: 1 }) });
           return reward;
         },
 
@@ -461,6 +584,7 @@ export const useGame = create<GameState>()(
           const score = Math.max(0, a.score + delta);
           set({
             dia: s.dia + dia,
+            ...bump(s, { arena: 1 }),
             arena: {
               ...a,
               score,
@@ -495,12 +619,94 @@ export const useGame = create<GameState>()(
           return true;
         },
 
+        // ── 숙제 ────────────────────────────────
+        claimGuide: () => {
+          const s = get();
+          if (!guideDone(s)) return null;
+          const reward = s.guide.reward;
+          const paid: SaveState = { ...s, ...grant(s, reward) };
+          set({ ...grant(s, reward), guide: makeGuide(s.guide.index + 1, guideContext(paid)) });
+          return reward;
+        },
+        claimQuests: (board, id) => {
+          const s = get();
+          const ready = QUESTS[board].filter((q) => questReady(s[board], q) && (!id || q.id === id));
+          if (ready.length === 0) return id ? null : s.claimChests(board);
+          const before = activity(board, s[board]);
+          const tally = { ...s[board], claimed: [...s[board].claimed, ...ready.map((q) => q.id)] };
+          const reward = mergeRewards(ready.map((q) => q.reward));
+          let next: SaveState = { ...s, ...grant(s, reward), [board]: tally };
+          if (board === 'daily' && before < 100 && activity(board, tally) >= 100) next = { ...next, ...bump(next, { full: 1 }) };
+          set(next);
+          if (id) return reward;
+          const chests = get().claimChests(board);
+          return chests ? mergeRewards([reward, chests]) : reward;
+        },
+        claimChests: (board) => {
+          const s = get();
+          const tally = s[board];
+          const n = chestsReady(board, tally);
+          if (n === 0) return null;
+          const reward = mergeRewards(CHESTS[board].slice(tally.chests, tally.chests + n));
+          set({ ...grant(s, reward), [board]: { ...tally, chests: tally.chests + n } });
+          return reward;
+        },
+        claimAchievements: (id) => {
+          const s = get();
+          const achievements = { ...s.achievements };
+          const rewards: Reward[] = [];
+          for (const def of ACHIEVEMENTS) {
+            if (id && def.id !== id) continue;
+            // 한꺼번에 여러 단계를 넘었으면 차례로 모두 받는다. 하나만 고르면 한 단계만 받는다.
+            for (let guard = 0; guard < (id ? 1 : 200); guard++) {
+              const st = achievementState({ ...s, achievements }, def);
+              if (!st.ready || st.done) break;
+              achievements[def.id] = st.tier + 1;
+              rewards.push(def.reward);
+            }
+          }
+          if (rewards.length === 0) return null;
+          const reward = mergeRewards(rewards);
+          set({ ...grant(s, reward), achievements });
+          return reward;
+        },
+        claimPass: () => {
+          const s = get();
+          const n = passReady(s);
+          if (n === 0) return null;
+          const reward = mergeRewards(Array.from({ length: n }, (_, i) => passStep(s.pass + i).reward));
+          set({ ...grant(s, reward), pass: s.pass + n });
+          return reward;
+        },
+        claimAttendance: () => {
+          const s = get();
+          if (!attendReady(s)) return null;
+          const reward = ATTENDANCE[s.attendance.count % ATTENDANCE.length] ?? {};
+          set({ ...grant(s, reward), attendance: { ...s.attendance, count: s.attendance.count + 1, last: localDayKey() } });
+          return reward;
+        },
+        claimSupply: () => {
+          const s = get();
+          if (!supplyReady(s)) return null;
+          set({ ...grant(s, SUPPLY), attendance: { ...s.attendance, supply: localDayKey() }, ...bump(s, { supply: 1 }) });
+          return SUPPLY;
+        },
+        trialCleared: () => set((s) => (trialReady(s) ? { rank: Math.min(RANKS.length - 1, s.rank + 1) } : s)),
+        closeCelebrate: () => set((s) => ({ celebrate: s.celebrate.slice(1) })),
+        finishTutorial: (id) => set((s) => (s.tutorials.includes(id) ? s : { tutorials: [...s.tutorials, id] })),
+        closeNotice: () => set({ notice: null }),
+
         // ── 시간·설정 ─────────────────────────────
         rollDay: () =>
           set((s) => {
             const day = localDayKey();
-            if (day === s.day) return s;
+            const week = localWeekKey();
+            const patch: Partial<SaveState> = {};
+            if (s.daily.key !== day) patch.daily = { key: day, counts: {}, claimed: [], chests: 0 };
+            if (s.weekly.key !== week) patch.weekly = { key: week, counts: {}, claimed: [], chests: 0 };
+            if (day === s.day) return Object.keys(patch).length > 0 ? patch : s;
             return {
+              ...patch,
               day,
               dungeons: Object.fromEntries(
                 DUNGEON_IDS.map((id) => [id, { ...s.dungeons[id], keys: Math.max(DAILY_KEYS, s.dungeons[id].keys) }]),
@@ -539,22 +745,32 @@ export const useGame = create<GameState>()(
                   arena: { ...s.arena, tries: s.arena.tries + ARENA_TRIES, dailyClaimed: false },
                 };
               case 'misc':
-                return { stone: s.stone + 5000, scroll: s.scroll + 1000, memory: s.memory + 500, ticket: s.ticket + 100 };
+                return { stone: s.stone + 5000, scroll: s.scroll + 1000, memory: s.memory + 500, ticket: s.ticket + 100, haste: s.haste + 50 };
+              case 'unlock': {
+                const gift = mergeRewards(FEATURES.flatMap((f) => (f.grant && !s.unlocked.includes(f.id) ? [f.grant] : [])));
+                return { ...grant(s, gift), unlocked: [...FEATURE_IDS], celebrate: [], tutorials: [...TUTORIAL_IDS] };
+              }
+              case 'restart':
+                return { ...initialState(), settings: s.settings };
             }
           }),
       };
     },
     {
       name: SAVE_KEY,
-      version: 1,
+      version: 2,
       storage: gameStorage,
       partialize: (s): SaveState => {
-        const { userLevel, userExp, gold, dia, ticket, box, stone, scroll, memory, stage, waves, autoBoss, speed, heroes, presets, gear, selectedSlot, anvilLevel, anvilExp, boxesOpened, pending, autoForge, growth, tactics, summonCount, relics, adventure, dungeons, arena, day, lastSeen, settings } = s;
-        return { userLevel, userExp, gold, dia, ticket, box, stone, scroll, memory, stage, waves, autoBoss, speed, heroes, presets, gear, selectedSlot, anvilLevel, anvilExp, boxesOpened, pending, autoForge, growth, tactics, summonCount, relics, adventure, dungeons, arena, day, lastSeen, settings };
+        const { userLevel, userExp, gold, dia, ticket, box, stone, scroll, memory, haste, picks, stage, waves, autoBoss, speed, heroes, presets, gear, selectedSlot, anvilLevel, anvilExp, anvilEnd, boxesOpened, pending, autoForge, growth, tactics, summonCount, mileage, summonClaimed, rank, relics, adventure, dungeons, arena, unlocked, celebrate, tutorials, guide, counters, daily, weekly, achievements, pass, attendance, notice, day, lastSeen, settings } = s;
+        return { userLevel, userExp, gold, dia, ticket, box, stone, scroll, memory, haste, picks, stage, waves, autoBoss, speed, heroes, presets, gear, selectedSlot, anvilLevel, anvilExp, anvilEnd, boxesOpened, pending, autoForge, growth, tactics, summonCount, mileage, summonClaimed, rank, relics, adventure, dungeons, arena, unlocked, celebrate, tutorials, guide, counters, daily, weekly, achievements, pass, attendance, notice, day, lastSeen, settings };
       },
-      // 버전이 달라도 restoreSave가 필드 단위로 복구하므로 저장본을 그대로 넘긴다.
-      migrate: (saved) => saved as SaveState,
-      merge: (saved, current) => ({ ...current, ...(saved ? restoreSave(saved) : {}) }),
+      // 형태는 restoreSave가 필드 단위로 복구한다. v1은 난이도 곡선이 달라 표시만 해 두고 아래에서 스테이지를 맞춘다.
+      migrate: (saved, version) => (version < 2 && saved && typeof saved === 'object' ? { ...saved, legacy: true } : saved) as SaveState,
+      merge: (saved, current) => {
+        if (!saved) return current;
+        const state = restoreSave(saved);
+        return { ...current, ...('legacy' in (saved as object) ? rescaleLegacy(state) : state) };
+      },
     },
   ),
 );

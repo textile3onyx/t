@@ -1,5 +1,5 @@
-import { ListChecks } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { CircleHelp } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { ELEMENTS } from '@/data/elements';
 import { HEROES, MAX_STAR, RARITIES, RARITY, STAR_COST } from '@/data/heroes';
 import { SUMMON_COST_DIA, SUMMON_COUNTS, SUMMON_MAX, SUMMON_THRESHOLDS, summonLevel, summonRow } from '@/data/summon';
@@ -10,7 +10,8 @@ import { useUi } from '@/store/uiStore';
 import { modText } from '../hero/heroBits';
 import { HeroSheet } from '../hero/HeroSheet';
 import { RateSheet } from '../summon/RateSheet';
-import { SummonReveal } from '../summon/SummonReveal';
+import { SummonBonus } from '../summon/SummonBonus';
+import { SkipCheck, SummonReveal } from '../summon/SummonReveal';
 import { Button } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';
 import { HeroArt, HeroPortrait } from '../ui/HeroPortrait';
@@ -40,6 +41,8 @@ export function SummonTab() {
   const [results, setResults] = useState<{ key: number; count: number; list: SummonResult[] } | null>(null);
   const [rates, setRates] = useState(false);
   const [detail, setDetail] = useState<string | null>(null);
+  const skipSummon = useGame((s) => s.settings.skipSummon);
+  const setSettings = useGame((s) => s.setSettings);
   const level = summonLevel(count);
   const from = SUMMON_THRESHOLDS[level - 1] ?? 0;
   const to = SUMMON_THRESHOLDS[level];
@@ -55,15 +58,22 @@ export function SummonTab() {
       useUi.getState().toast('레드 다이아가 부족합니다.', 'bad');
       return;
     }
-    setResults({ key: Date.now(), count: n, list });
+    show(list, n);
   };
+  // 결과를 보는 동안에는 튜토리얼과 해금 축하를 미룬다.
+  const show = (list: SummonResult[] | null, n: number) => {
+    if (!list) return void play('error');
+    useUi.setState({ revealing: true });
+    setResults({ key: Date.now() + Math.random(), count: n, list });
+  };
+  useEffect(() => () => useUi.setState({ revealing: false }), []);
 
   return (
     <div className="scroll-y h-full px-3 pt-2.5 pb-4">
       <section className="overflow-hidden rounded-2xl" style={{ background: 'radial-gradient(circle at 50% 30%, #8f2b1866, transparent 62%), linear-gradient(180deg, #2c1a22, #1b141d)' }}>
-        <div className="relative flex h-32 items-end justify-center" aria-hidden="true">
+        <div className="relative flex h-24 items-end justify-center" aria-hidden="true">
           {BANNER.map((h, i) => (
-            <span key={h.id} className={`relative -mx-5 ${i === 1 ? 'z-10 size-36' : 'size-28 opacity-85'}`}>
+            <span key={h.id} className={`relative -mx-5 ${i === 1 ? 'z-10 size-28' : 'size-22 opacity-85'}`}>
               <HeroArt id={h.id} full className="absolute inset-0 size-full" />
             </span>
           ))}
@@ -75,24 +85,31 @@ export function SummonTab() {
             <Bar className="h-2 flex-1" value={to ? (count - from) / (to - from) : 1} color="#f0b849" label="소환 경험치" />
             <span className="shrink-0 text-xs text-bone-dim">{to ? `${(count - from).toLocaleString('en-US')}/${(to - from).toLocaleString('en-US')}` : level >= SUMMON_MAX ? '최대' : ''}</span>
           </div>
-          <button type="button" onClick={() => { play('tap'); setRates(true); }} className="mt-1 flex min-h-9 w-full items-center justify-between gap-2 rounded-lg text-[13px]">
-            <span className="flex gap-3 font-bold">
+          <div className="mt-2 flex items-center gap-1.5">
+            <ul className="grid flex-1 grid-cols-6 rounded-lg bg-soot-950/60 py-1.5 text-center" aria-label={`소환 레벨 ${level} 확률`}>
               {RARITIES.map((r, i) => (
-                <span key={r} style={{ color: row[i] ? RARITY[r].color : '#8a7b86' }}>{r} {row[i] ? `${row[i]}%` : '잠김'}</span>
+                <li key={r} className="leading-none">
+                  <span className="block font-display text-[13px] font-extrabold" style={{ color: row[i] ? RARITY[r].color : '#7d6f7c' }}>{r}</span>
+                  <span className={`mt-1 block text-xs font-bold ${row[i] ? '' : 'text-bone-mute'}`}>{row[i] ? `${row[i]}%` : '잠김'}</span>
+                </li>
               ))}
-            </span>
-            <span className="flex shrink-0 items-center gap-1 font-semibold text-bone-dim"><ListChecks size={15} aria-hidden="true" />확률표</span>
-          </button>
+            </ul>
+            <button type="button" aria-label="소환 레벨별 확률 보기" onClick={() => { play('tap'); setRates(true); }} className="grid size-11 shrink-0 place-items-center rounded-full text-bone-dim hover:bg-soot-700 hover:text-bone">
+              <CircleHelp size={22} />
+            </button>
+          </div>
           <div className="mt-1 flex gap-2">
             {SUMMON_COUNTS.map((n) => (
-              <Button key={n} size="lg" variant={n === 30 ? 'primary' : 'secondary'} className="flex-1 flex-col !gap-1" sfx={null} disabled={!affordable(n)} onClick={() => summon(n)}>
+              <Button key={n} data-tour={`summon-${n}`} size="lg" variant={n === 30 ? 'primary' : 'secondary'} className="flex-1 flex-col !gap-1" sfx={null} disabled={!affordable(n)} onClick={() => summon(n)}>
                 {n}회 소환
                 <SummonCost count={n} />
               </Button>
             ))}
           </div>
+          <div className="mt-1 flex justify-end"><SkipCheck on={skipSummon} onChange={(on) => setSettings({ skipSummon: on })} /></div>
         </div>
       </section>
+      <SummonBonus onResults={(list) => show(list, 0)} />
 
       <section className="mt-4">
         <h2 className="flex items-baseline justify-between">
@@ -144,9 +161,12 @@ export function SummonTab() {
         <SummonReveal
           key={results.key}
           results={results.list}
-          onClose={() => setResults(null)}
-          onAgain={affordable(results.count) ? () => summon(results.count) : undefined}
-          againLabel={`${results.count}회 더 소환`}
+          onClose={() => {
+            useUi.setState({ revealing: false });
+            setResults(null);
+          }}
+          onAgain={results.count > 0 && affordable(results.count) ? () => summon(results.count) : undefined}
+          againLabel={results.count > 0 ? `${results.count}회 연속 재소환` : ''}
         />
       )}
     </div>

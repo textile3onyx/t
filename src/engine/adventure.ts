@@ -199,7 +199,7 @@ export function pickSkill(prev: AdventureRun, id: string, ctx: AdvContext): Adve
 
 /** 모험 일차의 스테이지 환산 난이도 */
 export function adventurePower(chapter: number, day: number): number {
-  return Math.max(1, (chapter - 1) * 8 - 2 + day * 0.4);
+  return 18 + (chapter - 1) * 12 + day * 0.35;
 }
 
 function bossOf(run: AdventureRun): { id: string; name: string } {

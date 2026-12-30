@@ -1,5 +1,3 @@
-import { geomSum } from '../lib/math';
-
 export type GrowthId = 'atk' | 'hp' | 'def' | 'critRate' | 'critDmg';
 
 export interface GrowthDef {
@@ -8,28 +6,47 @@ export interface GrowthDef {
   /** 1레벨 비용과 레벨당 비용 배율 */
   cost: number;
   costGrowth: number;
-  /** 1레벨 증가량과 레벨당 증가량 배율(1이면 선형) */
+  /** 레벨당 고정 증가량 */
   gain: number;
-  gainGrowth: number;
   cap: number;
   percent: boolean;
 }
 
 /**
- * 비용과 증가량이 모두 지수로 자란다. gainGrowth < costGrowth 이므로 골드 수입이 지수로 늘어도
- * 성장 속도는 스테이지 난이도보다 조금 느리게 따라가고, 그 차이를 장비·승급·병법이 메운다.
+ * 비용은 레벨마다 지수로 가팔라지고 증가량은 고정이다. 힘이 크게 뛰는 순간은 GROWTH_STEPS에만 있다.
  */
 export const GROWTH: Record<GrowthId, GrowthDef> = {
-  atk: { id: 'atk', name: '공격력', cost: 20, costGrowth: 1.07, gain: 2, gainGrowth: 1.042, cap: 9999, percent: false },
-  hp: { id: 'hp', name: '생명력', cost: 18, costGrowth: 1.07, gain: 15, gainGrowth: 1.042, cap: 9999, percent: false },
-  def: { id: 'def', name: '방어력', cost: 16, costGrowth: 1.07, gain: 1.1, gainGrowth: 1.042, cap: 9999, percent: false },
-  critRate: { id: 'critRate', name: '치명타 확률', cost: 120, costGrowth: 1.045, gain: 0.001, gainGrowth: 1, cap: 500, percent: true },
-  critDmg: { id: 'critDmg', name: '치명타 피해', cost: 150, costGrowth: 1.05, gain: 0.006, gainGrowth: 1, cap: 9999, percent: true },
+  atk: { id: 'atk', name: '공격력', cost: 12, costGrowth: 1.062, gain: 2, cap: 9999, percent: false },
+  hp: { id: 'hp', name: '생명력', cost: 11, costGrowth: 1.062, gain: 17, cap: 9999, percent: false },
+  def: { id: 'def', name: '방어력', cost: 10, costGrowth: 1.062, gain: 0.9, cap: 9999, percent: false },
+  critRate: { id: 'critRate', name: '치명타 확률', cost: 150, costGrowth: 1.075, gain: 0.001, cap: 500, percent: true },
+  critDmg: { id: 'critDmg', name: '치명타 피해', cost: 200, costGrowth: 1.075, gain: 0.006, cap: 9999, percent: true },
 };
 
 export const GROWTH_IDS = Object.keys(GROWTH) as GrowthId[];
 
+/** 공격·생명·방어가 이 레벨에 닿을 때마다 해당 능력치 전체에 붙는 배율 보너스 */
+export const GROWTH_STEPS: readonly { level: number; bonus: number }[] = [
+  { level: 25, bonus: 0.05 },
+  { level: 50, bonus: 0.08 },
+  { level: 100, bonus: 0.2 },
+  { level: 250, bonus: 0.5 },
+  { level: 500, bonus: 1 },
+  { level: 750, bonus: 1.5 },
+  { level: 1000, bonus: 2.5 },
+];
+
 export function growthValue(id: GrowthId, level: number): number {
-  const g = GROWTH[id];
-  return geomSum(g.gain, g.gainGrowth, level);
+  return GROWTH[id].gain * Math.max(0, level);
+}
+
+/** 지금까지 달성한 구간 보너스의 합. 장비를 포함한 고정 합에 곱한다. */
+export function growthBonus(level: number): number {
+  let sum = 0;
+  for (const s of GROWTH_STEPS) if (level >= s.level) sum += s.bonus;
+  return sum;
+}
+
+export function nextStep(level: number): { level: number; bonus: number } | undefined {
+  return GROWTH_STEPS.find((s) => s.level > level);
 }

@@ -1,21 +1,93 @@
-import { useState } from 'react';
-import { ANVIL_MAX, anvilRow, GRADES } from '@/data/equipment';
+import { Hourglass } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ANVIL_MAX, ANVIL_TIME, anvilRow, GRADES, HASTE_SECONDS, hasteDia } from '@/data/equipment';
+import { anvilState } from '@/engine/progress';
+import { useNow } from '@/hooks/useNow';
+import { play } from '@/lib/sound';
+import { clock } from '@/lib/time';
 import { useGame } from '@/store/gameStore';
+import { useUi } from '@/store/uiStore';
 import { Button } from '../ui/Button';
+import { GameIcon } from '../ui/GameIcon';
 import { Sheet } from '../ui/Sheet';
-import { Delta } from '../ui/bits';
+import { Bar, Delta, Num } from '../ui/bits';
 
 const show = (n: number) => (n === 0 ? '-' : `${n}%`);
+
+/** 모루 승급: 경험치를 채우고 골드를 내면 시간이 흐른 뒤 레벨이 오른다. */
+function Upgrade() {
+  const level = useGame((s) => s.anvilLevel);
+  const exp = useGame((s) => s.anvilExp);
+  const end = useGame((s) => s.anvilEnd);
+  const gold = useGame((s) => s.gold);
+  const dia = useGame((s) => s.dia);
+  const haste = useGame((s) => s.haste);
+  const { startAnvil, hasteAnvil } = useGame.getState();
+  const a = anvilState({ anvilLevel: level, anvilExp: exp, anvilEnd: end, gold });
+  const now = useNow(a.working);
+  if (level >= ANVIL_MAX) return <p className="rounded-xl bg-soot-800 px-3.5 py-3 text-sm font-bold text-gold">모루가 최대 레벨입니다.</p>;
+
+  const total = ANVIL_TIME[level - 1] ?? 60;
+  if (a.working) {
+    const left = Math.max(0, Math.ceil((end - now) / 1000));
+    const cost = hasteDia(left);
+    const need = Math.min(haste, Math.ceil(left / HASTE_SECONDS));
+    const pay = (kind: 'haste' | 'dia') => play(hasteAnvil(kind) ? 'level' : 'error');
+    return (
+      <section className="rounded-xl bg-soot-800 px-3.5 py-3">
+        <h3 className="flex items-center justify-between text-[15px] font-bold">
+          <span className="flex items-center gap-1.5"><Hourglass size={16} className="text-ember" aria-hidden="true" />Lv.{level + 1} 승급 중</span>
+          <span className="font-display text-xl text-ember">{clock(left)}</span>
+        </h3>
+        <Bar value={1 - left / total} color="#ff7a35" className="mt-2 h-2.5" label="모루 승급 진행" />
+        <div className="mt-3 flex gap-2">
+          <Button className="flex-1 flex-col !gap-0.5 py-1.5" sfx={null} disabled={haste < 1 || left < 1} onClick={() => pay('haste')}>
+            가속권 {Math.max(1, need)}장 사용
+            <span className="flex items-center gap-1 text-xs font-semibold"><GameIcon name="haste" size={13} />보유 {haste} · 1장에 5분</span>
+          </Button>
+          <Button variant="primary" className="flex-1 flex-col !gap-0.5 py-1.5" sfx={null} disabled={dia < cost || left < 1} onClick={() => pay('dia')}>
+            즉시 완료
+            <span className="flex items-center gap-1 text-xs font-semibold"><GameIcon name="dia" size={13} /><Num value={cost} /></span>
+          </Button>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section className="rounded-xl bg-soot-800 px-3.5 py-3">
+      <h3 className="flex items-baseline justify-between text-[15px] font-bold">
+        Lv.{level} → Lv.{level + 1} 승급
+        <span className="text-[13px] text-bone-dim">경험치 {Math.floor(exp).toLocaleString('en-US')}/{a.need.toLocaleString('en-US')}</span>
+      </h3>
+      <Bar value={exp / a.need} color={a.full ? '#7fdcae' : '#ff7a35'} className="mt-2 h-2.5" label="모루 경험치" />
+      <Button
+        variant="primary" size="lg" className="mt-3 w-full flex-col !gap-0.5" sfx={null}
+        disabled={!a.full || gold < a.gold}
+        onClick={() => {
+          const ok = startAnvil();
+          play(ok ? 'hammer' : 'error');
+          if (ok) useUi.getState().toast('모루 승급을 시작했습니다. 그동안에도 단조할 수 있습니다.', 'good');
+        }}
+      >
+        {!a.full ? '상자를 더 열어 경험치를 채우세요' : gold < a.gold ? '골드가 부족합니다' : '승급 시작'}
+        <span className="flex items-center gap-1.5 text-xs font-semibold"><GameIcon name="gold" size={13} /><Num value={a.gold} /><Hourglass size={12} aria-hidden="true" />{clock(total)}</span>
+      </Button>
+    </section>
+  );
+}
 
 export function AnvilSheet({ onClose }: { onClose: () => void }) {
   const level = useGame((s) => s.anvilLevel);
   const opened = useGame((s) => s.boxesOpened);
   const [view, setView] = useState(level);
+  useEffect(() => setView(level), [level]);
   const row = anvilRow(view);
   const next = anvilRow(Math.min(ANVIL_MAX, view + 1));
   return (
-    <Sheet title="모루 등급별 확률" onClose={onClose}>
-      <div className="flex items-center justify-between rounded-xl bg-soot-800 p-1">
+    <Sheet title="모루" onClose={onClose}>
+      <Upgrade />
+      <h3 className="mt-4 font-display text-base font-bold">레벨별 등급 확률</h3>
+      <div className="mt-2 flex items-center justify-between rounded-xl bg-soot-800 p-1">
         <Button size="sm" variant="quiet" disabled={view <= 1} onClick={() => setView(view - 1)}>이전</Button>
         <p className="font-bold">
           Lv.{view}

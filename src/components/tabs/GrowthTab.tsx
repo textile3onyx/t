@@ -1,10 +1,15 @@
 import { Check, Lock } from 'lucide-react';
 import { useState } from 'react';
-import { GROWTH, GROWTH_IDS, growthValue, type GrowthId } from '@/data/growth';
+import { FEATURE_MAP } from '@/data/features';
+import { GROWTH, GROWTH_IDS, growthBonus, growthValue, nextStep, type GrowthId } from '@/data/growth';
 import { MOD_LABEL } from '@/data/mods';
+import { stageLabel } from '@/data/stages';
 import { isTacticUnlocked, TACTIC_MAP, TACTICS, type TacticDef, type TacticTree } from '@/data/tactics';
+import { isOpen, tacticAlert } from '@/engine/progress';
+import { ensureOpen } from '@/hooks/navigate';
 import { formatPercent } from '@/lib/format';
 import { play } from '@/lib/sound';
+import { useUi } from '@/store/uiStore';
 import { growthPlan, tacticPlan, useGame, type Multiplier } from '@/store/gameStore';
 import { RepeatButton } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';
@@ -18,7 +23,10 @@ const MULTI: { value: Multiplier; label: string }[] = [
 ];
 
 export function GrowthTab() {
-  const [view, setView] = useState<'gold' | 'tactic'>('gold');
+  const open = useGame((s) => s.unlocked.includes('tactic'));
+  const alert = useGame((s) => isOpen(s, 'tactic') && tacticAlert(s));
+  const wanted = useUi((s) => s.growthView);
+  const view = open ? wanted : 'gold';
   const [multi, setMulti] = useState<Multiplier>(1);
   return (
     <div className="flex h-full flex-col">
@@ -26,8 +34,15 @@ export function GrowthTab() {
         <Segmented
           label="성장 종류"
           value={view}
-          onChange={(v) => { play('tap'); setView(v); }}
-          options={[{ value: 'gold', label: '골드 단련' }, { value: 'tactic', label: '병법 연구' }]}
+          onChange={(v) => {
+            if (v === 'tactic' && !ensureOpen('tactic')) return;
+            play('tap');
+            useUi.setState({ growthView: v });
+          }}
+          options={[
+            { value: 'gold', label: '골드 단련' },
+            { value: 'tactic', label: open ? '병법 연구' : <span className="inline-flex items-center gap-1"><Lock size={12} aria-hidden="true" />병법 연구 {stageLabel(FEATURE_MAP.get('tactic')?.stage ?? 1)}</span>, badge: alert && view !== 'tactic' },
+          ]}
         />
         <Segmented label="한 번에 올릴 레벨" value={multi} onChange={(v) => { play('tap'); setMulti(v); }} options={MULTI} />
       </div>
@@ -51,6 +66,9 @@ function GoldRow({ id, multi }: { id: GrowthId; multi: Multiplier }) {
   const buy = useGame((s) => s.buyGrowth);
   const f = useFormat();
   const plan = growthPlan(gold, id, level, multi);
+  const stepped = id === 'atk' || id === 'hp' || id === 'def';
+  const step = stepped ? nextStep(level) : undefined;
+  const bonus = stepped ? growthBonus(level) : 0;
   const maxed = level >= def.cap;
   const now = growthValue(id, level);
   const gain = growthValue(id, level + plan.count) - now;
@@ -67,10 +85,17 @@ function GoldRow({ id, multi }: { id: GrowthId; multi: Multiplier }) {
           <span className="text-bone-dim">+{show(now)}</span>
           {!maxed && <span className="ml-2 font-bold text-patina">▲ {show(gain)}</span>}
         </p>
+        {stepped && (
+          <p className="mt-1 flex flex-wrap gap-x-2 text-xs">
+            {bonus > 0 && <span className="font-bold text-gold">구간 보너스 +{Math.round(bonus * 100)}%</span>}
+            {step && <span className="text-bone-mute">Lv.{step.level}에 <b className="text-gold">+{Math.round(step.bonus * 100)}%</b></span>}
+          </p>
+        )}
       </div>
       <RepeatButton
         variant="primary"
         size="md"
+        data-tour={`growth-${id}`}
         className="min-h-12 w-[122px] shrink-0 flex-col !gap-0.5"
         disabled={maxed || plan.cost > gold}
         onPress={() => {
