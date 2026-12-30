@@ -6,6 +6,7 @@ import { stageLabel } from '@/data/stages';
 import { play } from '@/core/sound';
 import { openTab } from '@/hooks/navigate';
 import { useHeroName } from '@/hooks/useHeroName';
+import { useQuiet } from '@/hooks/useQuiet';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
 import { Button } from '../ui/Button';
@@ -19,8 +20,11 @@ export function UnlockPopup() {
   const close = useGame((s) => s.closeCelebrate);
   const named = useGame((s) => s.profile.name !== '');
   const wait = useUi((s) => s.revealing || s.powerSave || s.result !== null || s.offline !== null);
+  // 기념비를 띄울 수 있는 순간이면 그쪽이 먼저다.
+  const fame = useGame((s) => s.fame.pending.length > 0);
+  const quiet = useQuiet();
   const def = id ? FEATURE_MAP.get(id) : undefined;
-  const show = def !== undefined && !wait && named;
+  const show = def !== undefined && !wait && named && !(fame && quiet);
   useEffect(() => {
     if (show) play('unlock');
   }, [show, id]);

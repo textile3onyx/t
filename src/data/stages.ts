@@ -58,10 +58,10 @@ export const BOSS_TIER: Record<BossTier, { name: string; hp: number; atk: number
  */
 export const ENEMY = {
   knee: 15,
-  hp: { base: 40, early: 1.35, late: 1.18 },
+  hp: { base: 40, early: 1.37, late: 1.18 },
   atk: { base: 10, early: 1.27, late: 1.14 },
   def: { base: 2, early: 1.24, late: 1.13 },
-  bossHp: 7, bossAtk: 1.25, bossDef: 1.2,
+  bossHp: 10, bossAtk: 1.25, bossDef: 1.2,
 } as const;
 
 export interface EnemyScale {

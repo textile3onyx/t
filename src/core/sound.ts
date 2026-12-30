@@ -8,6 +8,8 @@ export type Sfx =
   | 'hammer' | 'drop' | 'rare' | 'equip' | 'enhance' | 'scrap' | 'level'
   // 해금·서임
   | 'levelup' | 'unlock' | 'oath'
+  // 폭주·보스 처치·폭죽·휘장·채팅
+  | 'fever' | 'slain' | 'firework' | 'tier' | 'pop'
   // 소환: 차징은 등급이 오를수록 음이 올라가고, 당첨은 화음이 두꺼워진다
   | 'summon' | 'charge1' | 'charge2' | 'charge3' | 'charge4' | 'jackpotSR' | 'jackpotSSR' | 'jackpotUR';
 
@@ -20,7 +22,7 @@ const last = new Map<Sfx, number>();
 
 /** 같은 소리가 너무 촘촘히 겹치지 않게 하는 최소 간격(ms) */
 const GAP: Partial<Record<Sfx, number>> = {
-  hit: 120, slash: 120, crit: 150, skill: 160, thunder: 200, coin: 60, flip: 45, hammer: 70, scrap: 70, enhance: 60, levelup: 800,
+  hit: 120, slash: 120, crit: 150, skill: 160, thunder: 200, coin: 60, flip: 45, hammer: 70, scrap: 70, enhance: 60, levelup: 800, pop: 250,
 };
 
 const level = () => (enabled ? volume * 0.6 : 0);
@@ -168,6 +170,20 @@ const RECIPES: Record<Sfx, () => void> = {
   },
   oath: () => { clang(196, 1.8, 0.3); clang(294, 1.5, 0.16, 0.5); brass(147, 1.4, 0.18, 0.2); },
 
+  fever: () => {
+    noise(0.9, 300, { filter: 'bandpass', to: 4200, q: 0.7, gain: 0.26, attack: 0.18 });
+    tone(82, 0.8, { type: 'sawtooth', to: 330, gain: 0.14, attack: 0.1 });
+    brass(330, 0.5, 0.2, 0.42);
+    brass(494, 0.6, 0.18, 0.5);
+  },
+  slain: () => { noise(0.6, 420, { to: 60, gain: 0.36 }); tone(98, 0.7, { to: 41, gain: 0.3 }); clang(520, 1.1, 0.14, 0.08); brass(523, 0.5, 0.16, 0.24); },
+  firework: () => {
+    [0, 0.35, 0.7, 1.15].forEach((d) => { noise(0.32, 1600, { to: 260, gain: 0.2, delay: d }); noise(0.4, 6500, { filter: 'highpass', gain: 0.05, delay: d + 0.08 }); });
+    [523, 659, 784, 1046].forEach((n, i) => brass(n, i === 3 ? 0.9 : 0.16, 0.2, i * 0.13));
+  },
+  tier: () => { clang(880, 0.7, 0.14); [587, 740, 880, 1174].forEach((n, i) => brass(n, i === 3 ? 0.7 : 0.12, 0.17, 0.06 + i * 0.1)); },
+  pop: () => tone(980, 0.06, { type: 'sine', to: 1380, gain: 0.05 }),
+
   summon: () => { tone(110, 0.8, { type: 'sawtooth', to: 330, gain: 0.07, attack: 0.2 }); noise(0.8, 400, { filter: 'bandpass', to: 1800, gain: 0.12, attack: 0.3 }); },
   charge1: () => { tone(262, 0.34, { to: 392, gain: 0.12, attack: 0.08 }); noise(0.3, 900, { filter: 'bandpass', to: 2400, gain: 0.09, attack: 0.1 }); },
   charge2: () => { tone(330, 0.38, { to: 554, gain: 0.13, attack: 0.08 }); tone(494, 0.38, { to: 831, gain: 0.07, attack: 0.1 }); noise(0.34, 1200, { filter: 'bandpass', to: 3600, gain: 0.11, attack: 0.1 }); },
@@ -190,4 +206,21 @@ export function play(sfx: Sfx): void {
   if (now - (last.get(sfx) ?? -1e9) < (GAP[sfx] ?? 0)) return;
   last.set(sfx, now);
   RECIPES[sfx]();
+}
+
+// 도에서 시작해 오음계로 올라간다. 연달아 주울수록 높아지고, 잠시 끊기면 처음으로 돌아간다.
+const COIN_SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24] as const;
+let coinStep = 0;
+let coinAt = 0;
+
+/** 빨려 든 재화 하나. 이어질수록 음이 한 칸씩 오른다. */
+export function playCoin(): void {
+  if (!enabled || !ctx || ctx.state !== 'running') return;
+  const now = performance.now();
+  if (now - coinAt < 34) return;
+  coinStep = now - coinAt < 420 ? Math.min(COIN_SCALE.length - 1, coinStep + 1) : 0;
+  coinAt = now;
+  const f = 988 * 2 ** ((COIN_SCALE[coinStep] ?? 0) / 12);
+  tone(f, 0.05, { gain: 0.045 });
+  tone(f * 1.335, 0.1, { gain: 0.04, delay: 0.028 });
 }

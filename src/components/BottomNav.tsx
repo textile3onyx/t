@@ -34,7 +34,7 @@ function NavItem({ item }: { item: (typeof ITEMS)[number] }) {
       onClick={() => {
         if (openTab(item.id)) play('tap');
       }}
-      className={`relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 transition-colors duration-150 [@media(max-height:700px)]:h-14 ${active ? 'text-[#ffd9b0]' : open ? 'text-bone-mute hover:text-bone' : 'text-[#7d6f7c]'}`}
+      className={`relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 transition-colors duration-150 [@media(max-height:700px)]:h-[52px] [@media(max-height:700px)]:gap-0.5 ${active ? 'text-[#ffd9b0]' : open ? 'text-bone-mute hover:text-bone' : 'text-[#7d6f7c]'}`}
     >
       <span className={`grid h-8 w-12 place-items-center rounded-full transition-colors duration-150 [@media(max-height:700px)]:h-7 ${active ? 'bg-ember-deep text-white' : ''}`}>
         <Icon size={open ? 21 : 17} strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />

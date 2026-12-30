@@ -1,3 +1,4 @@
+import { guildAlert } from './guild';
 import { ARENA_TRIES, tierIndex } from '../data/arena';
 import { BOND_MAX, bondLevels, BONDS } from '../data/bonds';
 import { DUNGEON_IDS } from '../data/dungeons';
@@ -51,6 +52,7 @@ export function grant(s: SaveState, r: Reward): Partial<SaveState> {
     relicTicket: safe(s.relicTicket + (r.relicTicket ?? 0)),
     coin: safe(s.coin + (r.coin ?? 0)),
     essence: safe(s.essence + (r.essence ?? 0)),
+    ...(r.guildCoin ? { guild: { ...s.guild, coin: safe(s.guild.coin + r.guildCoin) } } : {}),
     ...(r.key ? {
       dungeons: Object.fromEntries(DUNGEON_IDS.map((id) => [id, { ...s.dungeons[id], keys: s.dungeons[id].keys + (r.key ?? 0) }])) as SaveState['dungeons'],
     } : {}),
@@ -202,6 +204,7 @@ export const ALERTS = {
     Object.values(s.heroes).some((h) => h.star < MAX_STAR && h.shards >= (STAR_COST[h.star - 1] ?? Infinity)),
   field: (s: SaveState) => adventureAlert(s) || dungeonAlert(s) || (isOpen(s, 'arena') && arenaAlert(s)),
   shop: (s: SaveState) => !s.shop.free || monthlyReady(s),
+  guild: (s: SaveState) => isOpen(s, 'guild') && guildAlert(s),
 } as const;
 
 export const adventureAlert = (s: SaveState): boolean => s.adventure.run !== null && s.adventure.run.status !== 'active';

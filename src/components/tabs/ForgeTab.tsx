@@ -1,6 +1,6 @@
 import { ChevronsUp, CircleHelp, Settings2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { ANVIL_MAX, anvilRow, gradeOf, GRADES, PART_IDS, PARTS, type PartId } from '@/data/equipment';
+import { ANVIL_MAX, anvilRow, gradeOf, GRADES, hasteDia, PART_IDS, PARTS, type PartId } from '@/data/equipment';
 import { openSlots } from '@/data/features';
 import { anvilState } from '@/engine/progress';
 import { useForgeFx } from '@/hooks/useAutoForge';
@@ -8,16 +8,16 @@ import { lockedToast } from '@/hooks/navigate';
 import { useHeroName } from '@/hooks/useHeroName';
 import { useNow } from '@/hooks/useNow';
 import { play } from '@/core/sound';
-import { clock } from '@/lib/time';
-import { useGame } from '@/store/gameStore';
+import { countdown } from '@/lib/time';
+import { anvilSeconds, useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
-import { AnvilArt } from '../forge/AnvilArt';
 import { AnvilSheet } from '../forge/AnvilSheet';
 import { AutoForgeSheet } from '../forge/AutoForgeSheet';
 import { CompareSheet } from '../forge/CompareSheet';
 import { EnhanceSheet } from '../forge/EnhanceSheet';
 import { EquipSheet } from '../forge/EquipSheet';
 import { EquipFace } from '../forge/equipView';
+import { ForgeHero } from '../forge/ForgeHero';
 import { Button } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';
 import { HeroPortrait } from '../ui/HeroPortrait';
@@ -118,8 +118,8 @@ function AnvilBar({ onOpen }: { onOpen: () => void }) {
   const end = useGame((s) => s.anvilEnd);
   const gold = useGame((s) => s.gold);
   const a = anvilState({ anvilLevel: level, anvilExp: exp, anvilEnd: end, gold });
-  const now = useNow(a.working);
-  const text = level >= ANVIL_MAX ? '최대' : a.working ? `승급 ${clock((end - now) / 1000)}` : a.full ? '승급 가능' : `${exp.toLocaleString('en-US')}/${a.need.toLocaleString('en-US')}`;
+  const text = level >= ANVIL_MAX ? '최대' : a.full ? '승급 가능' : `${exp.toLocaleString('en-US')}/${a.need.toLocaleString('en-US')}`;
+  if (a.working) return <AnvilTimer end={end} level={level} onOpen={onOpen} />;
   return (
     <button
       type="button"
@@ -135,8 +135,41 @@ function AnvilBar({ onOpen }: { onOpen: () => void }) {
         <CircleHelp size={14} className="shrink-0 text-bone-mute" aria-label="승급과 확률 보기" />
       </span>
       <Bar value={level >= ANVIL_MAX ? 1 : a.need > 0 ? exp / a.need : 1} color={a.full ? '#7fdcae' : '#ff7a35'} className="mt-1 h-1.5" label="모루 경험치" />
-      <span className={`mt-1 block truncate leading-none ${a.full ? '' : a.working ? 'text-ember' : 'text-bone-mute'}`}>{text}</span>
+      <span className={`mt-1 block truncate leading-none ${a.full ? '' : 'text-bone-mute'}`}>{text}</span>
     </button>
+  );
+}
+
+/** 한 번 눌러 이만큼 넘게 쓰게 되면 바로 결제하지 않고 모루 창에서 확인한다. */
+const QUICK_DIA = 300;
+
+/** 승급 대기 중: 남은 시간과 함께 가속권·즉시 완료를 바로 누를 수 있다. */
+function AnvilTimer({ end, level, onOpen }: { end: number; level: number; onOpen: () => void }) {
+  const now = useNow();
+  const haste = useGame((s) => s.haste);
+  const dia = useGame((s) => s.dia);
+  const total = useGame(anvilSeconds);
+  const left = Math.max(0, (end - now) / 1000);
+  const cost = hasteDia(left);
+  const pay = (kind: 'haste' | 'dia') => play(useGame.getState().hasteAnvil(kind, 1) ? 'enhance' : 'error');
+  return (
+    <div className="w-full shrink-0 rounded-lg bg-soot-850 p-1.5 [@media(max-height:700px)]:p-1" data-tour="anvil-info">
+      <button type="button" onClick={() => { play('tap'); onOpen(); }} aria-label={`모루 Lv.${level + 1} 승급 중, ${countdown(left)} 남음. 자세히 보기`} className="block w-full">
+        <span className="flex items-baseline justify-between gap-1 leading-none">
+          <span className="text-[11px] font-bold whitespace-nowrap">Lv.{level + 1}</span>
+          <span className="font-display text-sm font-extrabold text-ember">{countdown(left)}</span>
+        </span>
+        <Bar value={1 - left / total} color="#ff7a35" className="mt-1 h-1.5" label="모루 승급 진행" />
+      </button>
+      <div className="mt-1.5 grid grid-cols-2 gap-1 text-[11px] [@media(max-height:700px)]:mt-1 leading-none font-bold">
+        <button type="button" disabled={haste < 1} onClick={() => pay('haste')} aria-label={`가속권 1장 사용, 보유 ${haste}장`} className="flex h-8 flex-col items-center justify-center gap-0.5 rounded-md [@media(max-height:700px)]:h-7 [@media(max-height:700px)]:gap-0 bg-soot-600 disabled:bg-soot-800 disabled:text-bone-mute">
+          가속권<span className="flex items-center gap-0.5 text-[10px]"><GameIcon name="haste" size={11} />{haste.toLocaleString('en-US')}</span>
+        </button>
+        <button type="button" disabled={dia < cost && cost <= QUICK_DIA} onClick={() => (cost > QUICK_DIA ? onOpen() : pay('dia'))} aria-label={`레드 다이아 ${cost}개로 즉시 완료`} className="flex h-8 flex-col items-center justify-center gap-0.5 rounded-md [@media(max-height:700px)]:h-7 [@media(max-height:700px)]:gap-0 bg-ember-deep text-white disabled:bg-soot-800 disabled:text-bone-mute">
+          즉시 완료<span className="flex items-center gap-0.5 text-[10px]"><GameIcon name="dia" size={11} />{cost.toLocaleString('en-US')}</span>
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -189,10 +222,8 @@ export function ForgeTab() {
           {PART_IDS.slice(0, 3).map((p) => <GearTile key={p} slot={slot} part={p} onOpen={() => setPart(p)} />)}
         </div>
         <div className="flex min-h-0 flex-col">
-          <p className="shrink-0 truncate text-center text-[13px] leading-tight font-bold">{hero ? nameOf(hero) : `${slot + 1}번 슬롯`}</p>
-          <button type="button" onClick={forge} tabIndex={-1} aria-hidden="true" className="relative flex min-h-0 flex-1 items-center justify-center">
-            <AnvilArt heat={gradeOf(bestGrade).color} />
-          </button>
+          <p className="shrink-0 truncate text-center text-[13px] leading-tight font-bold [@media(max-height:760px)]:hidden">{hero ? nameOf(hero) : `${slot + 1}번 슬롯`}</p>
+          <ForgeHero hero={hero ?? null} heat={bestGrade} onForge={forge} />
           <AnvilBar onOpen={() => showAnvil(true)} />
         </div>
         <div className="flex min-h-0 flex-col gap-1.5">

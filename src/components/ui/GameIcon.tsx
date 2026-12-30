@@ -1,6 +1,6 @@
 import type { PartId } from '@/data/equipment';
 
-export type CurrencyIcon = 'gold' | 'dia' | 'box' | 'ticket' | 'stone' | 'scroll' | 'memory' | 'key' | 'exp' | 'coin' | 'haste' | 'pickup' | 'relicTicket' | 'duel' | 'essence' | 'mileage' | 'pickSR' | 'pickSSR' | 'pickUR';
+export type CurrencyIcon = 'gold' | 'dia' | 'box' | 'ticket' | 'stone' | 'scroll' | 'memory' | 'key' | 'exp' | 'coin' | 'haste' | 'guildCoin' | 'pickup' | 'relicTicket' | 'duel' | 'essence' | 'mileage' | 'pickSR' | 'pickSSR' | 'pickUR';
 
 const INK = '#1a1018';
 
@@ -115,6 +115,13 @@ const ART: Record<CurrencyIcon, React.ReactNode> = {
       <circle cx="12" cy="12" r="9.500" fill="#8a3b2a" />
       <circle cx="12" cy="11.300" r="7.600" fill="#e0925a" stroke="none" />
       <path d="m8 7 8 8.500M16 7l-8 8.500" stroke="#4a1a10" strokeWidth="2.200" strokeLinecap="round" />
+    </>
+  ),
+  guildCoin: (
+    <>
+      <path d="M12 2.500 20.500 6v6.200c0 4.700-3.500 7.800-8.500 9.500-5-1.700-8.500-4.800-8.500-9.500V6Z" fill="#3f7fb0" stroke="#10263a" strokeWidth="1.4" />
+      <path d="M12 5.300 18 7.800v4.500c0 3.300-2.400 5.600-6 7Z" fill="#7cc0ec" />
+      <path d="m12 8 1.300 2.700 2.900.4-2.100 2 .5 2.900-2.600-1.400L9.400 16l.5-2.900-2.100-2 2.900-.4Z" fill="#ffe29a" stroke="#5a3a10" strokeWidth=".8" />
     </>
   ),
   essence: (

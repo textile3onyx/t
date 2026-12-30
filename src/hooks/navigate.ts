@@ -31,7 +31,7 @@ export function lockedToast(slot: number): void {
 
 /** 팝업을 여는 데 필요한 기능. 프로필과 설정은 처음부터 열린다. */
 const SHEET_FEATURE: Partial<Record<SheetId, FeatureId>> = {
-  quest: 'menu', achievement: 'menu', pass: 'menu', attend: 'menu', rank: 'promotion', codex: 'summon',
+  quest: 'menu', achievement: 'menu', pass: 'menu', attend: 'menu', rank: 'promotion', codex: 'summon', skins: 'forge', guild: 'guild',
 };
 
 export function openSheet(sheet: SheetId): boolean {

@@ -1,7 +1,9 @@
 import { arenaPower, ARENA_TIME, FOE_OFFSETS, tierOf } from '../data/arena';
 import { DUNGEONS, type DungeonReward } from '../data/dungeons';
+import { RAID } from '../data/guild';
 import { rankOf, TRIAL } from '../data/ranks';
-import { THEMES, themeOf, type ThemeId } from '../data/stages';
+import { REWARD_NAME, rewardEntries } from '../data/rewards';
+import { killGold, THEMES, themeOf, type ThemeId } from '../data/stages';
 import { formatNumber } from '../lib/format';
 import { useGame } from '../store/gameStore';
 import type { ArenaState, DungeonId } from '../store/types';
@@ -9,6 +11,7 @@ import { useUi } from '../store/uiStore';
 import { adventureFoes, runMods, type AdventureRun } from './adventure';
 import { battleController } from './battleController';
 import { arenaFoe, arenaUnits, partyUnits, trialBoss, type ArenaFoe } from './encounterBuilder';
+import { raidConfig, raidScore } from './guild';
 import { trialReady } from './progress';
 import { computeParty, partyOf } from './stats';
 
@@ -20,6 +23,7 @@ export function rewardLines(r: DungeonReward): { label: string; value: string }[
   if (r.scroll) lines.push({ label: '병법서', value: formatNumber(r.scroll) });
   if (r.stone) lines.push({ label: '강화석', value: formatNumber(r.stone) });
   if (r.box) lines.push({ label: '단조 상자', value: formatNumber(r.box) });
+  if (r.haste) lines.push({ label: '단조 가속권', value: formatNumber(r.haste) });
   return lines;
 }
 
@@ -102,6 +106,30 @@ export function launchArena(foe: ArenaFoe): boolean {
       ];
       if (after.id !== before.id) lines.push({ label: '등급', value: `${before.name} → ${after.name}` });
       useUi.setState({ result: { mode: 'arena', won, title: `vs ${foe.name}`, lines } });
+    },
+  });
+}
+
+/** 기사단 토벌전. 45초 동안 고대룡에게 준 피해가 점수다. 쓰러지거나 시간이 다해도 그때까지의 피해가 남는다. */
+export function launchRaid(): boolean {
+  const s = useGame.getState();
+  if (!s.guild.id || s.guild.today.tries >= RAID.tries) return false;
+  return battleController.startSpecial({
+    mode: 'raid',
+    title: '기사단 토벌전',
+    sub: `${RAID.name} · ${RAID.time}초 동안 피해를 재는 전투`,
+    foeName: RAID.name,
+    theme: 'ash',
+    config: raidConfig(s),
+    onEnd: (_won, _hp, battle) => {
+      const damage = raidScore(battle);
+      const { place, before, reward } = useGame.getState().raidDone(damage);
+      const lines = [
+        { label: '누적 피해', value: formatNumber(damage) },
+        { label: '기사단 순위', value: before === place ? `${place}위` : `${before}위 → ${place}위` },
+        ...rewardEntries(reward).map(([key, n]) => ({ label: REWARD_NAME[key], value: `+${formatNumber(key === 'kills' ? Math.ceil(n * killGold(s.stage)) : n)}` })),
+      ];
+      useUi.setState({ result: { mode: 'raid', won: true, title: '토벌전 결과', lines, raid: { place, before } } });
     },
   });
 }

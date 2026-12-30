@@ -12,7 +12,7 @@ import { buildStats, combatPower, type Party } from './stats';
 export function partyUnits(party: Party, hpRatio = 1): UnitInit[] {
   return party.members.map((m) => ({
     key: m.hero.id,
-    sprite: { type: 'hero', id: m.hero.id },
+    sprite: { type: 'hero', id: m.hero.id, ...(m.hero.leader ? { look: party.look } : {}) },
     name: heroName(m.hero, party.name),
     cls: m.hero.cls,
     element: m.hero.element,

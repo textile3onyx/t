@@ -88,11 +88,12 @@ export interface SkillDef {
 export type HairStyle = 'short' | 'long' | 'spiky' | 'bob' | 'ponytail' | 'bald' | 'twin' | 'wild';
 export type HeadGear =
   | 'none' | 'helm' | 'hood' | 'crown' | 'horns' | 'witchhat' | 'mushroom' | 'halo' | 'bandana'
-  | 'antlers' | 'mask' | 'circlet' | 'ember' | 'strawhat' | 'goggles' | 'visor' | 'plume' | 'tophat';
+  | 'antlers' | 'mask' | 'circlet' | 'ember' | 'strawhat' | 'goggles' | 'visor' | 'plume' | 'tophat' | 'hornhelm';
 export type WeaponKind =
   | 'sword' | 'greatsword' | 'towershield' | 'axes' | 'trident' | 'staff' | 'book' | 'fists'
   | 'katana' | 'rapier' | 'hammer' | 'shovel' | 'match' | 'candle' | 'orb' | 'woodaxe' | 'lance'
-  | 'halberd' | 'bomb' | 'daggers' | 'flail' | 'scythe' | 'harpoon' | 'bucket' | 'poker';
+  | 'halberd' | 'bomb' | 'daggers' | 'flail' | 'scythe' | 'harpoon' | 'bucket' | 'poker'
+  | 'dagger' | 'mace' | 'runeblade' | 'spear';
 /** 등 뒤에 지는 것 */
 export type BackGear = 'wings' | 'pack' | 'banner' | 'quiver';
 
@@ -110,6 +111,22 @@ export interface HeroLook {
   bulky?: boolean;
   robe?: boolean;
   back?: BackGear;
+  // ── 아래는 장비 외형(data/skins.ts)이 쓴다. 없으면 metal·trim을 따른다.
+  /** 무기 날과 자루 장식 */
+  bladeMetal?: string;
+  bladeTrim?: string;
+  /** 투구 */
+  headMetal?: string;
+  headTrim?: string;
+  /** 갑옷 겉면 무늬 */
+  mail?: 'plate' | 'chain' | 'scale' | 'mantle';
+  /** 망토 끝단과 깃 장식 */
+  capeTrim?: string;
+  /** 무기에서 새는 빛 */
+  glow?: string;
+  /** 무기·갑옷 장식의 화려함. 등급 번호와 같다 */
+  bladeTier?: number;
+  armorTier?: number;
 }
 
 export interface HeroDef {

@@ -6,21 +6,31 @@ export type PartId = 'weapon' | 'helmet' | 'armor' | 'gloves' | 'boots' | 'relic
 
 export const PART_IDS: readonly PartId[] = ['weapon', 'helmet', 'armor', 'gloves', 'boots', 'relic'];
 
+/** 장비의 종류. 이름 뒤에 붙고 외형을 정한다. min·max는 그 종류가 나오는 등급 범위 */
+export interface NounDef {
+  id: string;
+  name: string;
+  min?: number;
+  max?: number;
+}
+
+const n = (id: string, name: string, min?: number, max?: number): NounDef => ({ id, name, min, max });
+
 export interface PartDef {
   id: PartId;
   name: string;
-  nouns: string[];
+  nouns: NounDef[];
   /** 1스테이지·일반 등급 기준 주 능력치 */
   main: { atk?: number; hp?: number; def?: number };
 }
 
 export const PARTS: Record<PartId, PartDef> = {
-  weapon: { id: 'weapon', name: '무기', nouns: ['장검', '전투도끼', '단창', '철퇴'], main: { atk: 9 } },
-  helmet: { id: 'helmet', name: '투구', nouns: ['투구', '철면', '두건', '뿔투구'], main: { hp: 62 } },
-  armor: { id: 'armor', name: '갑옷', nouns: ['흉갑', '사슬갑옷', '비늘갑옷'], main: { def: 5, hp: 24 } },
-  gloves: { id: 'gloves', name: '장갑', nouns: ['장갑', '건틀릿', '손목보호대'], main: { atk: 5, def: 1 } },
-  boots: { id: 'boots', name: '신발', nouns: ['장화', '각반', '정강이받이'], main: { hp: 42, def: 2 } },
-  relic: { id: 'relic', name: '유물', nouns: ['목걸이', '성물함', '인장', '부적'], main: { atk: 4, hp: 26, def: 1 } },
+  weapon: { id: 'weapon', name: '무기', nouns: [n('dagger', '단검', 0, 1), n('sword', '장검'), n('axe', '전투도끼'), n('spear', '단창'), n('mace', '철퇴'), n('great', '대검', 2), n('rune', '룬검', 3)], main: { atk: 9 } },
+  helmet: { id: 'helmet', name: '투구', nouns: [n('hood', '두건'), n('helm', '투구'), n('visor', '철면'), n('horn', '뿔투구'), n('crown', '왕관', 4)], main: { hp: 62 } },
+  armor: { id: 'armor', name: '갑옷', nouns: [n('plate', '흉갑'), n('chain', '사슬갑옷'), n('scale', '비늘갑옷'), n('mantle', '전투망토', 3)], main: { def: 5, hp: 24 } },
+  gloves: { id: 'gloves', name: '장갑', nouns: [n('glove', '장갑'), n('gauntlet', '건틀릿'), n('wrist', '손목보호대')], main: { atk: 5, def: 1 } },
+  boots: { id: 'boots', name: '신발', nouns: [n('boots', '장화'), n('gaiter', '각반'), n('greave', '정강이받이')], main: { hp: 42, def: 2 } },
+  relic: { id: 'relic', name: '유물', nouns: [n('neck', '목걸이'), n('shrine', '성물함'), n('seal', '인장'), n('charm', '부적')], main: { atk: 4, hp: 26, def: 1 } },
 };
 
 export interface GradeDef {
@@ -99,7 +109,7 @@ export function rollEquip(grade: number, stage: number, rng: Rng = Math.random, 
     part,
     grade,
     level: Math.max(1, Math.floor(stage)),
-    name: `${g.prefix} ${pick(def.nouns, rng)}`,
+    name: `${g.prefix} ${pick(def.nouns.filter((x) => grade >= (x.min ?? 0) && grade <= (x.max ?? GRADES.length - 1)), rng).name}`,
     atk: safe(Math.round((def.main.atk ?? 0) * scale)),
     hp: safe(Math.round((def.main.hp ?? 0) * scale)),
     def: safe(Math.round((def.main.def ?? 0) * scale)),
@@ -146,7 +156,7 @@ const MIN = 60;
 const HOUR = 3600;
 /** Lv.n → Lv.n+1 승급에 걸리는 시간(초) */
 export const ANVIL_TIME: readonly number[] = [
-  MIN, 5 * MIN, 15 * MIN, 40 * MIN, 90 * MIN, 3 * HOUR, 5 * HOUR, 8 * HOUR, 12 * HOUR, 18 * HOUR, 24 * HOUR, 36 * HOUR, 48 * HOUR, 72 * HOUR,
+  MIN, 5 * MIN, 15 * MIN, 30 * MIN, HOUR, 2 * HOUR, 4 * HOUR, 6 * HOUR, 9 * HOUR, 13 * HOUR, 18 * HOUR, 26 * HOUR, 38 * HOUR, 54 * HOUR,
 ];
 /** 가속권 1장이 줄이는 시간(초)과 1분을 건너뛰는 레드 다이아 */
 export const HASTE_SECONDS = 5 * MIN;

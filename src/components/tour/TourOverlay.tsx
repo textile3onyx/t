@@ -59,7 +59,8 @@ export function TourOverlay() {
   const tutorial = useGame(nextTutorial);
   const named = useGame((s) => s.profile.name !== '');
   const paused = useUi((s) => s.powerSave || s.offline !== null || s.result !== null);
-  return tutorial && named && !paused ? <Tour key={tutorial.id} tutorial={tutorial} /> : null;
+  const on = tutorial !== null && named && !paused;
+  return on ? <Tour key={tutorial.id} tutorial={tutorial} /> : null;
 }
 
 const PAD = 5;
@@ -74,6 +75,13 @@ function Tour({ tutorial }: { tutorial: Tutorial }) {
   const finish = useGame((s) => s.finishTutorial);
   const step = tutorial.steps[index];
   const last = index >= tutorial.steps.length - 1;
+  // 다른 창이 끼어들지 않게 안내 중임을 알린다. 다음 대상을 찾는 짧은 틈은 안내 중으로 친다.
+  useEffect(() => {
+    if (!hidden) return useUi.setState({ touring: true });
+    const timer = setTimeout(() => useUi.setState({ touring: false }), 1500);
+    return () => clearTimeout(timer);
+  }, [hidden]);
+  useEffect(() => () => useUi.setState({ touring: false }), []);
 
   const advance = useCallback(() => {
     if (last) finish(tutorial.id);

@@ -4,7 +4,7 @@ import { stageLabel } from './stages';
 export type TabId = 'forge' | 'party' | 'growth' | 'summon' | 'field' | 'shop';
 
 export type FeatureId =
-  | 'growth' | 'forge' | 'slot2' | 'summon' | 'shop' | 'menu' | 'slot3' | 'promotion' | 'tactic' | 'slot4' | 'dungeon' | 'adventure' | 'slot5' | 'arena';
+  | 'growth' | 'forge' | 'slot2' | 'summon' | 'shop' | 'menu' | 'slot3' | 'promotion' | 'tactic' | 'guild' | 'slot4' | 'dungeon' | 'adventure' | 'slot5' | 'arena';
 
 export interface FeatureDef {
   id: FeatureId;
@@ -29,6 +29,7 @@ export const FEATURES: readonly FeatureDef[] = [
   { id: 'slot3', stage: 10, guide: 30, name: '3번 출격 슬롯', desc: '전열과 후열을 나눌 수 있는 인원입니다.', tab: 'party' },
   { id: 'promotion', stage: 11, name: '주인공 승급전', desc: '1:1 시험에서 이기면 계급이 오릅니다.' },
   { id: 'tactic', stage: 15, name: '병법 연구', desc: '병법서로 파티 전체를 강화합니다.', tab: 'growth', grant: { scroll: 15 } },
+  { id: 'guild', stage: 15, name: '기사단', desc: '스무 명이 함께 고대룡을 토벌하고 주화를 모읍니다.' },
   { id: 'slot4', stage: 20, guide: 55, name: '4번 출격 슬롯', desc: '속성 시너지를 노려 볼 만합니다.', tab: 'party' },
   { id: 'dungeon', stage: 20, name: '전장과 일일 던전', desc: '매일 열쇠 3개로 재화를 모읍니다.', tab: 'field' },
   { id: 'adventure', stage: 25, name: '모험', desc: '예순 날의 원정에서 유물을 찾습니다.', tab: 'field' },

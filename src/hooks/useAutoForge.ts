@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { dismantleValue, type Equip } from '@/data/equipment';
+import { guildSkill } from '@/data/guild';
 import { play } from '@/core/sound';
 import { buffOn, useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
@@ -8,6 +9,8 @@ import { useUi } from '@/store/uiStore';
 const INTERVAL = 420;
 /** 쌍망치 버프가 있을 때 */
 const FAST_INTERVAL = INTERVAL / 2;
+/** 쌍망치 버프와 기사단 기술을 함께 반영한 간격 */
+const pace = (s: ReturnType<typeof useGame.getState>) => (buffOn(s, 'forge2') ? FAST_INTERVAL : INTERVAL) / (1 + guildSkill(s.guild.skills, 'forge'));
 const HISTORY = 7;
 
 interface ForgeFx {
@@ -40,7 +43,7 @@ export function useAutoForge(): void {
       timer = setTimeout(() => {
         step();
         next();
-      }, buffOn(useGame.getState(), 'forge2') ? FAST_INTERVAL : INTERVAL);
+      }, pace(useGame.getState()));
     };
     const step = () => {
       if (document.hidden) return;

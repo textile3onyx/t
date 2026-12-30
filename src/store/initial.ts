@@ -2,16 +2,19 @@ import { ARENA_START, ARENA_TRIES } from '../data/arena';
 import { DAILY_KEYS } from '../data/dungeons';
 import { ANVIL_MAX, PART_IDS, type PartId } from '../data/equipment';
 import { FEATURE_IDS, featuresAt, openSlots } from '../data/features';
+import { COOP_CHESTS, CREST_COLORS, CRESTS, GUILD_SKILL_MAX } from '../data/guild';
 import { HERO_MAP, LEADER_ID, MAX_STAR } from '../data/heroes';
+import { offerView } from '../data/offers';
 import { FRAME_MAP, nameError, TITLE_MAP } from '../data/profile';
 import { COUNTER_IDS, makeGuide, type CounterId, type Counts, type GuideQuest } from '../data/quests';
 import { RANKS } from '../data/ranks';
 import { RELIC_MAP, RELIC_SLOTS } from '../data/relics';
+import { isSkin, NO_WORN, skinOf, type Worn } from '../data/skins';
 import { clamp } from '../lib/math';
 import { localDayKey, localWeekKey } from '../lib/time';
 import { TUTORIAL_IDS } from '../data/tutorials';
 import { enforceSlots } from '../engine/presetOps';
-import { PRESET_IDS, SLOT_COUNT, type HeroState, type Preset, type SaveState, type SlotGear, type Tally } from './types';
+import { PRESET_IDS, SLOT_COUNT, type FameRecord, type HeroState, type Preset, type SaveState, type SlotGear, type Tally } from './types';
 
 function emptyEnhance(): Record<PartId, number> {
   return Object.fromEntries(PART_IDS.map((p) => [p, 0])) as Record<PartId, number>;
@@ -56,12 +59,26 @@ export function initialState(now = Date.now()): SaveState {
     achievements: {}, pass: 0, attendance: { count: 0, last: '', supply: '' },
     notice: null,
     profile: { name: '', renames: 0, title: 'spark', frame: 'iron', earned: [] },
+    skins: [], worn: { ...NO_WORN }, cpTier: 0, fame: { chapter: 0, rank: 0, pending: [] },
+    offers: [], offerLog: [], adsUsed: 0, losses: 0, bragDay: '',
+    guild: emptyGuild(localDayKey(today)), born: now,
     shop: { seed: (now % 100000) + 1, refreshed: 0, free: false, deals: [], daily: {}, weekly: {} },
     buffs: { speed3: 0, forge2: 0 },
     monthly: { until: 0, last: '' },
     day: localDayKey(today),
     lastSeen: now,
-    settings: { sound: true, volume: 0.5, unit: 'alpha', effects: true, damageText: 'all', skipSummon: false },
+    settings: { sound: true, volume: 0.5, unit: 'alpha', effects: true, damageText: 'all', skipSummon: false, autoFever: true },
+  };
+}
+
+export function emptyGuildDay(key: string): SaveState['guild']['today'] {
+  return { key, attended: false, gold: 0, dia: 0, chests: 0, tries: 0, best: 0 };
+}
+
+export function emptyGuild(day: string): SaveState['guild'] {
+  return {
+    id: null, name: '', crest: 'shield', color: CREST_COLORS[0] ?? '#8c2a1e', joined: 0, basis: 0, coin: 0,
+    today: emptyGuildDay(day), best: 0, points: 0, skills: { boss: 0, gold: 0, forge: 0 }, shop: {},
   };
 }
 
@@ -154,7 +171,46 @@ function restoreGuide(v: unknown, fresh: () => GuideQuest): GuideQuest {
   };
 }
 
-export const SAVE_VERSION = 3;
+function restoreGuild(v: unknown, base: SaveState['guild']): SaveState['guild'] {
+  const g = record(v);
+  if (typeof g.id !== 'string' || typeof g.name !== 'string' || !g.name) return { ...base, coin: num(g.coin, 0) };
+  const today = record(g.today);
+  const skills = record(g.skills);
+  return {
+    id: g.id, name: g.name,
+    crest: CRESTS.find((c) => c === g.crest) ?? base.crest,
+    color: CREST_COLORS.find((c) => c === g.color) ?? base.color,
+    joined: num(g.joined, Date.now()), basis: num(g.basis, 0), coin: num(g.coin, 0),
+    today: typeof today.key === 'string' ? {
+      key: today.key, attended: bool(today.attended, false), gold: num(today.gold, 0), dia: num(today.dia, 0),
+      chests: num(today.chests, 0, 0, COOP_CHESTS.length), tries: num(today.tries, 0), best: num(today.best, 0),
+    } : base.today,
+    best: num(g.best, 0), points: num(g.points, 0),
+    skills: { boss: num(skills.boss, 0, 0, GUILD_SKILL_MAX), gold: num(skills.gold, 0, 0, GUILD_SKILL_MAX), forge: num(skills.forge, 0, 0, GUILD_SKILL_MAX) },
+    shop: numbers(g.shop),
+  };
+}
+
+function restoreOffers(v: unknown): SaveState['offers'] {
+  return (Array.isArray(v) ? v : []).flatMap((o: unknown) => {
+    const { id, until, seen } = record(o);
+    return typeof id === 'string' && offerView(id) && num(until, 0) > Date.now() ? [{ id, until: num(until, 0), seen: bool(seen, true) }] : [];
+  });
+}
+
+/** 얻은 외형. v3 이하는 기록이 없으므로 지금 입고 있는 장비부터 등록한다. */
+function restoreSkins(v: unknown, gear: readonly SlotGear[], pending: SaveState['pending']): string[] {
+  const own = new Set(strings(v).filter(isSkin));
+  for (const g of gear) for (const item of Object.values(g.items)) {
+    const id = skinOf(item);
+    if (id) own.add(id);
+  }
+  const held = skinOf(pending);
+  if (held) own.add(held);
+  return [...own];
+}
+
+export const SAVE_VERSION = 4;
 
 /**
  * 저장본을 현재 스키마에 맞춘다. 없는 필드는 초깃값으로 채우고 깨진 값은 버린다.
@@ -174,7 +230,7 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
   const earned = featuresAt(stage - 1, guideIndex);
   const unlocked = legacy ? [...FEATURE_IDS] : FEATURE_IDS.filter((id) => earned.includes(id) || strings(s.unlocked).includes(id));
   // 옛 편성은 다섯 자리를 모두 읽어 둔다. 조건에 못 미친 자리는 이전 단계(settleLegacy)에서 내리고 알려 준다.
-  const open = version < SAVE_VERSION ? SLOT_COUNT : openSlots(unlocked);
+  const open = version < 3 ? SLOT_COUNT : openSlots(unlocked);
   const counters = legacy ? { summon: num(s.summonCount, 0), forge: num(s.boxesOpened, 0) } : restoreCounts(s.counters);
   const picks = record(s.picks);
   const attendance = record(s.attendance);
@@ -192,10 +248,27 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
   const buffs = record(s.buffs);
   const monthly = record(s.monthly);
   const pity = record(s.pity);
+  const worn = record(s.worn);
+  const fame = record(s.fame);
   const dungeon = (id: keyof SaveState['dungeons']) => ({
     best: num(record(dungeons[id]).best, 0),
     keys: num(record(dungeons[id]).keys, DAILY_KEYS),
   });
+  const rank = Math.floor(num(s.rank, 0, 0, RANKS.length - 1));
+  const slots = base.gear.map((g, i): SlotGear => {
+    const src = record(gear[i]);
+    const enhance = record(src.enhance);
+    return {
+      items: record(src.items) as SlotGear['items'],
+      enhance: Object.fromEntries(PART_IDS.map((p) => [p, num(enhance[p], g.enhance[p])])) as SlotGear['enhance'],
+    };
+  });
+  const pending = isRecord(s.pending) ? (s.pending as unknown as SaveState['pending']) : null;
+  const skins = restoreSkins(s.skins, slots, pending);
+  const wear = (p: keyof Worn) => {
+    const id = worn[p];
+    return typeof id === 'string' && skins.includes(id) ? id : null;
+  };
   return {
     userLevel: Math.max(1, num(s.userLevel, base.userLevel)),
     userExp: num(s.userExp, base.userExp),
@@ -220,20 +293,13 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
     presets: Object.fromEntries(
       PRESET_IDS.map((id) => [id, restorePreset(base.presets[id], presets[id], heroes, relics, open)]),
     ) as SaveState['presets'],
-    gear: base.gear.map((g, i): SlotGear => {
-      const src = record(gear[i]);
-      const enhance = record(src.enhance);
-      return {
-        items: record(src.items) as SlotGear['items'],
-        enhance: Object.fromEntries(PART_IDS.map((p) => [p, num(enhance[p], g.enhance[p])])) as SlotGear['enhance'],
-      };
-    }),
+    gear: slots,
     selectedSlot: Math.floor(num(s.selectedSlot, 0, 0, SLOT_COUNT - 1)),
     anvilLevel: Math.floor(num(s.anvilLevel, 1, 1, ANVIL_MAX)),
     anvilExp: num(s.anvilExp, 0),
     anvilEnd: num(s.anvilEnd, 0),
     boxesOpened: num(s.boxesOpened, 0),
-    pending: isRecord(s.pending) ? (s.pending as unknown as SaveState['pending']) : null,
+    pending,
     autoForge: {
       // 접속하자마자 상자를 쓰지 않도록 자동 단조는 항상 꺼진 채로 시작한다.
       on: false,
@@ -251,7 +317,7 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
     pity: { ur: num(pity.ur, 0, 0, 99), ssr: num(pity.ssr, 0, 0, 79) },
     mileage: num(s.mileage, 0),
     summonClaimed: num(s.summonClaimed, 0),
-    rank: Math.floor(num(s.rank, 0, 0, RANKS.length - 1)),
+    rank,
     relics,
     adventure: {
       chapter: Math.max(1, Math.floor(num(adventure.chapter, 1))),
@@ -271,7 +337,8 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
       tierClaimed: num(arena.tierClaimed, 0),
     },
     unlocked,
-    celebrate: FEATURE_IDS.filter((id) => strings(s.celebrate).includes(id) && unlocked.includes(id)),
+    // v4에서 생긴 기사단은 이미 조건을 넘긴 세이브에도 한 번 알려 준다.
+    celebrate: FEATURE_IDS.filter((id) => (strings(s.celebrate).includes(id) || (version < 4 && id === 'guild')) && unlocked.includes(id)),
     tutorials: restoreTutorials(s.tutorials, version, unlocked),
     guide: restoreGuide(s.guide, () =>
       makeGuide(0, { stage, counters, unlocked, keys: DAILY_KEYS, tries: ARENA_TRIES })),
@@ -289,6 +356,25 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
       frame: FRAME_MAP.has(str(profile.frame, '')) ? str(profile.frame, '') : base.profile.frame,
       earned: strings(profile.earned),
     },
+    skins,
+    worn: { weapon: wear('weapon'), helmet: wear('helmet'), armor: wear('armor') },
+    // 옛 세이브는 이미 이룬 것을 축하 없이 기록만 한다. 휘장은 첫 접속 때 조용히 맞춘다.
+    cpTier: version < 4 ? -1 : Math.floor(num(s.cpTier, -1, -1)),
+    fame: {
+      chapter: Math.floor(num(fame.chapter, Math.floor((stage - 1) / 10))),
+      rank: Math.floor(num(fame.rank, rank)),
+      pending: (Array.isArray(fame.pending) ? fame.pending : []).flatMap((f: unknown): FameRecord[] => {
+        const { kind, level } = record(f);
+        return (kind === 'chapter' || kind === 'rank') && num(level, 0) > 0 ? [{ kind, level: num(level, 1) }] : [];
+      }),
+    },
+    offers: restoreOffers(s.offers),
+    offerLog: strings(s.offerLog),
+    adsUsed: num(s.adsUsed, 0),
+    losses: num(s.losses, 0),
+    bragDay: str(s.bragDay, ''),
+    guild: restoreGuild(s.guild, base.guild),
+    born: num(s.born, base.born),
     shop: {
       seed: num(shop.seed, base.shop.seed), refreshed: num(shop.refreshed, 0), free: bool(shop.free, false), deals: strings(shop.deals),
       daily: numbers(shop.daily), weekly: numbers(shop.weekly),
@@ -304,6 +390,7 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
       effects: bool(settings.effects, true),
       damageText: settings.damageText === 'crit' || settings.damageText === 'off' ? settings.damageText : 'all',
       skipSummon: bool(settings.skipSummon, false),
+      autoFever: bool(settings.autoFever, true),
     },
   };
 }

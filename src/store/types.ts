@@ -1,8 +1,10 @@
 import type { Equip, PartId } from '../data/equipment';
 import type { FeatureId } from '../data/features';
 import type { GrowthId } from '../data/growth';
+import type { CrestId, GuildSkillLevels } from '../data/guild';
 import type { Counts, GuideQuest } from '../data/quests';
 import type { BuffId } from '../data/shop';
+import type { Worn } from '../data/skins';
 import type { BannerId } from '../data/summon';
 import type { UnitMode } from '../lib/format';
 import type { AdventureRun } from '../engine/adventure';
@@ -78,6 +80,8 @@ export interface Settings {
   damageText: DamageTextMode;
   /** 소환 연출을 건너뛰고 바로 결과를 연다 */
   skipSummon: boolean;
+  /** 잿불 폭주가 가득 차면 스스로 터진다. 끄면 눌러서 터뜨린다 */
+  autoFever: boolean;
 }
 
 /** 일일·주간 숙제 장부. key가 바뀌면(날짜·주) 통째로 비운다. */
@@ -115,6 +119,40 @@ export interface ShopState {
   daily: Record<string, number>;
   /** 이번 주 교환 횟수 */
   weekly: Record<string, number>;
+}
+
+export interface ActiveOffer {
+  /** `종류:단계` */
+  id: string;
+  until: number;
+  /** 팝업을 한 번 봤는지 */
+  seen: boolean;
+}
+
+/** 명예의 전당에 새길 기록. 축하 창에서 보상을 받으면 사라진다. */
+export interface FameRecord {
+  kind: 'chapter' | 'rank';
+  level: number;
+}
+
+export interface GuildState {
+  /** 가입한 기사단. 직접 세웠으면 'own', 없으면 null */
+  id: string | null;
+  name: string;
+  crest: CrestId;
+  color: string;
+  joined: number;
+  /** 입단할 때 잰 내 토벌 피해. 단원들의 전력을 여기에 맞춘다 */
+  basis: number;
+  coin: number;
+  /** 오늘의 활동. key가 오늘이 아니면 비운다 */
+  today: { key: string; attended: boolean; gold: number; dia: number; chests: number; tries: number; best: number };
+  /** 역대 최고 피해, 지금까지 넣은 활동 점수 */
+  best: number;
+  points: number;
+  skills: GuildSkillLevels;
+  /** 이번 주 상점 구매 횟수 */
+  shop: Record<string, number>;
 }
 
 /** LocalStorage에 저장되는 전체 상태 */
@@ -192,6 +230,25 @@ export interface SaveState {
   notice: { from: number; to: number; benched: string[] } | null;
 
   profile: Profile;
+  /** 얻은 장비 외형과 형상변환으로 고른 외형(없으면 실제 장비) */
+  skins: string[];
+  worn: Worn;
+  /** 확인한 전투력 휘장 단계. -1이면 아직 재지 않았다 */
+  cpTier: number;
+  /** 최초 토벌한 챕터와 승급 기록, 아직 축하하지 않은 기록 */
+  fame: { chapter: number; rank: number; pending: FameRecord[] };
+  offers: ActiveOffer[];
+  /** 이미 뜬 특가 */
+  offerLog: string[];
+  /** 오늘 쓴 광고 티켓 수 */
+  adsUsed: number;
+  /** 보스에게 연달아 진 횟수 */
+  losses: number;
+  /** 채팅 자랑 보상을 마지막으로 받은 날 */
+  bragDay: string;
+  guild: GuildState;
+  /** 시작한 시각. 서버 유저들의 성장을 여기서부터 센다 */
+  born: number;
   shop: ShopState;
   /** 버프가 끝나는 시각(ms) */
   buffs: Record<BuffId, number>;

@@ -20,6 +20,8 @@ function needValue(s: SaveState, kind: Exclude<Need['kind'], 'free' | 'buy'>): n
       return s.counters.forge ?? 0;
     case 'bond':
       return bondLevels(s.heroes).filter((lv) => lv > 0).length;
+    case 'skin':
+      return s.skins.length;
     case 'relic':
       return Object.keys(s.relics).length;
     case 'trip':

@@ -1,11 +1,11 @@
 import { Hourglass } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { ANVIL_MAX, ANVIL_TIME, anvilRow, GRADES, HASTE_SECONDS, hasteDia } from '@/data/equipment';
+import { ANVIL_MAX, anvilRow, GRADES, HASTE_SECONDS, hasteDia } from '@/data/equipment';
 import { anvilState } from '@/engine/progress';
 import { useNow } from '@/hooks/useNow';
 import { play } from '@/core/sound';
-import { clock } from '@/lib/time';
-import { useGame } from '@/store/gameStore';
+import { countdown } from '@/lib/time';
+import { anvilSeconds, useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
 import { Button } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';
@@ -25,27 +25,26 @@ function Upgrade() {
   const { startAnvil, hasteAnvil } = useGame.getState();
   const a = anvilState({ anvilLevel: level, anvilExp: exp, anvilEnd: end, gold });
   const now = useNow(a.working);
+  const total = useGame(anvilSeconds);
   if (level >= ANVIL_MAX) return <p className="rounded-xl bg-soot-800 px-3.5 py-3 text-sm font-bold text-gold">모루가 최대 레벨입니다.</p>;
 
-  const total = ANVIL_TIME[level - 1] ?? 60;
   if (a.working) {
     const left = Math.max(0, Math.ceil((end - now) / 1000));
     const cost = hasteDia(left);
     const need = Math.min(haste, Math.ceil(left / HASTE_SECONDS));
-    const pay = (kind: 'haste' | 'dia') => play(hasteAnvil(kind) ? 'level' : 'error');
+    const pay = (kind: 'haste' | 'dia', count?: number) => play(hasteAnvil(kind, count) ? 'level' : 'error');
     return (
       <section className="rounded-xl bg-soot-800 px-3.5 py-3">
         <h3 className="flex items-center justify-between text-[15px] font-bold">
           <span className="flex items-center gap-1.5"><Hourglass size={16} className="text-ember" aria-hidden="true" />Lv.{level + 1} 승급 중</span>
-          <span className="font-display text-xl text-ember">{clock(left)}</span>
+          <span className="font-display text-xl text-ember">{countdown(left)}</span>
         </h3>
         <Bar value={1 - left / total} color="#ff7a35" className="mt-2 h-2.5" label="모루 승급 진행" />
-        <div className="mt-3 flex gap-2">
-          <Button className="flex-1 flex-col !gap-0.5 py-1.5" sfx={null} disabled={haste < 1 || left < 1} onClick={() => pay('haste')}>
-            가속권 {Math.max(1, need)}장 사용
-            <span className="flex items-center gap-1 text-xs font-semibold"><GameIcon name="haste" size={13} />보유 {haste} · 1장에 5분</span>
-          </Button>
-          <Button variant="primary" className="flex-1 flex-col !gap-0.5 py-1.5" sfx={null} disabled={dia < cost || left < 1} onClick={() => pay('dia')}>
+        <p className="mt-3 flex items-center gap-1.5 text-[13px] text-bone-dim"><GameIcon name="haste" size={15} />단조 가속권 <b className="text-bone">{haste.toLocaleString('en-US')}장</b><span className="ml-auto text-xs">1장에 {HASTE_SECONDS / 60}분 단축</span></p>
+        <div className="mt-2 flex gap-2">
+          <Button className="flex-1 !px-1" sfx={null} disabled={haste < 1 || left < 1} onClick={() => pay('haste', 1)}>1장 사용</Button>
+          <Button className="flex-1 !px-1" sfx={null} disabled={haste < 2 || left < 1} onClick={() => pay('haste')}>{Math.max(1, need).toLocaleString('en-US')}장 사용</Button>
+          <Button variant="primary" className="flex-[1.2] flex-col !gap-0.5 !px-1 py-1.5" sfx={null} disabled={dia < cost || left < 1} onClick={() => pay('dia')}>
             즉시 완료
             <span className="flex items-center gap-1 text-xs font-semibold"><GameIcon name="dia" size={13} /><Num value={cost} /></span>
           </Button>
@@ -70,7 +69,7 @@ function Upgrade() {
         }}
       >
         {!a.full ? '상자를 더 열어 경험치를 채우세요' : gold < a.gold ? '골드가 부족합니다' : '승급 시작'}
-        <span className="flex items-center gap-1.5 text-xs font-semibold"><GameIcon name="gold" size={13} /><Num value={a.gold} /><Hourglass size={12} aria-hidden="true" />{clock(total)}</span>
+        <span className="flex items-center gap-1.5 text-xs font-semibold"><GameIcon name="gold" size={13} /><Num value={a.gold} /><Hourglass size={12} aria-hidden="true" />{countdown(total)}</span>
       </Button>
     </section>
   );

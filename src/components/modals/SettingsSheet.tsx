@@ -12,13 +12,14 @@ import { GameIcon, type CurrencyIcon } from '../ui/GameIcon';
 import { Sheet } from '../ui/Sheet';
 import { Segmented, Toggle } from '../ui/bits';
 
-type Cheat = 'dia' | 'box' | 'gold' | 'keys' | 'misc';
+type Cheat = 'dia' | 'box' | 'gold' | 'haste' | 'keys' | 'misc';
 const CHEATS: { kind: Cheat; icon: CurrencyIcon; label: string; done: string }[] = [
   { kind: 'dia', icon: 'dia', label: '레드 다이아 +100,000', done: '레드 다이아 100,000개를 받았습니다.' },
   { kind: 'box', icon: 'box', label: '단조 상자 +500', done: '단조 상자 500개를 받았습니다.' },
   { kind: 'gold', icon: 'gold', label: '골드 대량 획득', done: '골드를 대량으로 받았습니다.' },
+  { kind: 'haste', icon: 'haste', label: '가속권 +100개', done: '단조 가속권 100개를 받았습니다.' },
   { kind: 'keys', icon: 'key', label: '일일 열쇠 충전', done: '던전 열쇠와 결투장 횟수를 채웠습니다.' },
-  { kind: 'misc', icon: 'scroll', label: '연구·강화 재화', done: '병법서, 강화석, 소환권과 교환소 재화를 모두 받았습니다.' },
+  { kind: 'misc', icon: 'scroll', label: '연구·강화 재화', done: '병법서, 강화석, 소환권, 교환소와 기사단 재화를 모두 받았습니다.' },
 ];
 
 export function SettingsSheet() {
@@ -77,6 +78,10 @@ export function SettingsSheet() {
         <div className="flex items-center justify-between gap-3">
           <span><span className="font-bold">전투 이펙트</span><span className="block text-[13px] text-bone-mute">끄면 파티클·투사체·화면 흔들림을 숨깁니다</span></span>
           <Toggle on={settings.effects} onChange={(effects) => set({ effects })} label="전투 이펙트" />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span><span className="font-bold">잿불 폭주 자동 발동</span><span className="block text-[13px] text-bone-mute">끄면 게이지를 눌러 원하는 때에 터뜨립니다</span></span>
+          <Toggle on={settings.autoFever} onChange={(autoFever) => set({ autoFever })} label="잿불 폭주 자동 발동" />
         </div>
         <div className="flex items-center justify-between gap-3">
           <span><span className="font-bold">소환 연출 자동 스킵</span><span className="block text-[13px] text-bone-mute">결과 화면으로 바로 넘어갑니다</span></span>

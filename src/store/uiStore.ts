@@ -1,14 +1,15 @@
 import { create } from 'zustand';
 import type { TabId } from '../data/features';
 import type { Reward } from '../data/rewards';
+import type { MeterRow } from '../engine/meter';
 import type { DungeonId } from './types';
 
 export type { TabId };
 
-export type BattleMode = 'stage' | 'boss' | 'dungeon' | 'arena' | 'adventure' | 'trial';
+export type BattleMode = 'stage' | 'boss' | 'dungeon' | 'arena' | 'adventure' | 'trial' | 'raid';
 
 /** 화면 전체에서 여는 팝업. 한 번에 하나만 뜬다. */
-export type SheetId = 'quest' | 'achievement' | 'pass' | 'attend' | 'rank' | 'settings' | 'profile' | 'codex';
+export type SheetId = 'quest' | 'achievement' | 'pass' | 'attend' | 'rank' | 'settings' | 'profile' | 'codex' | 'skins' | 'guild';
 
 /** 전투 화면의 진행 상황. 저장하지 않는다. */
 export interface Hud {
@@ -19,6 +20,11 @@ export interface Hud {
   foeHp: number;
   foeName: string;
   turn: number;
+  /** 폭주 게이지 0~1. 폭주 중에는 남은 시간의 비율, 폭주가 없는 전투는 -1 */
+  fever: number;
+  raging: boolean;
+  /** 토벌전 누적 피해 */
+  score: number;
 }
 
 export interface Toast {
@@ -43,6 +49,13 @@ export interface BattleResult {
   title: string;
   lines: { label: string; value: string }[];
   dungeon?: DungeonId;
+  /** 토벌전: 내 순위와 이전 순위 */
+  raid?: { place: number; before: number };
+}
+
+/** 띄워 둔 유저 염탐 창 */
+export interface PeekUser {
+  id: string;
 }
 
 export interface UiState {
@@ -62,6 +75,18 @@ export interface UiState {
   /** 단조 탭의 슬롯 강화 창 */
   enhanceOpen: boolean;
   powerSave: boolean;
+  meterOn: boolean;
+  meter: MeterRow[];
+  /** 채팅 서랍이 열려 있는지와 보고 있는 갈래 */
+  chat: 'all' | 'guild' | 'system' | null;
+  peek: PeekUser | null;
+  /** 띄워 둔 특가와, 광고를 보고 받는 중인 특가 */
+  offer: string | null;
+  ad: string | null;
+  /** 방금 승격한 전투력 휘장 번호 */
+  tierUp: number | null;
+  /** 지금 화면을 짚고 있는 튜토리얼이 있는지 */
+  touring: boolean;
   /** 소환 결과를 보여 주는 중이면 튜토리얼과 축하 화면을 미룬다 */
   revealing: boolean;
   setTab: (tab: TabId) => void;
@@ -74,7 +99,7 @@ let toastId = 0;
 
 export const useUi = create<UiState>()((set) => ({
   tab: 'forge',
-  hud: { mode: 'stage', title: '', timeLeft: 0, timeLimit: 0, foeHp: 1, foeName: '', turn: 0 },
+  hud: { mode: 'stage', title: '', timeLeft: 0, timeLimit: 0, foeHp: 1, foeName: '', turn: 0, fever: 0, raging: false, score: 0 },
   toasts: [],
   offline: null,
   result: null,
@@ -87,6 +112,14 @@ export const useUi = create<UiState>()((set) => ({
   anvilOpen: false,
   enhanceOpen: false,
   powerSave: false,
+  meterOn: false,
+  meter: [],
+  chat: null,
+  peek: null,
+  offer: null,
+  ad: null,
+  tierUp: null,
+  touring: false,
   revealing: false,
   setTab: (tab) => set({ tab }),
   setHud: (hud) => set((s) => ({ hud: { ...s.hud, ...hud } })),

@@ -1,9 +1,10 @@
-import { Check, ChevronRight, Lock, Pencil, Swords } from 'lucide-react';
+import { Check, ChevronRight, Lock, Pencil, Shirt, Swords } from 'lucide-react';
 import { useState } from 'react';
 import { FEATURE_MAP } from '@/data/features';
 import { FRAMES, RENAME_DIA, TITLE_MAP, TITLES } from '@/data/profile';
 import { rankOf, RANKS } from '@/data/ranks';
 import { expToNext, stageLabel } from '@/data/stages';
+import { ALL_SKINS } from '@/data/skins';
 import { hasFrame, hasTitle } from '@/engine/profile';
 import { trialReady } from '@/engine/progress';
 import { openSheet } from '@/hooks/navigate';
@@ -118,6 +119,7 @@ export function ProfileSheet() {
   const [editing, setEditing] = useState(false);
   const title = TITLE_MAP.get(profile.title);
   const next = RANKS[rank + 1];
+  const skins = useGame((s) => s.skins.length);
   const need = expToNext(level);
   return (
     <Sheet title="내 캐릭터" onClose={() => useUi.setState({ sheet: null })}>
@@ -149,6 +151,19 @@ export function ProfileSheet() {
         </span>
         <ChevronRight size={18} className="text-bone-mute" aria-hidden="true" />
         {trial && <RedDot className="top-1 right-1" />}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => { play('tap'); openSheet('skins'); }}
+        className="mt-2 flex min-h-14 w-full items-center gap-3 rounded-xl bg-soot-800 px-3 text-left hover:bg-soot-700"
+      >
+        <Shirt size={20} className="text-gold" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold">외형 도감 · 형상변환</span>
+          <span className="block text-[13px] text-bone-dim">{skins}/{ALL_SKINS.length}종 수집 · 무기, 투구, 망토의 모습을 고릅니다</span>
+        </span>
+        <ChevronRight size={18} className="text-bone-mute" aria-hidden="true" />
       </button>
 
       <Segmented

@@ -1,6 +1,8 @@
 import { ELEMENTS } from '../data/elements';
+import { FEVER } from '../data/fever';
 import { LEADER_ID, type SkillVfx, type StatusKind } from '../data/heroes';
 import { rankOf } from '../data/ranks';
+import { auraTier } from '../data/tiers';
 import type { ThemeId } from '../data/stages';
 import { BRAZIER, type Battle, type BattleEvent, type TextTone, type Unit } from '../engine/battle';
 import { alpha } from '../lib/color';
@@ -8,7 +10,10 @@ import { formatNumber } from '../lib/format';
 import { clamp } from '../lib/math';
 import type { DamageTextMode } from '../store/types';
 import { buildBackdrop, drawLoop, HORIZON, PALETTES, type Backdrop } from './backdrop';
-import { BOX, unitSprite } from './sprites';
+import {
+  drawBoom, drawLoot, drawSlash, moveLoot, newBoom, newLoot, newParticle, newSlash, Pool, type LootKind,
+} from './fx';
+import { BOX, lookOf, unitSprite } from './sprites';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -19,6 +24,8 @@ interface View {
   kx: number;
   kv: number;
   flash: number;
+  /** 연타에 하얗게 굳어 보이지 않도록 다음 점멸까지 쉬는 시간 */
+  flashRest: number;
   lunge: { t: number; dur: number; dx: number; dy: number } | null;
   swing: number;
   hp: number;
@@ -39,19 +46,6 @@ interface FloatText {
   size: number;
   color: string;
   display: boolean;
-}
-
-interface Particle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  g: number;
-  t: number;
-  dur: number;
-  r: number;
-  color: string;
-  square: boolean;
 }
 
 interface Effect {
@@ -81,6 +75,11 @@ const isLeader = (u: Unit): boolean => u.side === 0 && u.init.sprite.type === 'h
 const UI_FONT = '"Pretendard Variable", Pretendard, sans-serif';
 const DISPLAY_FONT = '"Hahmlet Variable", serif';
 
+/** 처치가 이 시간(초) 안에 이어지면 콤보가 끊기지 않는다. */
+const COMBO_WINDOW = 3.4;
+const COMBO_SHOW = 5;
+const HITSTOP = 0.035;
+
 const easeOut = (p: number) => 1 - Math.pow(1 - p, 3);
 
 export class BattleRenderer {
@@ -90,7 +89,19 @@ export class BattleRenderer {
   private dpr = 1;
   private views = new Map<number, View>();
   private texts: FloatText[] = [];
-  private particles: Particle[] = [];
+  // 자주 나오는 연출은 미리 만들어 둔 객체를 돌려쓴다.
+  private readonly particles = new Pool(280, newParticle);
+  private readonly slashes = new Pool(28, newSlash);
+  private readonly booms = new Pool(28, newBoom);
+  private readonly loot = new Pool(72, newLoot);
+  /** 역경직: 남은 시간과 다음까지의 쉬는 시간 */
+  private stop = 0;
+  private stopRest = 0;
+  private slow = 0;
+  /** 광역 기술은 맞는 순간에 한 번 멈춘다 */
+  private bigCast: { at: number; wide: boolean } | null = null;
+  private combo = { n: 0, left: 0, pop: 0 };
+  private slain = 0;
   private effects: Effect[] = [];
   private motes: { x: number; y: number; s: number; p: number }[] = [];
   private backdrop: Backdrop | null = null;
@@ -104,6 +115,10 @@ export class BattleRenderer {
   textMode: DamageTextMode = 'all';
   /** 주인공 계급. 오라의 색과 크기를 정한다. */
   rank = 0;
+  /** 1번 슬롯의 총 강화 단계. 마법진과 무기 빛을 정한다. */
+  enhance = 0;
+  /** 빨려 간 재화가 도착했을 때 */
+  onCollect: ((kind: LootKind) => void) | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -131,7 +146,10 @@ export class BattleRenderer {
     this.views.clear();
     this.texts = [];
     this.effects = [];
-    this.particles = [];
+    this.particles.clear();
+    this.slashes.clear();
+    this.booms.clear();
+    // 바닥에 떨어진 재화와 처치 배너는 다음 전투로 넘어가도 끝까지 보여 준다.
   }
 
   showBanner(text: string, sub: string, color = '#ffb35c'): void {
@@ -170,7 +188,7 @@ export class BattleRenderer {
     if (!v) {
       const pos = this.cellPos(u.side, u.init.cell);
       v = {
-        x: pos.x, y: pos.y, kx: 0, kv: 0, flash: 0, lunge: null, swing: 0,
+        x: pos.x, y: pos.y, kx: 0, kv: 0, flash: 0, flashRest: 0, lunge: null, swing: 0,
         hp: u.hp / u.maxHp, shield: 0, dying: 0, born: 0, phase: Math.random() * 6,
       };
       if (u.side === 0) v.born = 1;
@@ -230,12 +248,27 @@ export class BattleRenderer {
         case 'inferno':
           this.onInferno();
           break;
+        case 'splash': {
+          const c = this.center(b, e.dst);
+          if (c) this.boom(c.x, c.y + 4, this.unitHeight(c.u) * 0.8);
+          break;
+        }
+        case 'fever':
+          if (e.on) this.onFever();
+          break;
         case 'death': {
           const c = this.center(b, e.dst);
           if (c) {
             const color = c.u.init.sprite.type === 'monster' ? c.u.init.sprite.color : ELEMENTS[c.u.init.element].color;
             this.burst(c.x, c.y, color, c.u.init.boss ? 40 : 12, c.u.init.boss ? 190 : 110);
-            if (c.u.init.boss) this.addShake(10);
+            if (c.u.side === 1) this.addCombo();
+            if (c.u.init.boss) {
+              this.addShake(10);
+              if (c.u.side === 1) {
+                this.slain = 0.001;
+                if (!this.calm && this.effectsOn) this.slow = 0.3;
+              }
+            }
           }
           break;
         }
@@ -265,6 +298,8 @@ export class BattleRenderer {
     }
     const reach = style === 'heavy' ? 0.2 : 0.42;
     v.lunge = { t: 0, dur: style === 'heavy' ? 0.5 : 0.38, dx: (t.x - a.x) * reach, dy: (t.y - a.y) * reach };
+    // 피해가 들어가는 0.2초 뒤에 맞춰 칼자국을 남긴다.
+    this.slash(t.x, t.y, this.unitHeight(t.u), this.edgeColor(a.u), a.u.side, 0.15);
   }
 
   private onSkill(b: Battle, src: number, dst: number[], name: string, vfx: SkillVfx): void {
@@ -278,6 +313,7 @@ export class BattleRenderer {
     // 피해는 0.4초 뒤에 들어가므로 이펙트도 그 시점에 맞춘다.
     for (const c of targets) this.skillEffect(vfx, c.x, c.y, this.unitHeight(c.u));
     if (vfx === 'quake' || targets.length >= 3) this.addShake(3.5);
+    if (a.u.side === 0) this.bigCast = { at: 0.4, wide: targets.length >= 3 };
   }
 
   private skillEffect(vfx: SkillVfx, x: number, y: number, size: number): void {
@@ -386,6 +422,12 @@ export class BattleRenderer {
     }
   }
 
+  private blink(v: View, time: number): void {
+    if (v.flashRest > 0) return;
+    v.flash = time;
+    v.flashRest = 0.26;
+  }
+
   private onHit(b: Battle, e: Extract<BattleEvent, { t: 'hit' }>): void {
     const c = this.center(b, e.dst);
     if (!c) return;
@@ -394,15 +436,15 @@ export class BattleRenderer {
     if (e.fixed) {
       this.addText(c.x + jitter, c.y - 6, '1', 13, '#ffe9ad', false, 0.55);
       this.burst(c.x + jitter, c.y, '#f0c05a', 3, 90, 260);
-      v.flash = 0.07;
+      this.blink(v, 0.07);
       return;
     }
     if (e.kind === 'dot') {
       this.addText(c.x + jitter, c.y + 4, formatNumber(e.amount), 10.5, '#ff8f7a', false, 0.6);
       return;
     }
-    v.flash = e.crit ? 0.16 : 0.1;
-    const push = (c.u.side === 0 ? -1 : 1) * (e.crit ? 150 : 85) * (c.u.init.boss ? 0.3 : 1);
+    this.blink(v, e.crit ? 0.16 : 0.1);
+    const push = (c.u.side === 0 ? -1 : 1) * (e.crit ? 260 : 120) * (c.u.init.boss ? 0.3 : 1);
     v.kv += push;
     if (e.blocked) {
       this.addText(c.x + jitter, c.y - 8, formatNumber(e.amount), 11, '#dfe8f2', false, 0.6);
@@ -411,7 +453,11 @@ export class BattleRenderer {
     if (e.crit) {
       this.addText(c.x + jitter, c.y - 14, `${formatNumber(e.amount)}!`, 19, '#ffc94a', true, 0.95, true);
       this.burst(c.x, c.y, '#ffd873', 6, 130);
-      if (c.u.side === 1) this.addShake(1.6);
+      if (c.u.side === 1) {
+        this.addShake(1.6);
+        this.hitstop();
+        if (e.kind === 'basic' || e.kind === 'counter') this.slash(c.x, c.y, this.unitHeight(c.u) * 1.25, '#ffd873', 0, 0);
+      }
     } else {
       this.addText(c.x + jitter, c.y - 6, formatNumber(e.amount), 12.5, c.u.side === 0 ? '#ff9c8f' : '#fff6e8', false, 0.7);
       this.burst(c.x, c.y, e.kind === 'counter' ? '#8ff0dc' : '#fff1d6', 2, 90);
@@ -468,16 +514,98 @@ export class BattleRenderer {
     this.texts.push({ x: cx, y: cy, vx: display ? 0 : (Math.random() - 0.5) * 14, vy: -46, t: 0, dur, text, size, color, display });
   }
 
+  /** 맞는 순간 화면을 두 프레임 멈춘다. 그림만 멈추고 전투 계산은 그대로라 승패에 영향이 없다. */
+  private hitstop(): void {
+    if (this.calm || !this.effectsOn || this.stopRest > 0) return;
+    this.stop = HITSTOP;
+    this.stopRest = 0.22;
+  }
+
+  private addCombo(): void {
+    this.combo.n += 1;
+    this.combo.left = COMBO_WINDOW;
+    this.combo.pop = 1;
+  }
+
+  private slash(x: number, y: number, size: number, color: string, side: 0 | 1, delay: number): void {
+    if (!this.effectsOn) return;
+    const s = this.slashes.take();
+    s.x = x;
+    s.y = y;
+    s.r = size * 0.52;
+    s.angle = (Math.random() - 0.5) * 1.1;
+    s.t = -delay;
+    s.dur = 0.2;
+    s.color = color;
+    s.flip = side === 0 ? 1 : -1;
+  }
+
+  private boom(x: number, y: number, r: number): void {
+    if (!this.effectsOn) return;
+    const b = this.booms.take();
+    b.x = x + (Math.random() - 0.5) * 8;
+    b.y = y;
+    b.r = r;
+    b.t = 0;
+    b.dur = 0.3;
+    if (!this.calm) this.burst(x, y, '#ff9a4a', 3, 120, -60);
+  }
+
+  /** 검기의 색: 외형이 있는 주인공은 무기 빛, 나머지는 속성 */
+  private edgeColor(u: Unit): string {
+    const sp = u.init.sprite;
+    if (sp.type === 'monster') return sp.accent;
+    const look = lookOf(sp.id, sp.look);
+    return look.glow ?? look.bladeMetal ?? ELEMENTS[u.init.element].color;
+  }
+
+  private onFever(): void {
+    this.addShake(8);
+    if (this.effectsOn) {
+      for (let i = 0; i < 5; i++) this.burst(this.w * (0.1 + i * 0.2), this.h - 6, i % 2 ? '#ffd27a' : '#ff6a2a', 7, 210, -160);
+    }
+    this.ring(this.w * 0.3, this.h * 0.68, this.h * 0.5, '#ff8a3d', 0.6);
+  }
+
+  /** 쓰러진 적의 자리에 전리품을 뿌린다. 잠시 뒤 재화 바와 주인공에게 빨려 든다. */
+  dropLoot(b: Battle, uid: number, items: readonly LootKind[]): void {
+    if (!this.effectsOn || this.calm) return;
+    const c = this.center(b, uid);
+    if (!c) return;
+    const floor = this.view(c.u).y;
+    items.forEach((kind, i) => {
+      const l = this.loot.take();
+      l.kind = kind;
+      l.x = c.x + (Math.random() - 0.5) * 12;
+      l.y = c.y;
+      l.vx = (Math.random() - 0.5) * (c.u.init.boss ? 300 : 150);
+      l.vy = -150 - Math.random() * (c.u.init.boss ? 210 : 110);
+      l.floor = floor + 2 + Math.random() * 7;
+      l.t = 0;
+      l.wait = 0.4 + i * 0.045;
+      l.fly = 0;
+      l.bend = (Math.random() - 0.5) * 90;
+      l.spin = Math.random() * 6;
+    });
+  }
+
   private burst(x: number, y: number, color: string, count: number, speed: number, gravity = 220): void {
     if (!this.effectsOn) return;
     const n = this.calm ? Math.ceil(count / 4) : count;
-    for (let i = 0; i < n && this.particles.length < 280; i++) {
+    for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
-      const s = speed * (0.35 + Math.random() * 0.8);
-      this.particles.push({
-        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - speed * 0.25, g: gravity,
-        t: 0, dur: 0.35 + Math.random() * 0.4, r: 1.4 + Math.random() * 2.2, color, square: i % 2 === 0,
-      });
+      const sp = speed * (0.35 + Math.random() * 0.8);
+      const p = this.particles.take();
+      p.x = x;
+      p.y = y;
+      p.vx = Math.cos(a) * sp;
+      p.vy = Math.sin(a) * sp - speed * 0.25;
+      p.g = gravity;
+      p.t = 0;
+      p.dur = 0.35 + Math.random() * 0.4;
+      p.r = 1.4 + Math.random() * 2.2;
+      p.color = color;
+      p.square = i % 2 === 0;
     }
   }
 
@@ -566,11 +694,25 @@ export class BattleRenderer {
     const { ctx, w, h } = this;
     if (w === 0 || h === 0) return;
     this.time += dt;
-    const step = dt * speed;
+    let step = dt * speed;
+    // 역경직과 슬로 모션은 그림의 시간만 늦춘다.
+    this.stopRest = Math.max(0, this.stopRest - dt);
+    if (this.bigCast && (this.bigCast.at -= step) <= 0) {
+      if (this.bigCast.wide) this.hitstop();
+      this.bigCast = null;
+    }
+    if (this.stop > 0) {
+      this.stop -= dt;
+      step = 0;
+    } else if (this.slow > 0) {
+      this.slow -= dt;
+      step = dt * 0.22;
+    }
+    const fever = b?.fever && b.fever.left > 0 ? b.fever.left : 0;
     if (!this.backdrop || this.backdrop.theme !== theme) this.backdrop = buildBackdrop(theme, w, h, this.dpr);
 
     const walking = b !== null && b.pause > 0;
-    if (walking) this.scroll += step * 130;
+    if (walking) this.scroll += step * 130 * (fever > 0 ? FEVER.speed : 1);
     this.shake = Math.max(0, this.shake - dt * 26);
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -591,9 +733,14 @@ export class BattleRenderer {
       for (const u of order) if (u.alive) this.drawBars(u);
     }
     this.drawEffects(step);
+    this.drawPooled(step);
     this.drawParticles(step);
+    if (fever > 0) this.drawFever(fever);
+    this.drawLoots(b, dt);
     if (b?.cast) this.drawCast(b.cast);
     this.drawTexts(step);
+    this.drawCombo(dt);
+    this.drawSlain(dt);
     this.drawBanner(dt);
   }
 
@@ -643,9 +790,10 @@ export class BattleRenderer {
     v.phase += dt * (walking && u.side === 0 ? 13 : 3.2);
     v.born = Math.min(1, v.born + dt * 3.4);
     v.flash = Math.max(0, v.flash - dt);
+    v.flashRest = Math.max(0, v.flashRest - dt);
     // 용수철로 되돌아오는 넉백
     v.kv += (-v.kx * 190 - v.kv * 17) * dt;
-    v.kx = clamp(v.kx + v.kv * dt, -24, 24);
+    v.kx = clamp(v.kx + v.kv * dt, -32, 32);
     const home = this.cellPos(u.side, u.init.cell);
     v.x += (home.x - v.x) * Math.min(1, dt * 9);
     v.y += (home.y - v.y) * Math.min(1, dt * 9);
@@ -683,7 +831,11 @@ export class BattleRenderer {
     ctx.ellipse(v.x + ox + enter, v.y + 2, 17 * size, 5 * size, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    if (u.alive && isLeader(u)) this.drawAura(x, y, size);
+    const tier = isLeader(u) ? auraTier(this.enhance) : 0;
+    if (u.alive && isLeader(u)) {
+      if (tier > 0) this.drawCircle(x, y, size, tier);
+      this.drawAura(x, y, size);
+    }
 
     const sprite = unitSprite(u.init, Math.ceil(this.dpr * 1.2));
     ctx.save();
@@ -704,6 +856,7 @@ export class BattleRenderer {
     if (sprite.weapon) {
       ctx.translate(sprite.hand.x, sprite.hand.y + bob * 0.8);
       ctx.rotate(sprite.rest + swing);
+      if (tier > 0 && u.alive) this.drawWeaponGlow(tier);
       ctx.drawImage(sprite.weapon, -BOX.footX, -BOX.footY, BOX.size, BOX.size);
     }
     ctx.restore();
@@ -726,6 +879,94 @@ export class BattleRenderer {
         ctx.fill();
       }
     }
+  }
+
+  private get auraColor(): string {
+    return rankOf(this.rank).aura ?? '#ffb36a';
+  }
+
+  /** 강화 단계 마법진. 단계마다 고리·문양·눈금·빛기둥·떠도는 불씨가 하나씩 더해진다. */
+  private drawCircle(x: number, y: number, size: number, tier: number): void {
+    const { ctx } = this;
+    const color = this.auraColor;
+    const rx = (19 + tier * 3.2) * size;
+    const spin = this.calm ? 0 : this.time * 0.7;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(x, y + 1);
+    ctx.scale(1, 0.34);
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = alpha(color, 0.8);
+    ctx.setLineDash(tier >= 2 ? [] : [6, 5]);
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (tier >= 2) {
+      const n = tier >= 5 ? 6 : tier >= 4 ? 5 : 3;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let i = 0; i <= n; i++) {
+        const a = spin + ((i * (n >= 5 ? 2 : 1)) % n) * ((Math.PI * 2) / n);
+        ctx.lineTo(Math.cos(a) * rx * 0.94, Math.sin(a) * rx * 0.94);
+      }
+      ctx.stroke();
+    }
+    if (tier >= 3) {
+      ctx.beginPath();
+      ctx.arc(0, 0, rx * 1.24, 0, Math.PI * 2);
+      for (let i = 0; i < 16; i++) {
+        const a = -spin * 0.8 + (i * Math.PI) / 8;
+        ctx.moveTo(Math.cos(a) * rx * 1.05, Math.sin(a) * rx * 1.05);
+        ctx.lineTo(Math.cos(a) * rx * 1.2, Math.sin(a) * rx * 1.2);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (!this.effectsOn) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    if (tier >= 4) {
+      for (let i = 0; i < 4; i++) {
+        const a = spin * 1.3 + (i * Math.PI) / 2;
+        const px = x + Math.cos(a) * rx * 1.15;
+        const py = y + Math.sin(a) * rx * 0.39;
+        const top = (16 + tier * 5) * size;
+        const g = ctx.createLinearGradient(0, py, 0, py - top);
+        g.addColorStop(0, alpha(color, 0.55));
+        g.addColorStop(1, alpha(color, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(px - 1.4, py - top, 2.8, top);
+      }
+    }
+    if (tier >= 5) {
+      for (let i = 0; i < tier - 2; i++) {
+        const a = -spin * 1.9 + (i * Math.PI * 2) / (tier - 2);
+        ctx.fillStyle = i % 2 ? '#fff0c8' : color;
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(a) * rx * 1.05, y - 26 * size + Math.sin(a) * rx * 0.4, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  /** 무기를 감싸는 빛. 무기 좌표계(손이 원점)에서 그린다. */
+  private drawWeaponGlow(tier: number): void {
+    const { ctx } = this;
+    const pulse = 0.75 + 0.25 * Math.sin(this.time * 5);
+    const half = 5 + tier * 1.5;
+    const len = 30 + tier * 2;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(0, -len * 0.5);
+    ctx.scale(half / len, 1);
+    const g = ctx.createRadialGradient(0, 0, 1, 0, 0, len);
+    g.addColorStop(0, alpha(this.auraColor, Math.min(0.85, 0.34 + tier * 0.09) * pulse));
+    g.addColorStop(1, alpha(this.auraColor, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(-len, -len, len * 2, len * 2);
+    ctx.restore();
   }
 
   /** 주인공 계급 오라. 계급이 오를수록 고리와 불티가 하나씩 늘고 빛기둥이 높아진다. */
@@ -837,12 +1078,30 @@ export class BattleRenderer {
     this.effects = live;
   }
 
+  private drawPooled(dt: number): void {
+    for (const a of this.booms.items) {
+      if (!a.on) continue;
+      a.t += dt;
+      if (a.t >= a.dur) a.on = false;
+      else drawBoom(this.ctx, a);
+    }
+    for (const a of this.slashes.items) {
+      if (!a.on) continue;
+      a.t += dt;
+      if (a.t >= a.dur) a.on = false;
+      else if (a.t >= 0) drawSlash(this.ctx, a);
+    }
+  }
+
   private drawParticles(dt: number): void {
     const { ctx } = this;
-    const live: Particle[] = [];
-    for (const p of this.particles) {
+    for (const p of this.particles.items) {
+      if (!p.on) continue;
       p.t += dt;
-      if (p.t >= p.dur) continue;
+      if (p.t >= p.dur) {
+        p.on = false;
+        continue;
+      }
       p.vy += p.g * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -856,10 +1115,148 @@ export class BattleRenderer {
         ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
         ctx.fill();
       }
-      live.push(p);
     }
     ctx.globalAlpha = 1;
-    this.particles = live;
+  }
+
+  /** 재화는 배속과 상관없이 같은 빠르기로 빨려 든다. 골드·보석은 재화 바로, 상자와 강화석은 주인공에게 간다. */
+  private drawLoots(b: Battle | null, dt: number): void {
+    const leader = b?.units.find(isLeader);
+    const me = leader ? this.view(leader) : null;
+    for (const l of this.loot.items) {
+      if (!l.on) continue;
+      const purse = l.kind === 'gold' || l.kind === 'gem';
+      const tx = purse ? this.w * (l.kind === 'gold' ? 0.09 : 0.42) : (me?.x ?? this.w * 0.3);
+      const ty = purse ? -6 : (me?.y ?? this.h * 0.7) - 26;
+      if (moveLoot(l, dt, tx, ty)) {
+        l.on = false;
+        this.onCollect?.(l.kind);
+        if (!purse) this.burst(tx, ty, '#ffe29a', 3, 70);
+      } else drawLoot(this.ctx, l);
+    }
+  }
+
+  /** 폭주: 화면 테두리를 태우는 불길 */
+  private drawFever(left: number): void {
+    const { ctx, w, h } = this;
+    const k = Math.min(1, left / 1.2);
+    const flick = this.calm ? 0.9 : 0.82 + 0.18 * Math.sin(this.time * 17) * Math.sin(this.time * 7.3);
+    const edge = Math.min(54, w * 0.14);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const side = (x0: number, y0: number, x1: number, y1: number, a: number) => {
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, alpha('#ff5a1a', a * k * flick));
+      g.addColorStop(1, alpha('#ff2a08', 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0) || w, Math.abs(y1 - y0) || h);
+    };
+    side(0, 0, edge, 0, 0.62);
+    side(w, 0, w - edge, 0, 0.62);
+    side(0, 0, 0, edge * 0.8, 0.4);
+    side(0, h, 0, h - edge * 1.1, 0.7);
+    if (this.effectsOn && !this.calm) {
+      // 아래와 양옆에서 솟는 불꽃 혀
+      const tongue = (x: number, base: number, wide: number, tall: number, lean: number) => {
+        ctx.fillStyle = alpha('#ff7a22', 0.4 * k);
+        ctx.beginPath();
+        ctx.moveTo(x - wide, base);
+        ctx.quadraticCurveTo(x - wide * 0.5, base - tall * 0.55, x + lean, base - tall);
+        ctx.quadraticCurveTo(x + wide * 0.7, base - tall * 0.4, x + wide, base);
+        ctx.fill();
+        ctx.fillStyle = alpha('#ffd36a', 0.42 * k);
+        ctx.beginPath();
+        ctx.moveTo(x - wide * 0.5, base);
+        ctx.quadraticCurveTo(x, base - tall * 0.3, x + lean * 0.6, base - tall * 0.55);
+        ctx.quadraticCurveTo(x + wide * 0.35, base - tall * 0.2, x + wide * 0.5, base);
+        ctx.fill();
+      };
+      const n = 13;
+      for (let i = 0; i <= n; i++) {
+        const u = i / n;
+        const rim = Math.abs(u - 0.5) * 2; // 가운데는 낮게 두어 전투를 가리지 않는다
+        const wave = Math.sin(this.time * (6 + (i % 4)) + i * 1.7);
+        tongue(u * w, h + 2, 15, (13 + rim * rim * 46) * (0.8 + 0.3 * wave), wave * 7);
+      }
+    }
+    ctx.restore();
+  }
+
+  private drawCombo(dt: number): void {
+    const c = this.combo;
+    c.left -= dt;
+    c.pop = Math.max(0, c.pop - dt * 5);
+    if (c.left <= 0) {
+      c.n = 0;
+      return;
+    }
+    if (c.n < COMBO_SHOW) return;
+    const { ctx, w } = this;
+    const hot = c.n >= 50 ? '#ff5a3a' : c.n >= 25 ? '#ff9a3d' : '#ffd873';
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, c.left * 2);
+    ctx.translate(w - 52, 72);
+    ctx.rotate(-0.07);
+    ctx.scale(1 + c.pop * 0.28, 1 + c.pop * 0.28);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(20,6,8,0.92)';
+    ctx.font = `900 11px ${UI_FONT}`;
+    const tail = ctx.measureText(' COMBO!').width;
+    ctx.lineWidth = 3.4;
+    ctx.strokeText(' COMBO!', 0, 0);
+    ctx.fillStyle = '#fff1d6';
+    ctx.fillText(' COMBO!', 0, 0);
+    ctx.font = `900 21px ${UI_FONT}`;
+    ctx.lineWidth = 4.4;
+    ctx.strokeText(String(c.n), -tail, 0);
+    ctx.fillStyle = hot;
+    ctx.fillText(String(c.n), -tail, 0);
+    ctx.restore();
+  }
+
+  /** 보스 마무리 배너 */
+  private drawSlain(dt: number): void {
+    if (this.slain <= 0) return;
+    this.slain += dt;
+    const dur = 1.25;
+    if (this.slain >= dur) {
+      this.slain = 0;
+      return;
+    }
+    const { ctx, w, h } = this;
+    const inP = easeOut(Math.min(1, this.slain / 0.22));
+    const out = Math.min(1, (dur - this.slain) / 0.3);
+    const y = h * 0.52;
+    ctx.save();
+    ctx.globalAlpha = inP * out;
+    const band = ctx.createLinearGradient(0, 0, w, 0);
+    band.addColorStop(0, 'rgba(20,6,8,0)');
+    band.addColorStop(0.5, 'rgba(20,6,8,0.78)');
+    band.addColorStop(1, 'rgba(20,6,8,0)');
+    ctx.fillStyle = band;
+    ctx.fillRect(0, y - 27, w, 40);
+    ctx.fillStyle = '#e0a83c';
+    ctx.fillRect(w / 2 - (w * 0.38) * inP, y - 28, w * 0.76 * inP, 1.2);
+    ctx.fillRect(w / 2 - (w * 0.38) * inP, y + 12, w * 0.76 * inP, 1.2);
+    ctx.translate(w / 2, y);
+    const k = this.calm ? 1 : 1.55 - 0.55 * inP;
+    ctx.scale(k, k);
+    ctx.font = `900 26px ${DISPLAY_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(40,8,6,0.95)';
+    ctx.strokeText('BOSS SLAIN!', 0, 3);
+    const g = ctx.createLinearGradient(0, -18, 0, 6);
+    g.addColorStop(0, '#fff3cf');
+    g.addColorStop(0.55, '#ffc64a');
+    g.addColorStop(1, '#e0562a');
+    ctx.fillStyle = g;
+    ctx.fillText('BOSS SLAIN!', 0, 3);
+    ctx.restore();
   }
 
   private drawTexts(dt: number): void {

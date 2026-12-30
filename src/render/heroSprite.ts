@@ -54,7 +54,54 @@ function drawBackHair(ctx: Ctx, look: HeroLook): void {
 
 function drawCape(ctx: Ctx, look: HeroLook): void {
   if (!look.cape) return;
-  shape(ctx, 'M-7 -28 Q-19 -18 -19 -3 L-13 -5 L-9 -1 L-3 -4 L4 -2 L8 -27 Z', vertical(ctx, look.cape, -28, 0));
+  if (look.mail === 'mantle') {
+    // 전투망토: 어깨를 덮고 뒤로 크게 펼쳐진다.
+    shape(ctx, 'M-8 -29 Q-27 -21 -29 -4 L-23 -7 L-20 0 L-14 -5 L-8 1 L-2 -4 L5 1 L9 -4 L14 -1 Q16 -16 9 -28 Z', vertical(ctx, look.cape, -29, 1));
+  } else {
+    shape(ctx, 'M-7 -28 Q-19 -18 -19 -3 L-13 -5 L-9 -1 L-3 -4 L4 -2 L8 -27 Z', vertical(ctx, look.cape, -28, 0));
+  }
+  if (look.capeTrim) {
+    ctx.strokeStyle = look.capeTrim;
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(look.mail === 'mantle' ? 'M-27.500 -6 L-22.500 -9 L-19.500 -2.500 L-14 -7.500 L-8 -1.500 L-2 -6.500 L4 -1.500' : 'M-17.800 -5 L-13 -7.500 L-9 -3.500 L-3 -6.500 L3 -4.500'));
+  }
+}
+
+/** 갑옷 겉면. 종류마다 결이 다르고, 등급이 오르면 가슴 장식이 화려해진다. */
+function drawMail(ctx: Ctx, look: HeroLook): void {
+  if (!look.mail || look.robe) return;
+  const w = look.bulky ? 2.6 : 0;
+  ctx.save();
+  ctx.clip(new Path2D(`M${-9 - w} -27 L${9 + w} -27 Q${12 + w} -18 ${9.5 + w} -9 L${-9.5 - w} -9 Q${-12 - w} -18 ${-9 - w} -27 Z`));
+  ctx.strokeStyle = alpha(lighten(look.armor, 0.42), 0.75);
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  if (look.mail === 'chain') {
+    for (let y = -26; y < -9; y += 2.6) for (let x = -13; x < 14; x += 3) {
+      const ox = Math.round((y + 26) / 2.6) % 2 === 0 ? 0 : 1.5;
+      ctx.moveTo(x + ox + 1.2, y);
+      ctx.arc(x + ox, y, 1.2, 0, Math.PI * 2);
+    }
+  } else if (look.mail === 'scale') {
+    for (let y = -25; y < -8; y += 3.4) for (let x = -14; x < 15; x += 4.4) {
+      const ox = Math.round((y + 25) / 3.4) % 2 === 0 ? 0 : 2.2;
+      ctx.moveTo(x + ox - 2.2, y);
+      ctx.quadraticCurveTo(x + ox, y + 4.4, x + ox + 2.2, y);
+    }
+  } else if (look.mail === 'plate') {
+    ctx.moveTo(-14, -19);
+    ctx.quadraticCurveTo(0, -14.500, 14, -19);
+    ctx.moveTo(-14, -23);
+    ctx.quadraticCurveTo(-8, -20, -3, -20.500);
+    ctx.moveTo(14, -23);
+    ctx.quadraticCurveTo(8, -20, 4, -20.500);
+  }
+  ctx.stroke();
+  ctx.restore();
+  const tier = look.armorTier ?? 0;
+  if (tier >= 3) shape(ctx, 'M1 -24.500 L4 -21 L1 -16.500 L-2 -21 Z', lighten(look.trim, 0.15), 0.9);
+  if (tier >= 4) circle(ctx, 1, -20.8, 1.5, look.glow ?? '#fff2c8', 0.6);
 }
 
 /** 등 뒤 장식. 망토보다도 뒤에 그린다. */
@@ -180,18 +227,30 @@ function drawFrontHair(ctx: Ctx, look: HeroLook): void {
 }
 
 function drawHeadGear(ctx: Ctx, look: HeroLook): void {
-  const metal = look.metal ?? look.trim;
+  const metal = look.headMetal ?? look.metal ?? look.trim;
+  const trim = look.headTrim ?? look.trim;
   switch (look.head) {
+    case 'hornhelm':
+      shape(ctx, 'M-11 -50 Q-24 -52 -24 -67 Q-17 -60 -6 -55 Z', vertical(ctx, lighten(trim, 0.25), -67, -48));
+      shape(ctx, 'M10 -51 Q23 -53 24 -68 Q16 -61 5 -56 Z', vertical(ctx, lighten(trim, 0.25), -67, -48));
+      shape(ctx, 'M-14.500 -34 Q-16 -57 0 -57.500 Q16 -57 14.500 -38 L10 -44.500 L3 -44 L2 -38 L-1 -38 L-2 -44 L-6 -43 L-7 -32 Z', vertical(ctx, metal, -57, -34));
+      shape(ctx, 'M-14 -47.500 Q0 -53 14 -48.500 L13.500 -45.500 Q0 -50 -14.200 -44 Z', trim, 1);
+      break;
     case 'helm':
       shape(ctx, 'M-14.500 -35 Q-16 -56 0 -56.500 Q16 -56 14.500 -39 L9 -44 L-4 -43.500 L-6 -33 Z', vertical(ctx, metal, -56, -34));
-      shape(ctx, 'M-3 -56 Q0 -67 -12 -64 Q-17 -60 -14 -50 Q-9 -58 -3 -56 Z', look.cape ?? look.trim);
+      shape(ctx, 'M-3 -56 Q0 -67 -12 -64 Q-17 -60 -14 -50 Q-9 -58 -3 -56 Z', look.headTrim ?? look.cape ?? look.trim);
       break;
     case 'hood':
-      shape(ctx, 'M-15 -26 Q-20 -57 1 -57.500 Q19 -56 14.500 -33 Q14 -46 5 -47 Q-6 -47 -8.500 -26 Z', vertical(ctx, darken(look.armor, 0.08), -57, -26));
+      shape(ctx, 'M-15 -26 Q-20 -57 1 -57.500 Q19 -56 14.500 -33 Q14 -46 5 -47 Q-6 -47 -8.500 -26 Z', vertical(ctx, look.headMetal ?? darken(look.armor, 0.08), -57, -26));
+      if (look.headTrim) {
+        ctx.strokeStyle = look.headTrim;
+        ctx.lineWidth = 1.6;
+        ctx.stroke(new Path2D('M-9.800 -27 Q-7.500 -45.500 4.500 -45.700 Q12 -44.500 13.200 -34'));
+      }
       break;
     case 'crown':
       shape(ctx, 'M-11 -49 L-13 -60 L-6.500 -54.500 L0 -63 L6.500 -54.500 L13 -60 L11.500 -49 Q0 -52 -11 -49 Z', vertical(ctx, metal, -62, -48));
-      circle(ctx, 0.5, -53.500, 1.8, '#ff6b8a', 0.8);
+      circle(ctx, 0.5, -53.500, 1.8, look.headTrim ?? '#ff6b8a', 0.8);
       break;
     case 'horns':
       shape(ctx, 'M-9 -49 Q-20 -52 -19 -64 Q-13 -58 -4 -53 Z', vertical(ctx, '#e8d8b8', -64, -48));
@@ -281,10 +340,10 @@ function drawHeadGear(ctx: Ctx, look: HeroLook): void {
     case 'visor':
       shape(ctx, 'M-14.500 -31 Q-18 -57 0 -58 Q17 -57 15 -34 L12 -27 Q2 -23 -9 -26 Z', vertical(ctx, metal, -58, -26));
       shape(ctx, 'M-2 -40 L14.500 -41.500 L14 -36.500 L-1 -35 Z', INK, 0);
-      ctx.fillStyle = lighten(look.trim, 0.35);
+      ctx.fillStyle = lighten(trim, 0.35);
       ctx.fillRect(1.500, -39.500, 3.500, 2.600);
       ctx.fillRect(8, -40, 3.500, 2.600);
-      shape(ctx, 'M-2.500 -58 L2.500 -58 L1.500 -68 L-6 -64 Z', look.trim, 1.3);
+      shape(ctx, 'M-2.500 -58 L2.500 -58 L1.500 -68 L-6 -64 Z', trim, 1.3);
       break;
     case 'plume':
       shape(ctx, 'M-14 -40 Q-15 -55 0 -55.500 Q15 -55 14 -42 Q0 -47 -14 -40 Z', vertical(ctx, metal, -55, -40));
@@ -307,7 +366,9 @@ export function drawHeroBody(ctx: Ctx, look: HeroLook): void {
   if (!look.robe) drawLegs(ctx, look);
   drawShoulders(ctx, look);
   drawTorso(ctx, look);
+  drawMail(ctx, look);
   if (!look.robe) circle(ctx, look.bulky ? 11.5 : 9.5, -24, look.bulky ? 5.8 : 4.6, vertical(ctx, look.metal ?? look.trim, -30, -18));
+  if ((look.armorTier ?? 0) >= 4) shape(ctx, 'M7 -27.500 Q14 -33 19 -30 Q16 -26 13 -23 Z', lighten(look.trim, 0.1), 1.1);
   drawHead(ctx, look);
   drawFrontHair(ctx, look);
   drawHeadGear(ctx, look);
@@ -328,15 +389,53 @@ function blade(ctx: Ctx, length: number, width: number, metal: string, guard: st
 /** 손 위치가 원점인 무기. 위(-y)를 향해 그린다. */
 export function drawHeroWeapon(ctx: Ctx, look: HeroLook): void {
   ctx.lineJoin = 'round';
-  const metal = look.metal ?? '#d5dbe4';
-  const wood = '#7a5232';
+  const metal = look.bladeMetal ?? look.metal ?? '#d5dbe4';
+  const trim = look.bladeTrim ?? look.trim;
+  const tier = look.bladeTier ?? 0;
+  const wood = look.bladeTrim ? darken(look.bladeTrim, 0.25) : '#7a5232';
   const pole = (top: number, bottom: number) => shape(ctx, `M-1.400 ${top} L1.400 ${top} L1.400 ${bottom} L-1.400 ${bottom} Z`, wood, 1.2);
+  if (look.glow) {
+    ctx.shadowColor = look.glow;
+    ctx.shadowBlur = 5 + tier;
+  }
   switch (look.weapon) {
+    case 'dagger':
+      shape(ctx, 'M-2.600 -4 L-3 -14 L0 -21 L2.600 -13 L2.200 -4 Z', vertical(ctx, metal, -21, 0), 1.4);
+      shape(ctx, 'M-5 -5 L5 -5 L4.200 -2.500 L-4.200 -2.500 Z', trim, 1.1);
+      shape(ctx, 'M-1.400 -2.500 L1.400 -2.500 L1.400 4.500 L-1.400 4.500 Z', darken(trim, 0.4), 1.1);
+      break;
     case 'sword':
-      blade(ctx, 30, 3, metal, look.trim);
+      blade(ctx, 30 + tier, 3 + tier * 0.12, metal, trim);
       break;
     case 'greatsword':
-      blade(ctx, 38, 4.6, metal, look.trim);
+      blade(ctx, 38 + tier * 0.8, 4.6 + tier * 0.15, metal, trim);
+      break;
+    case 'runeblade':
+      shape(ctx, 'M-3.500 -5 L-5 -16 L-3 -20 L-5 -29 L0 -40 L5 -29 L3 -20 L5 -16 L3.500 -5 Z', vertical(ctx, metal, -40, 0));
+      ctx.strokeStyle = look.glow ?? '#ffffff';
+      ctx.lineWidth = 1.3;
+      ctx.lineCap = 'round';
+      ctx.stroke(new Path2D('M0 -8 L0 -33 M-2 -12 L2 -15 M2 -20 L-2 -23 M-1.800 -29 L1.800 -26'));
+      shape(ctx, 'M-9 -8.500 Q0 -3 9 -8.500 L6.500 -2.500 Q0 0 -6.500 -2.500 Z', trim, 1.2);
+      shape(ctx, 'M-1.500 -2 L1.500 -2 L1.500 6 L-1.500 6 Z', darken(trim, 0.45), 1.1);
+      break;
+    case 'spear':
+      pole(-26, 14);
+      shape(ctx, 'M-4 -26 L-5 -31 L0 -43 L5 -31 L4 -26 Q0 -23.500 -4 -26 Z', vertical(ctx, metal, -43, -24), 1.4);
+      shape(ctx, 'M-2.600 -26 L2.600 -26 L2 -22 L-2 -22 Z', trim, 1);
+      if (tier >= 2) shape(ctx, 'M1.500 -23 L9 -20 L6.500 -17 L8.500 -13 L1.500 -14 Z', trim, 1);
+      break;
+    case 'mace':
+      pole(-20, 8);
+      for (const a of [0, 1, 2, 3, 4, 5, 6, 7]) {
+        ctx.save();
+        ctx.translate(0, -26);
+        ctx.rotate((a * Math.PI) / 4);
+        shape(ctx, 'M-2.200 -5.500 L0 -11 L2.200 -5.500 Z', lighten(metal, 0.12), 1);
+        ctx.restore();
+      }
+      circle(ctx, 0, -26, 6.6, vertical(ctx, metal, -33, -19), 1.4);
+      circle(ctx, 0, -26, 2.3, look.glow ?? trim, 0.9);
       break;
     case 'katana':
       shape(ctx, 'M-1.500 -4 Q-2.500 -20 -6 -32 Q1.500 -26 1.800 -4 Z', vertical(ctx, '#e6ebf0', -32, 0), 1.3);
@@ -475,6 +574,13 @@ export function drawHeroWeapon(ctx: Ctx, look: HeroLook): void {
   }
   // 손
   if (look.weapon !== 'fists' && look.weapon !== 'towershield') circle(ctx, 0, 1, 3.1, look.skin, 1.3);
+  ctx.shadowBlur = 0;
+  // 전설 등급부터 자루에 날개 장식과 보석이 붙는다.
+  if (tier >= 4 && look.weapon !== 'dagger') {
+    shape(ctx, 'M-3 -5 Q-12 -6 -14 -13 Q-8 -11 -3 -8 Z', lighten(trim, 0.12), 1);
+    shape(ctx, 'M3 -5 Q12 -6 14 -13 Q8 -11 3 -8 Z', lighten(trim, 0.12), 1);
+    circle(ctx, 0, -5, 1.9, look.glow ?? '#fff2c8', 0.8);
+  }
 }
 
 /** 무기를 쥔 기본 각도(라디안) */
@@ -491,6 +597,7 @@ export function weaponRest(look: HeroLook): number {
     case 'scythe':
     case 'staff':
     case 'match':
+    case 'spear':
       return 0.12;
     default:
       return 0.5;

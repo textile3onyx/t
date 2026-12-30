@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { configureSound, play } from '@/core/sound';
 import { bondLevels, BONDS } from '@/data/bonds';
 import { FRAME_MAP, TITLE_MAP } from '@/data/profile';
+import { cpTierIndex } from '@/data/tiers';
+import { partyOf } from '@/engine/stats';
 import { buffOn, offlineReward, useGame } from '@/store/gameStore';
 import { flushSave } from '@/store/storage';
 import { useUi } from '@/store/uiStore';
@@ -51,6 +53,16 @@ export function useGameClock(): void {
         });
         levels = now;
       }
+      // 휘장은 가장 높이 오른 단계를 지킨다. 옛 세이브의 첫 판정은 조용히 넘어간다.
+      const tier = cpTierIndex(partyOf(s, 'stage').cp);
+      if (tier > s.cpTier) {
+        s.setCpTier(tier);
+        if (s.cpTier >= 0) {
+          play('tier');
+          useUi.setState({ tierUp: tier });
+        }
+      } else if (s.cpTier < 0) s.setCpTier(tier);
+      if (s.offers.some((o) => o.until <= Date.now())) s.dropOffers();
       for (const id of s.checkHonors()) {
         const frame = id.startsWith('f:');
         const name = frame ? FRAME_MAP.get(id.slice(2))?.name : TITLE_MAP.get(id)?.name;

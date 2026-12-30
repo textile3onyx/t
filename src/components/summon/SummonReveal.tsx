@@ -6,6 +6,7 @@ import { getHero, RARITIES, RARITY, rarityRank, type Rarity } from '@/data/heroe
 import { play, type Sfx } from '@/core/sound';
 import { planCharge, SummonCircle } from '@/render/summonCircle';
 import { useGame, type SummonResult } from '@/store/gameStore';
+import { BragButton } from '../ui/BragButton';
 import { Button } from '../ui/Button';
 import { HeroArt } from '../ui/HeroPortrait';
 import { useDialog } from '../ui/useDialog';
@@ -188,6 +189,8 @@ export function SummonReveal({ results, onClose, onAgain, againLabel }: { result
   const { panel } = useDialog(done && !spot ? onClose : skip, true);
   const root = document.getElementById('overlay-root');
   if (!root) return null;
+  const top = getHero(results.find((r) => rankOfResult(r) === best)?.heroId ?? '');
+  const bragLine = `${top.rarity} ${top.name} 나왔습니다!!`;
   const counts = RARITIES.map((r) => [r, results.filter((x) => getHero(x.heroId).rarity === r).length] as [Rarity, number]).filter(([, n]) => n > 0).reverse();
   const cols = results.length === 1 ? 'max-w-[190px] grid-cols-1' : many ? 'grid-cols-6 gap-1.5' : 'max-w-[360px] grid-cols-4 gap-3 [&>*:nth-child(9)]:col-start-2';
   return createPortal(
@@ -212,6 +215,7 @@ export function SummonReveal({ results, onClose, onAgain, againLabel }: { result
                   <p className="flex flex-wrap gap-x-2.5 text-sm font-extrabold">{counts.map(([r, n]) => <span key={r} style={{ color: RARITY[r].color }}>{r} {n}</span>)}</p>
                   <SkipCheck on={skipAlways} onChange={(skipSummon) => setSettings({ skipSummon })} />
                 </div>
+                {best >= SR && <BragButton line={bragLine} className="mb-2 w-full" />}
                 <div className="flex gap-2">
                   <Button size="lg" className="flex-1" onClick={onClose}>확인</Button>
                   {againLabel && <Button size="lg" variant="primary" className="flex-1" disabled={!onAgain} onClick={onAgain}>{againLabel}</Button>}

@@ -26,7 +26,7 @@ export function randomName(rng: Rng = Math.random): string {
 /** 칭호와 테두리를 얻는 조건. 판정은 engine/profile.ts에서 한다. */
 export type Need =
   | { kind: 'free' }
-  | { kind: 'rank' | 'stage' | 'tier' | 'summon' | 'kill' | 'forge' | 'bond' | 'relic' | 'trip'; value: number }
+  | { kind: 'rank' | 'stage' | 'tier' | 'summon' | 'kill' | 'forge' | 'bond' | 'relic' | 'trip' | 'skin'; value: number }
   | { kind: 'buy' };
 
 export interface TitleDef {
@@ -55,6 +55,9 @@ export const TITLES: readonly TitleDef[] = [
   { id: 'broker', name: '암시장의 큰손', how: '교환소에서 영웅의 정수로 구매', need: { kind: 'buy' }, mods: { hpPct: 0.03 }, color: '#79d6c4' },
   { id: 'glove', name: '피 묻은 장갑', how: '교환소에서 결투 주화로 구매', need: { kind: 'buy' }, mods: { atkPct: 0.02 }, color: '#ff8f7a' },
   { id: 'heir', name: '꺼진 왕국의 후계자', how: '교환소에서 결투 주화로 구매', need: { kind: 'buy' }, mods: { atkPct: 0.04, bossDmg: 0.02 }, color: '#ffd257' },
+  { id: 'tailor', name: '망토를 모으는 자', how: '장비 외형 40종 수집', need: { kind: 'skin', value: 40 }, mods: { defPct: 0.03 }, color: '#ff9fbe' },
+  { id: 'oathguard', name: '방패를 겹친 자', how: '기사단 상점에서 구매', need: { kind: 'buy' }, mods: { hpPct: 0.03, defPct: 0.02 }, color: '#8fb8ff' },
+  { id: 'dragonbane', name: '고대룡의 숙적', how: '기사단 상점에서 구매', need: { kind: 'buy' }, mods: { bossDmg: 0.05 }, color: '#ff8a4a' },
 ];
 export const TITLE_MAP: ReadonlyMap<string, TitleDef> = new Map(TITLES.map((t) => [t.id, t]));
 

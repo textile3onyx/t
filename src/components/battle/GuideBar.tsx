@@ -16,7 +16,7 @@ export function GuideBar() {
       type="button"
       data-tour="guide"
       onClick={() => (done ? showGain(claim(), `길잡이 임무 #${guide.index + 1} 완료`) : goTo(GUIDE_GO[guide.kind]))}
-      className={`relative flex h-12 w-full shrink-0 items-center gap-2.5 overflow-hidden pr-2 pl-3 text-left ${done ? 'bg-[#5a3208] text-[#fff0d2]' : 'bg-soot-800 hover:bg-soot-700'}`}
+      className={`relative flex h-12 [@media(max-height:700px)]:h-10 w-full shrink-0 items-center gap-2.5 overflow-hidden pr-2 pl-3 text-left ${done ? 'bg-[#5a3208] text-[#fff0d2]' : 'bg-soot-800 hover:bg-soot-700'}`}
     >
       {done && <span className="absolute inset-0 animate-shine bg-linear-to-r from-transparent via-[#ffcf7a40] to-transparent" aria-hidden="true" />}
       <span className={`grid size-8 shrink-0 place-items-center rounded-full ${done ? 'bg-gold text-[#3a2506]' : 'bg-soot-950 text-ember'}`}>

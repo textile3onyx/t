@@ -1,5 +1,6 @@
 import { PASSIVE, type ClassId } from '../data/classes';
 import { elementMultiplier, type ElementId } from '../data/elements';
+import { FEVER } from '../data/fever';
 import type { SkillDef, SkillEffect, SkillVfx, StatusKind } from '../data/heroes';
 import type { MonsterShape } from '../data/monsters';
 import type { ModKey, Mods } from '../data/mods';
@@ -16,7 +17,8 @@ export type Side = 0 | 1;
 
 export interface UnitInit {
   key: string;
-  sprite: { type: 'hero'; id: string } | { type: 'monster'; shape: MonsterShape; color: string; accent: string };
+  /** look는 장비 외형 열쇠(data/skins.ts). 주인공과 염탐한 유저에게만 있다 */
+  sprite: { type: 'hero'; id: string; look?: string } | { type: 'monster'; shape: MonsterShape; color: string; accent: string };
   name: string;
   cls: ClassId | null;
   element: ElementId;
@@ -61,7 +63,10 @@ export interface Unit {
   target: number;
   /** 타수 보호막(황금 골렘) */
   guard: { hits: number; max: number; openLeft: number } | null;
+  /** 전투 통계: 준 피해, 받은 피해, 보호막이 막은 피해 */
   dealt: number;
+  taken: number;
+  absorbed: number;
 }
 
 export type DamageKind = 'basic' | 'skill' | 'counter' | 'dot' | 'proc';
@@ -78,15 +83,28 @@ export type BattleEvent =
   | { t: 'dagger'; src: number; dst: number }
   | { t: 'judgment'; dst: number[] }
   | { t: 'inferno'; dst: number[] }
+  | { t: 'splash'; dst: number }
+  | { t: 'fever'; on: boolean }
   | { t: 'death'; dst: number }
   | { t: 'revive'; dst: number }
   | { t: 'spawn'; uids: number[]; boss: boolean }
   | { t: 'waveClear'; index: number }
   | { t: 'end'; result: 'win' | 'lose' };
 
-export type BattleRule = 'normal' | 'golem' | 'brazier' | 'ruins' | 'arena';
+export type BattleRule = 'normal' | 'golem' | 'brazier' | 'ruins' | 'arena' | 'raid';
+
+/** 잿불 폭주 상태. heat는 0~1, left는 남은 발동 시간(초) */
+export interface Fever {
+  heat: number;
+  left: number;
+  /** 가득 차면 스스로 터진다 */
+  auto: boolean;
+  hitAt: number;
+}
 
 export interface BattleConfig {
+  /** 있으면 아군이 폭주 게이지를 쓴다. 전투가 바뀌어도 이어 받을 수 있다 */
+  fever?: Pick<Fever, 'heat' | 'left' | 'auto'>;
   allies: UnitInit[];
   waves: UnitInit[][];
   rule?: BattleRule;
@@ -138,9 +156,12 @@ export interface Battle {
   queue: QueuedHit[];
   rng: Rng;
   nextUid: number;
+  fever: Fever | null;
 }
 
 export const GOLEM = { open: 6, exposed: 1.8 } as const;
+/** 고대룡의 숨결: 토벌전에서 주기적으로 아군 전체를 태운다. 갈수록 뜨거워진다. */
+export const BREATH = { every: 11, cast: 2.2, damage: 0.32, damageUp: 0.16, burn: 0.02, burnDur: 4 } as const;
 export const BRAZIER = { every: 9, cast: 2.6, damage: 0.45, damageUp: 0.1, burn: 0.03, burnDur: 5, shieldTax: 0.12, single: 1.5, aoe: 0.4 } as const;
 /** 결투장은 양쪽 모두 플레이어급 화력이라 피해를 줄여 진형과 패시브가 드러날 시간을 만든다. */
 export const ARENA_DAMAGE = 0.2;
@@ -195,6 +216,8 @@ function makeUnit(b: Battle, init: UnitInit, side: Side): Unit {
     target: 0,
     guard: b.rule === 'golem' && init.boss ? { hits: b.guardHits, max: b.guardHits, openLeft: 0 } : null,
     dealt: 0,
+    taken: 0,
+    absorbed: 0,
   };
 }
 
@@ -207,7 +230,8 @@ export function createBattle(cfg: BattleConfig): Battle {
     team: [allyTeam, enemyTeam],
     revives: [Math.floor(allyTeam.revive ?? 0), Math.floor(enemyTeam.revive ?? 0)],
     intermission: cfg.intermission ?? 0.9, waveHeal: cfg.waveHeal ?? 0, guardHits: cfg.guardHits ?? 0,
-    cast: null, castIn: BRAZIER.every * 0.7, queue: [], rng: cfg.rng ?? Math.random, nextUid: 0,
+    cast: null, castIn: cfg.rule === 'raid' ? BREATH.every : BRAZIER.every * 0.7, queue: [], rng: cfg.rng ?? Math.random, nextUid: 0,
+    fever: cfg.fever ? { ...cfg.fever, hitAt: -1 } : null,
   };
   b.units = cfg.allies.map((u) => makeUnit(b, u, 0));
   if (b.units.length === 0) {
@@ -343,11 +367,12 @@ function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageK
   const def = Math.max(0, dst.init.def * (1 + statusSum(dst, 'defUp') - Math.min(0.8, statusSum(dst, 'defDown'))));
   // atk/(atk+def): 규모가 커져도 비율만 남아 무한 성장에서 0이나 무한대로 튀지 않는다.
   const mitigation = atk / (atk + def + 1e-9);
-  const crit = kind !== 'dot' && (skill?.crit === true || hasStatus(src, 'sureCrit') || b.rng() < src.init.critRate);
+  const crit = kind !== 'dot' && (skill?.crit === true || hasStatus(src, 'sureCrit') || b.rng() < src.init.critRate + (feverOn(b, src) ? FEVER.crit : 0));
   if (crit) mult *= 1 + src.init.critDmg;
   const amount = Math.max(1, safe(atk * mult * mitigation * (0.95 + b.rng() * 0.1), 1));
 
   applyDamage(b, src, dst, amount, crit, kind);
+  if (src.side === 0 && kind !== 'dot' && kind !== 'proc') heatUp(b);
 
   const steal = mod(src, 'lifesteal') + (skill?.drain ?? 0);
   if (steal > 0 && src.alive) healUnit(b, src, amount * steal, true);
@@ -373,7 +398,11 @@ function applyDamage(b: Battle, src: Unit | null, dst: Unit, amount: number, cri
     dst.hp = 1;
     if (before > 1) b.events.push({ t: 'text', dst: dst.uid, text: '버텨냄!', tone: 'buff' });
   }
-  if (src) src.dealt = safe(src.dealt + amount);
+  // 넘친 피해는 세지 않는다. 그래야 비중 그래프가 실제 기여와 맞는다.
+  const real = absorbed + Math.min(rest, Math.max(0, before));
+  if (src) src.dealt = safe(src.dealt + real);
+  dst.taken = safe(dst.taken + real - absorbed);
+  dst.absorbed = safe(dst.absorbed + absorbed);
   b.events.push({ t: 'hit', src: src?.uid ?? 0, dst: dst.uid, amount, crit, kind, blocked: rest <= 0 });
   if (dst.hp <= 0) killUnit(b, dst);
 }
@@ -391,6 +420,50 @@ function killUnit(b: Battle, u: Unit): void {
   u.alive = false;
   u.statuses = [];
   b.events.push({ t: 'death', dst: u.uid });
+  if (u.side === 1 && b.fever && b.fever.left <= 0) b.fever.heat = Math.min(1, b.fever.heat + FEVER.perKill);
+}
+
+// ── 잿불 폭주 ───────────────────────────────────────────────
+function feverOn(b: Battle, u: Unit): boolean {
+  return u.side === 0 && (b.fever?.left ?? 0) > 0;
+}
+
+/** 아군의 타격이 게이지를 채운다. 연타 직업이 유리하지 않도록 간격을 둔다. */
+function heatUp(b: Battle): void {
+  const f = b.fever;
+  if (!f || f.left > 0 || b.t - f.hitAt < FEVER.hitGap) return;
+  f.hitAt = b.t;
+  f.heat = Math.min(1, f.heat + FEVER.perHit);
+}
+
+/** 가득 찬 게이지를 터뜨린다. */
+export function igniteFever(b: Battle): boolean {
+  const f = b.fever;
+  if (!f || b.over || f.left > 0 || f.heat < 1) return false;
+  f.heat = 0;
+  f.left = FEVER.time;
+  b.events.push({ t: 'fever', on: true });
+  return true;
+}
+
+function tickFever(b: Battle, dt: number): void {
+  const f = b.fever;
+  if (!f) return;
+  if (f.left > 0) {
+    f.left = Math.max(0, f.left - dt);
+    if (f.left === 0) b.events.push({ t: 'fever', on: false });
+  } else if (f.auto && f.heat >= 1 && b.pause <= 0) {
+    igniteFever(b);
+  }
+}
+
+/** 폭주 중의 일반 공격은 맞은 자리에서 화염이 터져 주변까지 태운다. */
+function feverSplash(b: Battle, src: Unit, dst: Unit, coef: number): void {
+  b.events.push({ t: 'splash', dst: dst.uid });
+  if (dst.alive) dealDamage(b, src, dst, coef * FEVER.splash * 0.5, 'proc', false);
+  for (const f of living(b, 1)) {
+    if (f.uid !== dst.uid) dealDamage(b, src, f, coef * FEVER.splash, 'proc', true);
+  }
 }
 
 /** 피격자가 받아치기를 시도한다. 반격·지속 피해·연쇄 효과에는 반응하지 않는다. */
@@ -568,7 +641,10 @@ function resolveQueue(b: Battle): void {
     if (q.skill) skillAftermath(b, src, dst, q, q.skill);
     for (const e of q.effects) if (b.rng() < e.chance) applyStatus(b, dst, src, e);
     if (q.first || q.aoe) tryCounter(b, src, dst);
-    if (q.kind === 'basic' && q.first) tryChain(b, src);
+    if (q.kind === 'basic' && q.first) {
+      tryChain(b, src);
+      if (feverOn(b, src)) feverSplash(b, src, dst, q.coef * (src.init.cls === 'fighter' ? PASSIVE.fighterHits : 1));
+    }
   }
 }
 
@@ -620,7 +696,10 @@ function tickStatuses(b: Battle, u: Unit, dt: number): void {
 }
 
 /** 꺼지지 않는 화로: 주기적인 전체 화상. 보호막이 있으면 화상을 막고 보호막만 깎인다. */
+/** 화로의 전체 화상과 고대룡의 숨결. 규칙은 같고 수치와 보호막 판정만 다르다. */
 function tickInferno(b: Battle, dt: number): void {
+  const raid = b.rule === 'raid';
+  const spell = raid ? BREATH : BRAZIER;
   const boss = living(b, 1).find((u) => u.init.boss);
   if (!boss) return;
   if (b.cast) {
@@ -628,17 +707,18 @@ function tickInferno(b: Battle, dt: number): void {
     if (b.cast.left > 0) return;
     const { count } = b.cast;
     b.cast = null;
-    b.castIn = BRAZIER.every;
+    b.castIn = spell.every;
     const targets = living(b, 0);
     b.events.push({ t: 'inferno', dst: targets.map((u) => u.uid) });
     for (const u of targets) {
-      if (u.shield > 0) {
+      // 화로는 보호막이 조금이라도 있으면 막는다. 숨결은 보호막 양만큼만 막는다.
+      if (!raid && u.shield > 0) {
         u.shield = Math.max(0, u.shield - u.maxHp * BRAZIER.shieldTax);
         b.events.push({ t: 'text', dst: u.uid, text: '막아냄!', tone: 'block' });
       } else {
-        applyDamage(b, boss, u, u.maxHp * (BRAZIER.damage + BRAZIER.damageUp * count), false, 'skill');
+        applyDamage(b, boss, u, u.maxHp * (spell.damage + spell.damageUp * count), false, 'skill');
         if (u.alive) {
-          u.statuses.push({ kind: 'burn', left: BRAZIER.burnDur, val: u.maxHp * BRAZIER.burn, stacks: 1, src: boss.uid });
+          u.statuses.push({ kind: 'burn', left: spell.burnDur, val: u.maxHp * spell.burn, stacks: 1, src: boss.uid });
           b.events.push({ t: 'text', dst: u.uid, text: '화상', tone: 'burn' });
         }
       }
@@ -647,8 +727,9 @@ function tickInferno(b: Battle, dt: number): void {
   }
   b.castIn -= dt;
   if (b.castIn <= 0) {
-    const count = Math.round((b.t - BRAZIER.every * 0.7) / (BRAZIER.every + BRAZIER.cast));
-    b.cast = { name: '전체 화상', left: BRAZIER.cast, total: BRAZIER.cast, count };
+    const first = raid ? BREATH.every : BRAZIER.every * 0.7;
+    const count = Math.max(0, Math.round((b.t - first) / (spell.every + spell.cast)));
+    b.cast = { name: raid ? '고대룡의 숨결' : '전체 화상', left: spell.cast, total: spell.cast, count };
   }
 }
 
@@ -673,15 +754,17 @@ export function hpRatio(b: Battle, side: Side): number {
 /** 전투를 한 틱 진행한다. 발생한 연출 정보는 b.events에 쌓이며, 읽는 쪽이 비운다. */
 export function stepBattle(b: Battle, dt = TICK): void {
   if (b.over) return;
+  tickFever(b, dt);
   if (b.pause > 0) {
-    b.pause -= dt;
+    // 폭주 중에는 다음 무리까지 뛰어간다.
+    b.pause -= dt * ((b.fever?.left ?? 0) > 0 ? FEVER.speed : 1);
     if (b.pause <= 0) spawnNextWave(b);
     return;
   }
   b.t += dt;
   if (Math.floor(b.t / TURN_SEC + 1e-6) > b.turn) startTurn(b);
   resolveQueue(b);
-  if (b.rule === 'brazier') tickInferno(b, dt);
+  if (b.rule === 'brazier' || b.rule === 'raid') tickInferno(b, dt);
 
   for (const u of b.units) {
     if (!u.alive || b.over) continue;
@@ -715,7 +798,8 @@ export function stepBattle(b: Battle, dt = TICK): void {
     u.attackIn -= dt;
     if (u.attackIn <= 0) {
       const speed = Math.max(0.4, 1 + mod(u, 'atkSpeed') + statusSum(u, 'haste') - statusSum(u, 'slow'));
-      u.attackIn += Math.max(0.35, u.init.interval / speed);
+      const rush = feverOn(b, u) ? FEVER.speed : 1;
+      u.attackIn += Math.max(0.35 / rush, u.init.interval / speed / rush);
       basicAttack(b, u);
     }
   }

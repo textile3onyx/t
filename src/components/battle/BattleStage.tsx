@@ -1,5 +1,11 @@
+import { RAID } from '@/data/guild';
 import { FastForward, Flag, SkipForward, Skull, Timer } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { Broadcast } from '../chat/Broadcast';
+import { OfferIcon } from '../offer/OfferIcon';
+import { useFormat } from '../ui/bits';
+import { DamageMeterPanel } from './DamageMeterPanel';
+import { FeverGauge } from './FeverGauge';
 import { BOSS_TIER, bossTier, stageLabel, themeOf, wavesFor } from '@/data/stages';
 import { battleController } from '@/engine/battleController';
 import { play } from '@/core/sound';
@@ -69,13 +75,17 @@ function StageHud() {
 function BossHud() {
   const hud = useUi((s) => s.hud);
   const special = hud.mode !== 'boss';
+  const raid = hud.mode === 'raid';
+  // 고대룡은 쓰러지지 않으므로 체력 대신 남은 시간을 보여 준다.
+  const gauge = raid ? Math.min(1, hud.timeLeft / RAID.time) : hud.foeHp;
+  const f = useFormat();
   return (
     <>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-display text-base leading-tight font-bold [text-shadow:0_1px_4px_rgba(0,0,0,0.9)]">{special ? hud.title : hud.foeName}</p>
+        <p className="truncate font-display text-base leading-tight font-bold [text-shadow:0_1px_4px_rgba(0,0,0,0.9)]">{raid ? <><span className="font-sans text-[13px] text-bone-dim">누적 피해</span> <span className="font-extrabold text-gold">{f(hud.score)}</span></> : special ? hud.title : hud.foeName}</p>
         <div className="mt-1 flex items-center gap-2">
-          <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/65" role="progressbar" aria-label="적 체력" aria-valuenow={Math.round(hud.foeHp * 100)} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full bg-[#ea5440] transition-[width] duration-150" style={{ width: `${hud.foeHp * 100}%` }} />
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/65" role="progressbar" aria-label={raid ? '남은 시간' : '적 체력'} aria-valuenow={Math.round(gauge * 100)} aria-valuemin={0} aria-valuemax={100}>
+            <div className={`h-full rounded-full transition-[width] duration-150 ${raid ? 'bg-gold' : 'bg-[#ea5440]'}`} style={{ width: `${gauge * 100}%` }} />
           </div>
           <span className={`flex w-12 shrink-0 items-center gap-1 text-[13px] leading-none font-bold ${hud.timeLeft <= 10 ? 'text-blood' : 'text-bone'}`}>
             <Timer size={13} aria-hidden="true" />
@@ -99,15 +109,31 @@ export function BattleStage() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const farming = useUi((s) => s.hud.mode === 'stage');
   useEffect(() => (canvas.current ? battleController.attach(canvas.current) : undefined), []);
+  // 빨려 든 재화가 닿을 때마다 그 재화 칸이 튀어 오른다.
+  useEffect(() => {
+    battleController.onCollect = (kind) => {
+      if (kind !== 'gold' && kind !== 'gem') return;
+      document.querySelector(`[data-purse="${kind === 'gold' ? 'gold' : 'dia'}"]`)?.animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.07)', backgroundColor: '#4a2f12' }, { transform: 'scale(1)' }], { duration: 160, easing: 'ease-out' },
+      );
+    };
+    return () => {
+      battleController.onCollect = null;
+    };
+  }, []);
   return (
-    <section aria-label="전투" data-tour="battle" className="relative h-[clamp(196px,31dvh,300px)] [@media(max-height:700px)]:h-[clamp(164px,27dvh,196px)] shrink-0 overflow-hidden bg-soot-950">
+    <section aria-label="전투" data-tour="battle" className="relative h-[clamp(196px,31dvh,300px)] [@media(max-height:700px)]:h-[clamp(176px,30dvh,204px)] shrink-0 overflow-hidden bg-soot-950">
       <canvas ref={canvas} className="absolute inset-0 size-full" />
       <div className="absolute inset-x-0 top-0 flex items-start gap-2 bg-linear-to-b from-black/60 to-transparent px-3 pt-2 pb-4">
         {farming ? <StageHud /> : <BossHud />}
         <SpeedButton />
       </div>
+      <Broadcast />
+      <DamageMeterPanel />
       <SideMenu />
+      <OfferIcon />
       <QuickToggles />
+      <FeverGauge />
     </section>
   );
 }

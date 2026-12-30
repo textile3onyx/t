@@ -81,3 +81,13 @@ export function shuffle<T>(list: readonly T[], rng: Rng = Math.random): T[] {
   }
   return out;
 }
+
+/** 문자열을 난수 시드로 쓸 정수로 바꾼다(FNV-1a). */
+export function hashText(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}

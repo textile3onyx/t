@@ -1,4 +1,4 @@
-import { Settings, Swords } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { rankOf } from '@/data/ranks';
 import { expToNext } from '@/data/stages';
 import { trialReady } from '@/engine/progress';
@@ -7,13 +7,14 @@ import { openSheet } from '@/hooks/navigate';
 import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import { Avatar } from './profile/Avatar';
+import { TierBadge } from './ui/TierBadge';
 import { GameIcon, type CurrencyIcon } from './ui/GameIcon';
 import { RedDot, useFormat } from './ui/bits';
 
 function Purse({ icon, value, label }: { icon: CurrencyIcon; value: number; label: string }) {
   const f = useFormat();
   return (
-    <div className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-soot-950 pr-2 pl-1.5" title={label}>
+    <div data-purse={icon} className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-soot-950 pr-2 pl-1.5" title={label}>
       <GameIcon name={icon} size={17} />
       <span className="sr-only">{label}</span>
       <span className="truncate text-[13px] font-bold">{f(value)}</span>
@@ -30,6 +31,7 @@ export function TopBar() {
   const ticket = useGame((s) => s.ticket);
   const cp = useGame((s) => partyOf(s, 'stage').cp);
   const rank = useGame((s) => s.rank);
+  const tier = useGame((s) => Math.max(0, s.cpTier));
   const trial = useGame(trialReady);
   const f = useFormat();
   const ratio = Math.min(1, exp / expToNext(level));
@@ -58,7 +60,7 @@ export function TopBar() {
               <span className="min-w-0 truncate text-xs" style={{ color: rankOf(rank).aura ?? '#c4b6ab' }}>· {rankOf(rank).name}</span>
             </span>
             <span className="mt-0.5 flex h-[22px] items-center gap-1.5">
-              <Swords size={16} className="shrink-0 text-ember" aria-hidden="true" />
+              <TierBadge tier={tier} size={21} />
               <span className="shrink-0 font-display text-[21px] leading-[22px] font-extrabold text-[#ffdca8]">{f(cp)}</span>
               <span className="ml-1.5 block h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-black/55" role="progressbar" aria-label="경험치" aria-valuenow={Math.round(ratio * 100)} aria-valuemin={0} aria-valuemax={100}>
                 <span className="block h-full rounded-full bg-[#6fc0ec]" style={{ width: `${ratio * 100}%` }} />
