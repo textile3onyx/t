@@ -63,7 +63,7 @@ export function launchTrial(): boolean {
     onEnd: (won) => {
       if (won) useGame.getState().trialCleared();
       const lines = won
-        ? [{ label: '계급', value: `${rankOf(next - 1).name} → ${def.name}` }, { label: '이그나 능력치', value: `×${def.mult}` }]
+        ? [{ label: '계급', value: `${rankOf(next - 1).name} → ${def.name}` }, { label: '내 캐릭터 능력치', value: `×${def.mult}` }]
         : [];
       useUi.setState({ result: { mode: 'trial', won, title: `${def.name} 승급 시험`, lines } });
     },
@@ -93,11 +93,12 @@ export function launchArena(foe: ArenaFoe): boolean {
     },
     onEnd: (won) => {
       const before = tierOf(useGame.getState().arena.score);
-      const { delta, dia } = useGame.getState().arenaResult(foe.index, foe.score, won);
+      const { delta, dia, coin } = useGame.getState().arenaResult(foe.index, foe.score, won);
       const after = tierOf(useGame.getState().arena.score);
       const lines = [
         { label: '승점', value: delta >= 0 ? `+${delta}` : `${delta}` },
         { label: '레드 다이아', value: `+${dia}` },
+        { label: '결투 주화', value: `+${coin}` },
       ];
       if (after.id !== before.id) lines.push({ label: '등급', value: `${before.name} → ${after.name}` });
       useUi.setState({ result: { mode: 'arena', won, title: `vs ${foe.name}`, lines } });

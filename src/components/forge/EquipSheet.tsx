@@ -1,7 +1,7 @@
 import { ENHANCE_BONUS, ENHANCE_CAP, enhanceCost, enhanceMult, PARTS, type PartId } from '@/data/equipment';
 import { MOD_LABEL } from '@/data/mods';
 import { formatPercent } from '@/lib/format';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import { RepeatButton } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';

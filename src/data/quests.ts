@@ -4,7 +4,7 @@ import { stageLabel } from './stages';
 /** 숙제와 업적이 세는 행동. 누적·일일·주간 세 벌로 함께 쌓인다. */
 export const COUNTER_IDS = [
   'kill', 'boss', 'challenge', 'growth', 'spend', 'forge', 'enhance', 'summon', 'star', 'tactic', 'dungeon', 'adventure', 'arena', 'supply', 'full',
-  'earnGold', 'earnBox',
+  'earnGold', 'earnBox', 'free', 'relic',
 ] as const;
 export type CounterId = (typeof COUNTER_IDS)[number];
 export type Counts = Partial<Record<CounterId, number>>;
@@ -22,7 +22,8 @@ export interface QuestDef {
   need?: 'summon' | 'dungeon' | 'adventure' | 'arena' | 'tactic';
 }
 
-export type GuideGo = 'battle' | 'growth' | 'forge' | 'summon' | 'party' | 'dungeon' | 'adventure' | 'arena' | 'tactic' | 'attend' | 'rank' | 'anvil' | 'quest';
+export type GuideGo =
+  | 'battle' | 'growth' | 'forge' | 'enhance' | 'summon' | 'party' | 'dungeon' | 'adventure' | 'arena' | 'tactic' | 'attend' | 'rank' | 'anvil' | 'quest' | 'shop';
 
 /** 일일 8종. 던전이 잠겨 있어도 활약도 100을 채울 수 있게 합을 130으로 둔다. */
 export const DAILY_QUESTS: readonly QuestDef[] = [
@@ -30,7 +31,7 @@ export const DAILY_QUESTS: readonly QuestDef[] = [
   { id: 'd2', name: '골드 단련 30레벨', counter: 'growth', target: 30, points: 20, reward: { kills: 60, dia: 20 }, go: 'growth' },
   { id: 'd3', name: '모루 단조 20회', counter: 'forge', target: 20, points: 15, reward: { box: 8, dia: 20 }, go: 'forge' },
   { id: 'd4', name: '동료 소환 10회', counter: 'summon', target: 10, points: 15, reward: { ticket: 3 }, go: 'summon' },
-  { id: 'd5', name: '장비 강화 5회', counter: 'enhance', target: 5, points: 15, reward: { stone: 12, dia: 10 }, go: 'forge' },
+  { id: 'd5', name: '장비 강화 5회', counter: 'enhance', target: 5, points: 15, reward: { stone: 12, dia: 10 }, go: 'enhance' },
   { id: 'd6', name: '보스 도전 3회', counter: 'challenge', target: 3, points: 15, reward: { kills: 40, haste: 1 }, go: 'battle' },
   { id: 'd7', name: '무료 보급 상자 받기', counter: 'supply', target: 1, points: 10, reward: { dia: 30 }, go: 'attend' },
   { id: 'd8', name: '일일 던전 2회 클리어', counter: 'dungeon', target: 2, points: 20, reward: { haste: 2, dia: 30 }, go: 'dungeon', need: 'dungeon' },
@@ -57,8 +58,8 @@ export const WEEKLY_CHESTS: readonly Reward[] = [
 export interface AchievementDef {
   id: string;
   name: string;
-  /** 'stage'·'hero'는 누적 횟수가 아니라 현재 상태를 읽는다 */
-  source: CounterId | 'stage' | 'hero' | 'level';
+  /** 'stage'·'hero'·'level'·'bond'는 누적 횟수가 아니라 현재 상태를 읽는다 */
+  source: CounterId | 'stage' | 'hero' | 'level' | 'bond';
   base: number;
   growth: number;
   step?: number;
@@ -77,6 +78,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'summon', name: '동료 소환', source: 'summon', base: 30, growth: 1.8, reward: { ticket: 5 } },
   { id: 'hero', name: '동료 수집', source: 'hero', base: 5, growth: 1, step: 4, reward: { dia: 100 } },
   { id: 'star', name: '영웅 승급', source: 'star', base: 3, growth: 1, step: 4, reward: { ticket: 3, dia: 30 } },
+  { id: 'bond', name: '인연 레벨 합계', source: 'bond', base: 1, growth: 1, step: 2, reward: { dia: 60, ticket: 2 } },
+  { id: 'relic', name: '유물 소환', source: 'relic', base: 10, growth: 1.7, reward: { memory: 6, dia: 30 } },
   { id: 'dungeon', name: '던전 클리어', source: 'dungeon', base: 5, growth: 1.8, reward: { dia: 50, haste: 1 } },
   { id: 'adventure', name: '모험 등반 일수', source: 'adventure', base: 30, growth: 1.7, reward: { memory: 8, dia: 40 } },
   { id: 'arena', name: '결투장 참가', source: 'arena', base: 5, growth: 1.6, reward: { dia: 60 } },
@@ -134,7 +137,10 @@ export interface GuideQuest {
 /** first: 이 행동을 처음 배우는 퀘스트. 튜토리얼에서 먼저 해 본 것도 센다. */
 type Script = { kind: GuideKind; target: number; reward: Reward; first?: boolean };
 
-/** 처음 만나는 콘텐츠를 차례로 짚어 주는 고정 구간. 이후는 makeGuide가 끝없이 만든다. */
+/**
+ * 처음 만나는 콘텐츠를 차례로 짚어 주는 고정 구간. 이후는 makeGuide가 끝없이 만든다.
+ * 15·30번째를 끝내면 스테이지와 상관없이 출격 슬롯이 하나씩 열리므로, 30번째까지는 벽(1-10)을 넘지 않아도 할 수 있는 일로만 채운다.
+ */
 export const GUIDE_SCRIPT: readonly Script[] = [
   { first: true, kind: 'kill', target: 3, reward: { kills: 2 } },
   { kind: 'stage', target: 1, reward: { kills: 3 } },
@@ -150,14 +156,24 @@ export const GUIDE_SCRIPT: readonly Script[] = [
   { first: true, kind: 'enhance', target: 2, reward: { box: 3 } },
   { kind: 'stage', target: 5, reward: { box: 4, dia: 30 } },
   { kind: 'growth', target: 12, reward: { kills: 15 } },
+  { kind: 'kill', target: 40, reward: { box: 3, dia: 20 } },
+  // ── #15: 2번 슬롯 ──
+  { kind: 'stage', target: 6, reward: { kills: 10 } },
   { kind: 'stage', target: 7, reward: { dia: 50 } },
   { first: true, kind: 'summon', target: 10, reward: { kills: 15 } },
   { kind: 'party', target: 2, reward: { box: 5 } },
   { kind: 'kill', target: 60, reward: { stone: 8 } },
+  { kind: 'stage', target: 8, reward: { kills: 20 } },
+  { first: true, kind: 'free', target: 1, reward: { stone: 6 } },
   { kind: 'forge', target: 8, reward: { kills: 20 } },
   { kind: 'atk', target: 30, reward: { box: 6 } },
   { kind: 'enhance', target: 5, reward: { dia: 50 } },
   { kind: 'anvil', target: 2, reward: { haste: 2, box: 5 } },
+  { kind: 'kill', target: 150, reward: { stone: 10 } },
+  { kind: 'hp', target: 40, reward: { box: 6 } },
+  { kind: 'forge', target: 15, reward: { kills: 40 } },
+  { kind: 'enhance', target: 8, reward: { dia: 50, box: 5 } },
+  // ── #30: 3번 슬롯 ──
   { kind: 'stage', target: 10, reward: { ticket: 5, dia: 100 } },
   { first: true, kind: 'supply', target: 1, reward: { dia: 50 } },
   { kind: 'party', target: 3, reward: { box: 8 } },
@@ -224,6 +240,8 @@ const GUIDE_TEXT: Record<GuideKind, (n: number) => string> = {
   adventure: (n) => `모험 ${n}일 나아가기`,
   arena: (n) => `결투장 ${n}회 참가`,
   supply: () => '출석부에서 무료 보급 받기',
+  free: () => '상점에서 무료 보급 받기',
+  relic: (n) => `유물 소환 ${n}회`,
   full: (n) => `활약도 100점 ${n}회`,
   earnGold: (n) => `골드 ${n} 획득`,
   earnBox: (n) => `상자 ${n}개 획득`,
@@ -242,7 +260,7 @@ export function guideText(q: Pick<GuideQuest, 'kind' | 'target' | 'stage'>): str
 }
 
 export const GUIDE_GO: Record<GuideKind, GuideGo> = {
-  kill: 'battle', boss: 'battle', challenge: 'battle', growth: 'growth', spend: 'growth', forge: 'forge', enhance: 'forge', summon: 'summon',
+  kill: 'battle', boss: 'battle', challenge: 'battle', growth: 'growth', spend: 'growth', forge: 'forge', enhance: 'enhance', summon: 'summon',
   star: 'summon', tactic: 'tactic', dungeon: 'dungeon', adventure: 'adventure', arena: 'arena', supply: 'attend', full: 'quest', earnGold: 'battle',
-  earnBox: 'battle', stage: 'battle', atk: 'growth', hp: 'growth', party: 'party', anvil: 'anvil', rank: 'rank', push: 'battle',
+  earnBox: 'battle', stage: 'battle', atk: 'growth', hp: 'growth', party: 'party', anvil: 'anvil', rank: 'rank', push: 'battle', free: 'shop', relic: 'summon',
 };

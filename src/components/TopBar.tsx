@@ -4,15 +4,16 @@ import { expToNext } from '@/data/stages';
 import { trialReady } from '@/engine/progress';
 import { partyOf } from '@/engine/stats';
 import { openSheet } from '@/hooks/navigate';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
+import { Avatar } from './profile/Avatar';
 import { GameIcon, type CurrencyIcon } from './ui/GameIcon';
 import { RedDot, useFormat } from './ui/bits';
 
 function Purse({ icon, value, label }: { icon: CurrencyIcon; value: number; label: string }) {
   const f = useFormat();
   return (
-    <div className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-soot-950 pr-2 pl-1.5" title={label}>
+    <div className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-soot-950 pr-2 pl-1.5" title={label}>
       <GameIcon name={icon} size={17} />
       <span className="sr-only">{label}</span>
       <span className="truncate text-[13px] font-bold">{f(value)}</span>
@@ -21,6 +22,7 @@ function Purse({ icon, value, label }: { icon: CurrencyIcon; value: number; labe
 }
 
 export function TopBar() {
+  const name = useGame((s) => s.profile.name);
   const level = useGame((s) => s.userLevel);
   const exp = useGame((s) => s.userExp);
   const gold = useGame((s) => s.gold);
@@ -33,32 +35,37 @@ export function TopBar() {
   const ratio = Math.min(1, exp / expToNext(level));
 
   return (
-    <header className="pt-safe relative z-10 shrink-0 bg-soot-850 shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
-      <div className="flex h-12 items-center gap-2 pr-1 pl-2">
+    <header className="relative z-10 shrink-0 bg-soot-850 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+      <div className="flex h-12 items-center gap-1 pr-1 pl-2">
         <button
           type="button"
-          data-tour="rank"
+          data-tour="profile"
           onClick={() => {
             play('tap');
-            openSheet('rank');
+            openSheet('profile');
           }}
-          aria-label={`레벨 ${level}, 계급 ${rankOf(rank).name}. 승급전 보기`}
-          className="relative h-11 w-[88px] shrink-0 rounded-lg px-1 text-left hover:bg-soot-800"
+          aria-label={`레벨 ${level} ${name}, 계급 ${rankOf(rank).name}, 총 전투력 ${f(cp)}. 내 캐릭터 보기`}
+          className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-xl pr-2 pl-1 text-left hover:bg-soot-800"
         >
-          <span className="flex items-baseline justify-between gap-1 text-[13px] leading-none font-bold">
-            <span><span className="text-bone-mute">Lv.</span>{level}</span>
+          <span className="relative">
+            <Avatar className="size-[42px]" />
+            {trial && <RedDot className="-top-1 -right-1" />}
           </span>
-          <span className="mt-1 block truncate text-xs leading-none font-bold" style={{ color: rankOf(rank).aura ?? '#c4b6ab' }}>{rankOf(rank).name}</span>
-          <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-black/55" role="progressbar" aria-label="경험치" aria-valuenow={Math.round(ratio * 100)} aria-valuemin={0} aria-valuemax={100}>
-            <span className="block h-full rounded-full bg-[#6fc0ec]" style={{ width: `${ratio * 100}%` }} />
+          <span className="min-w-0 flex-1">
+            <span className="flex items-baseline gap-1 text-[13px] leading-[18px] font-bold whitespace-nowrap">
+              <span className="shrink-0"><span className="text-bone-mute">Lv.</span>{level}</span>
+              <span className="shrink-0">{name}</span>
+              <span className="min-w-0 truncate text-xs" style={{ color: rankOf(rank).aura ?? '#c4b6ab' }}>· {rankOf(rank).name}</span>
+            </span>
+            <span className="mt-0.5 flex h-[22px] items-center gap-1.5">
+              <Swords size={16} className="shrink-0 text-ember" aria-hidden="true" />
+              <span className="shrink-0 font-display text-[21px] leading-[22px] font-extrabold text-[#ffdca8]">{f(cp)}</span>
+              <span className="ml-1.5 block h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-black/55" role="progressbar" aria-label="경험치" aria-valuenow={Math.round(ratio * 100)} aria-valuemin={0} aria-valuemax={100}>
+                <span className="block h-full rounded-full bg-[#6fc0ec]" style={{ width: `${ratio * 100}%` }} />
+              </span>
+            </span>
           </span>
-          {trial && <RedDot className="top-0 right-0" />}
         </button>
-        <p className="flex min-w-0 flex-1 items-center justify-center gap-2 font-display text-[23px] leading-none font-extrabold text-[#ffdca8]">
-          <Swords size={19} className="shrink-0 text-ember" aria-hidden="true" />
-          <span className="sr-only">총 전투력</span>
-          <span className="truncate">{f(cp)}</span>
-        </p>
         <button
           type="button"
           aria-label="설정"
@@ -71,7 +78,7 @@ export function TopBar() {
           <Settings size={21} />
         </button>
       </div>
-      <div className="flex gap-1.5 px-3 pb-2">
+      <div className="flex gap-1.5 px-3 pt-1 pb-1.5">
         <Purse icon="gold" value={gold} label="골드" />
         <Purse icon="dia" value={dia} label="레드 다이아" />
         <Purse icon="ticket" value={ticket} label="소환권" />

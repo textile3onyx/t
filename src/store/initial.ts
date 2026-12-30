@@ -3,12 +3,14 @@ import { DAILY_KEYS } from '../data/dungeons';
 import { ANVIL_MAX, PART_IDS, type PartId } from '../data/equipment';
 import { FEATURE_IDS, featuresAt, openSlots } from '../data/features';
 import { HERO_MAP, LEADER_ID, MAX_STAR } from '../data/heroes';
-import { COUNTER_IDS, GUIDE_SCRIPT, makeGuide, type CounterId, type Counts, type GuideQuest } from '../data/quests';
+import { FRAME_MAP, nameError, TITLE_MAP } from '../data/profile';
+import { COUNTER_IDS, makeGuide, type CounterId, type Counts, type GuideQuest } from '../data/quests';
 import { RANKS } from '../data/ranks';
 import { RELIC_MAP, RELIC_SLOTS } from '../data/relics';
 import { clamp } from '../lib/math';
 import { localDayKey, localWeekKey } from '../lib/time';
 import { TUTORIAL_IDS } from '../data/tutorials';
+import { enforceSlots } from '../engine/presetOps';
 import { PRESET_IDS, SLOT_COUNT, type HeroState, type Preset, type SaveState, type SlotGear, type Tally } from './types';
 
 function emptyEnhance(): Record<PartId, number> {
@@ -31,7 +33,7 @@ export function initialState(now = Date.now()): SaveState {
   const today = new Date(now);
   return {
     userLevel: 1, userExp: 0,
-    gold: 0, dia: 0, ticket: 0, box: 0, stone: 0, scroll: 0, memory: 0, haste: 0, picks: { SR: 0, SSR: 0, UR: 0 },
+    gold: 0, dia: 0, ticket: 0, box: 0, stone: 0, scroll: 0, memory: 0, haste: 0, pickup: 0, relicTicket: 0, coin: 0, essence: 0, picks: { SR: 0, SSR: 0, UR: 0 },
     stage: 1, waves: 0, autoBoss: true, speed: 1,
     heroes: { [LEADER_ID]: { star: 1, shards: 0 } },
     presets: { stage: starterPreset(), boss: starterPreset(), arena: starterPreset() },
@@ -41,7 +43,7 @@ export function initialState(now = Date.now()): SaveState {
     autoForge: { on: false, gradeOn: true, grade: 2, cpOn: true, scope: 'slot' },
     growth: { atk: 0, hp: 0, def: 0, critRate: 0, critDmg: 0 },
     tactics: {},
-    summonCount: 0, mileage: 0, summonClaimed: 0, rank: 0,
+    summonCount: 0, pity: { ur: 0, ssr: 0 }, mileage: 0, summonClaimed: 0, rank: 0,
     relics: {},
     adventure: { chapter: 1, bestDay: 0, run: null },
     dungeons: { golem: { best: 0, keys: DAILY_KEYS }, brazier: { best: 0, keys: DAILY_KEYS }, ruins: { best: 0, keys: DAILY_KEYS } },
@@ -53,6 +55,10 @@ export function initialState(now = Date.now()): SaveState {
     counters: {}, daily: emptyTally(localDayKey(today)), weekly: emptyTally(localWeekKey(today)),
     achievements: {}, pass: 0, attendance: { count: 0, last: '', supply: '' },
     notice: null,
+    profile: { name: '', renames: 0, title: 'spark', frame: 'iron', earned: [] },
+    shop: { seed: (now % 100000) + 1, refreshed: 0, free: false, deals: [], daily: {}, weekly: {} },
+    buffs: { speed3: 0, forge2: 0 },
+    monthly: { until: 0, last: '' },
     day: localDayKey(today),
     lastSeen: now,
     settings: { sound: true, volume: 0.5, unit: 'alpha', effects: true, damageText: 'all', skipSummon: false },
@@ -82,11 +88,10 @@ function restorePreset(base: Preset, v: unknown, heroes: SaveState['heroes'], re
   const seen = new Set<string>();
   const list = Array.from({ length: SLOT_COUNT }, (_, i) => {
     const id: unknown = (src.heroes as unknown[])[i];
-    if (i >= open || typeof id !== 'string' || !heroes[id] || seen.has(id)) return null;
+    if (typeof id !== 'string' || !heroes[id] || seen.has(id)) return null;
     seen.add(id);
     return id;
   });
-  if (!seen.has(LEADER_ID)) list[Math.max(0, list.indexOf(null))] = LEADER_ID;
 
   const rawCells: unknown[] = Array.isArray(src.cells) ? src.cells : base.cells;
   const used = new Set<number>();
@@ -98,17 +103,28 @@ function restorePreset(base: Preset, v: unknown, heroes: SaveState['heroes'], re
     return cell;
   });
   const rawRelics: unknown[] = Array.isArray(src.relics) ? src.relics : [];
-  return {
+  const worn = new Set<string>();
+  const restored: Preset = {
     heroes: list,
     cells,
-    relics: RELIC_SLOTS.map((family, i) => {
+    relics: Array.from({ length: RELIC_SLOTS }, (_, i) => {
       const id = rawRelics[i];
-      return typeof id === 'string' && (relics[id] ?? 0) > 0 && RELIC_MAP.get(id)?.family === family ? id : null;
+      if (typeof id !== 'string' || !relics[id] || !RELIC_MAP.has(id) || worn.has(id)) return null;
+      worn.add(id);
+      return id;
     }),
   };
+  return enforceSlots(restored, open).preset;
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** 이미 하던 기능의 안내를 다시 틀지 않는다. 새로 생긴 상점 안내만 남긴다. */
+function restoreTutorials(v: unknown, version: number, unlocked: readonly string[]): string[] {
+  if (version < 2) return TUTORIAL_IDS.filter((id) => id !== 'shop');
+  const done = strings(v);
+  return version < 3 && unlocked.includes('slot2') && !done.includes('slot2') ? [...done, 'slot2'] : done;
+}
 
 function restoreCounts(v: unknown): Counts {
   const src = record(v);
@@ -138,21 +154,27 @@ function restoreGuide(v: unknown, fresh: () => GuideQuest): GuideQuest {
   };
 }
 
-/** 저장본을 현재 스키마에 맞춘다. 없는 필드는 초깃값으로 채우고 깨진 값은 버린다. */
-export function restoreSave(saved: unknown, base: SaveState = initialState()): SaveState {
+export const SAVE_VERSION = 3;
+
+/**
+ * 저장본을 현재 스키마에 맞춘다. 없는 필드는 초깃값으로 채우고 깨진 값은 버린다.
+ * version은 저장본이 쓰인 버전이다. 옛 버전은 편성을 그대로 읽어 두고, 슬롯 잠금은 engine/legacy.ts가 맡는다.
+ */
+export function restoreSave(saved: unknown, base: SaveState = initialState(), version = SAVE_VERSION): SaveState {
   const s = record(saved);
   const heroes: Record<string, HeroState> = { ...base.heroes };
   for (const [id, v] of Object.entries(record(s.heroes))) {
     if (HERO_MAP.has(id)) heroes[id] = { star: Math.floor(num(record(v).star, 1, 1, MAX_STAR)), shards: num(record(v).shards, 0) };
   }
   const relics = numbers(s.relics);
-  const legacy = s.legacy === true;
+  const legacy = version < 2;
   const stage = Math.max(1, Math.floor(num(s.stage, base.stage)));
   // v1은 모든 콘텐츠가 열려 있었다. 쓰던 기능을 다시 잠그지 않는다.
-  const unlocked = legacy
-    ? [...FEATURE_IDS]
-    : FEATURE_IDS.filter((id) => featuresAt(stage - 1).includes(id) || strings(s.unlocked).includes(id));
-  const open = openSlots(unlocked);
+  const guideIndex = legacy ? 0 : Math.floor(num(record(s.guide).index, 0));
+  const earned = featuresAt(stage - 1, guideIndex);
+  const unlocked = legacy ? [...FEATURE_IDS] : FEATURE_IDS.filter((id) => earned.includes(id) || strings(s.unlocked).includes(id));
+  // 옛 편성은 다섯 자리를 모두 읽어 둔다. 조건에 못 미친 자리는 이전 단계(settleLegacy)에서 내리고 알려 준다.
+  const open = version < SAVE_VERSION ? SLOT_COUNT : openSlots(unlocked);
   const counters = legacy ? { summon: num(s.summonCount, 0), forge: num(s.boxesOpened, 0) } : restoreCounts(s.counters);
   const picks = record(s.picks);
   const attendance = record(s.attendance);
@@ -165,6 +187,11 @@ export function restoreSave(saved: unknown, base: SaveState = initialState()): S
   const dungeons = record(s.dungeons);
   const arena = record(s.arena);
   const settings = record(s.settings);
+  const profile = record(s.profile);
+  const shop = record(s.shop);
+  const buffs = record(s.buffs);
+  const monthly = record(s.monthly);
+  const pity = record(s.pity);
   const dungeon = (id: keyof SaveState['dungeons']) => ({
     best: num(record(dungeons[id]).best, 0),
     keys: num(record(dungeons[id]).keys, DAILY_KEYS),
@@ -180,11 +207,15 @@ export function restoreSave(saved: unknown, base: SaveState = initialState()): S
     scroll: num(s.scroll, base.scroll),
     memory: num(s.memory, base.memory),
     haste: num(s.haste, 0),
+    pickup: num(s.pickup, 0),
+    relicTicket: num(s.relicTicket, 0),
+    coin: num(s.coin, 0),
+    essence: num(s.essence, 0),
     picks: { SR: num(picks.SR, 0), SSR: num(picks.SSR, 0), UR: num(picks.UR, 0) },
     stage,
     waves: num(s.waves, 0),
     autoBoss: bool(s.autoBoss, base.autoBoss),
-    speed: s.speed === 2 ? 2 : 1,
+    speed: s.speed === 3 && num(buffs.speed3, 0) > Date.now() ? 3 : s.speed === 2 || s.speed === 3 ? 2 : 1,
     heroes,
     presets: Object.fromEntries(
       PRESET_IDS.map((id) => [id, restorePreset(base.presets[id], presets[id], heroes, relics, open)]),
@@ -217,6 +248,7 @@ export function restoreSave(saved: unknown, base: SaveState = initialState()): S
     },
     tactics: numbers(s.tactics),
     summonCount: num(s.summonCount, 0),
+    pity: { ur: num(pity.ur, 0, 0, 99), ssr: num(pity.ssr, 0, 0, 79) },
     mileage: num(s.mileage, 0),
     summonClaimed: num(s.summonClaimed, 0),
     rank: Math.floor(num(s.rank, 0, 0, RANKS.length - 1)),
@@ -240,16 +272,29 @@ export function restoreSave(saved: unknown, base: SaveState = initialState()): S
     },
     unlocked,
     celebrate: FEATURE_IDS.filter((id) => strings(s.celebrate).includes(id) && unlocked.includes(id)),
-    tutorials: legacy ? [...TUTORIAL_IDS] : strings(s.tutorials),
+    tutorials: restoreTutorials(s.tutorials, version, unlocked),
     guide: restoreGuide(s.guide, () =>
-      makeGuide(legacy ? GUIDE_SCRIPT.length : 0, { stage, counters, unlocked, keys: DAILY_KEYS, tries: ARENA_TRIES })),
+      makeGuide(0, { stage, counters, unlocked, keys: DAILY_KEYS, tries: ARENA_TRIES })),
     counters,
     daily: restoreTally(s.daily, base.daily),
     weekly: restoreTally(s.weekly, base.weekly),
     achievements: numbers(s.achievements),
     pass: Math.floor(num(s.pass, 0)),
     attendance: { count: num(attendance.count, 0), last: str(attendance.last, ''), supply: str(attendance.supply, '') },
-    notice: typeof notice.from === 'number' && typeof notice.to === 'number' ? { from: notice.from, to: notice.to } : null,
+    notice: typeof notice.from === 'number' && typeof notice.to === 'number' ? { from: notice.from, to: notice.to, benched: strings(notice.benched) } : null,
+    profile: {
+      name: typeof profile.name === 'string' && nameError(profile.name) === null ? profile.name : '',
+      renames: num(profile.renames, 0),
+      title: TITLE_MAP.has(str(profile.title, '')) ? str(profile.title, '') : base.profile.title,
+      frame: FRAME_MAP.has(str(profile.frame, '')) ? str(profile.frame, '') : base.profile.frame,
+      earned: strings(profile.earned),
+    },
+    shop: {
+      seed: num(shop.seed, base.shop.seed), refreshed: num(shop.refreshed, 0), free: bool(shop.free, false), deals: strings(shop.deals),
+      daily: numbers(shop.daily), weekly: numbers(shop.weekly),
+    },
+    buffs: { speed3: num(buffs.speed3, 0), forge2: num(buffs.forge2, 0) },
+    monthly: { until: num(monthly.until, 0), last: str(monthly.last, '') },
     day: str(s.day, base.day),
     lastSeen: num(s.lastSeen, base.lastSeen),
     settings: {

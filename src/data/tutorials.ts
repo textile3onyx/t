@@ -11,7 +11,8 @@ export type TourUntil =
   | { type: 'summoned' }
   | { type: 'revealClosed' }
   | { type: 'party'; count: number }
-  | { type: 'sheet'; sheet: 'quest' | 'attend' | 'rank' };
+  | { type: 'free' }
+  | { type: 'sheet'; sheet: 'quest' | 'attend' | 'profile' };
 
 export interface TourStep {
   /** 강조할 요소의 data-tour 값. 없으면 화면 전체를 어둡게 하고 말풍선만 띄운다. */
@@ -32,8 +33,8 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     id: 'intro',
     steps: [
-      { text: '꺼진 왕국의 마지막 불씨를 품고 나왔습니다. 동료도 장비도 동전 한 닢도 없습니다.', until: { type: 'tap' } },
-      { target: 'battle', text: '이그나는 알아서 싸웁니다. 웨이브를 모두 정리하면 보스가 나타납니다.', until: { type: 'tap' } },
+      { text: '꺼진 왕국의 마지막 불씨를 품고 길을 나섭니다. 동료도 장비도 동전 한 닢도 없습니다.', until: { type: 'tap' } },
+      { target: 'battle', text: '싸움은 저절로 이어집니다. 웨이브를 모두 정리하면 보스가 나타납니다.', until: { type: 'tap' } },
       { target: 'guide', text: '무엇을 할지는 길잡이 퀘스트가 알려 줍니다. 몬스터 3마리를 처치해 보세요.', until: { type: 'tap' } },
     ],
   },
@@ -59,7 +60,14 @@ export const TUTORIALS: readonly Tutorial[] = [
     ],
   },
   {
-    id: 'summon', after: 'slot2',
+    id: 'slot2', after: 'slot2',
+    steps: [
+      { target: 'nav-party', text: '두 번째 출격 자리가 열렸습니다. 편성 탭을 여세요.', until: { type: 'tab', tab: 'party' } },
+      { target: 'party-grid', text: '자물쇠가 걸린 자리는 스테이지를 깨거나 길잡이 임무를 이어 가면 하나씩 열립니다. 함께 설 동료는 1-7을 깨면 부를 수 있습니다.', until: { type: 'tap' } },
+    ],
+  },
+  {
+    id: 'summon', after: 'summon',
     steps: [
       { target: 'nav-summon', text: '소환권 10장으로 첫 동료를 부르세요.', until: { type: 'tab', tab: 'summon' } },
       { target: 'summon-10', text: '10회 소환을 누르세요.', until: { type: 'summoned' } },
@@ -70,7 +78,14 @@ export const TUTORIALS: readonly Tutorial[] = [
     ],
   },
   {
-    id: 'menu', after: 'slot3',
+    id: 'shop', after: 'shop',
+    steps: [
+      { target: 'nav-shop', text: '암시장 상인이 자리를 폈습니다. 상점 탭을 여세요.', until: { type: 'tab', tab: 'shop' } },
+      { target: 'shop-free', text: '무료 보급은 매일 새로 들어옵니다. 지금 받아 두세요.', until: { type: 'free' } },
+    ],
+  },
+  {
+    id: 'menu', after: 'menu',
     steps: [
       { target: 'side-quest', text: '매일 할 일이 여기에 모입니다. 빨간 점은 받을 보상이 있다는 뜻입니다.', until: { type: 'tap' } },
       { target: 'side-attend', text: '출석 보상과 무료 보급도 잊지 마세요. 눌러서 열어 보세요.', until: { type: 'sheet', sheet: 'attend' } },
@@ -78,23 +93,23 @@ export const TUTORIALS: readonly Tutorial[] = [
   },
   {
     id: 'promotion', after: 'promotion',
-    steps: [{ target: 'rank', text: '계급을 누르면 승급전을 볼 수 있습니다. 시험에서 이기면 이그나가 크게 강해집니다.', until: { type: 'sheet', sheet: 'rank' } }],
+    steps: [{ target: 'profile', text: '내 프로필에서 승급전에 도전할 수 있습니다. 시험에서 이기면 내 캐릭터가 크게 강해집니다.', until: { type: 'sheet', sheet: 'profile' } }],
   },
   {
-    id: 'tactic', after: 'slot4',
+    id: 'tactic', after: 'tactic',
     steps: [{ target: 'nav-growth', text: '성장 탭에 병법 연구가 열렸습니다. 파티 전체가 함께 강해집니다.', until: { type: 'tap' } }],
   },
   {
     id: 'dungeon', after: 'dungeon',
-    steps: [{ target: 'nav-dungeon', text: '던전마다 열쇠를 매일 3개씩 줍니다. 한 번 깬 단계는 소탕으로 바로 끝낼 수 있습니다.', until: { type: 'tap' } }],
+    steps: [{ target: 'nav-field', text: '전장 탭이 열렸습니다. 던전마다 열쇠를 매일 3개씩 줍니다. 한 번 깬 단계는 소탕으로 바로 끝낼 수 있습니다.', until: { type: 'tap' } }],
   },
   {
     id: 'adventure', after: 'adventure',
-    steps: [{ target: 'nav-adventure', text: '모험에서 얻은 유물은 덱마다 장착할 수 있습니다.', until: { type: 'tap' } }],
+    steps: [{ target: 'nav-field', text: '전장 탭에 모험이 열렸습니다. 모험에서 얻은 유물은 덱마다 장착할 수 있습니다.', until: { type: 'tap' } }],
   },
   {
     id: 'arena', after: 'arena',
-    steps: [{ target: 'nav-dungeon', text: '던전 탭에 결투장이 열렸습니다. 결투장덱은 따로 편성합니다.', until: { type: 'tap' } }],
+    steps: [{ target: 'nav-field', text: '전장 탭에 결투장이 열렸습니다. 결투장덱은 따로 편성합니다.', until: { type: 'tap' } }],
   },
 ];
 

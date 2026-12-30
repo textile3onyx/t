@@ -1,13 +1,16 @@
 import { Check, Gift, RefreshCw, Swords, Trophy } from 'lucide-react';
 import { useMemo } from 'react';
 import { ARENA_TRIES, tierIndex, tierOf, TIERS, winPoints, losePoints } from '@/data/arena';
+import { TITLE_MAP } from '@/data/profile';
+import { ARENA_COIN } from '@/data/shop';
 import { arenaUnits, type ArenaFoe } from '@/engine/encounterBuilder';
 import { arenaFoes, launchArena } from '@/engine/launch';
 import { partyOf } from '@/engine/stats';
 import { useBusy } from '@/hooks/useBusy';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
+import { Avatar } from '../profile/Avatar';
 import { Button } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';
 import { HeroPortrait } from '../ui/HeroPortrait';
@@ -67,6 +70,8 @@ function FoeRow({ foe, beaten, myCp }: { foe: ArenaFoe; beaten: boolean; myCp: n
 export function ArenaPanel() {
   const arena = useGame((s) => s.arena);
   const myCp = useGame((s) => partyOf(s, 'arena').cp);
+  const profile = useGame((s) => s.profile);
+  const title = TITLE_MAP.get(profile.title);
   const { refreshArena, claimDaily, claimTier } = useGame.getState();
   const toast = useUi((s) => s.toast);
   const busy = useBusy();
@@ -80,6 +85,14 @@ export function ArenaPanel() {
   return (
     <div>
       <section className="rounded-2xl p-3" style={{ background: `linear-gradient(115deg, ${tier.deep}, #1f1920 78%)` }}>
+        <div className="mb-2.5 flex items-center gap-2.5">
+          <Avatar className="size-10" />
+          <p className="min-w-0 flex-1 leading-tight">
+            <span className="block truncate text-[15px] font-bold">{profile.name}</span>
+            <span className="block truncate font-display text-xs font-bold" style={{ color: title?.color }}>{title?.name}</span>
+          </p>
+          <p className="shrink-0 text-right text-[13px] leading-tight text-bone-dim">결투장덱 CP<b className="block text-[15px] text-[#ffdca8]"><Num value={myCp} /></b></p>
+        </div>
         <div className="flex items-center gap-3">
           <TierCrest index={index} />
           <div className="min-w-0 flex-1">
@@ -105,7 +118,7 @@ export function ArenaPanel() {
             }}
           >
             <span className="flex items-center gap-1"><Gift size={15} aria-hidden="true" />{arena.dailyClaimed ? '오늘 수령 완료' : '일일 보상'}</span>
-            <span className="flex items-center gap-1 text-xs"><GameIcon name="dia" size={13} />{tier.daily.dia}<GameIcon name="ticket" size={13} />{tier.daily.ticket}</span>
+            <span className="flex items-center gap-1 text-xs"><GameIcon name="dia" size={13} />{tier.daily.dia}<GameIcon name="ticket" size={13} />{tier.daily.ticket}<GameIcon name="duel" size={13} />{ARENA_COIN.daily + index * ARENA_COIN.perTier}</span>
           </Button>
           <Button
             size="md"
@@ -124,7 +137,7 @@ export function ArenaPanel() {
       </section>
 
       <div className="mt-3 flex items-center justify-between">
-        <p className="text-[13px] text-bone-dim">남은 도전 <b className={arena.tries > 0 ? 'text-bone' : 'text-blood'}>{arena.tries}/{ARENA_TRIES}</b> · 결투장덱 CP <b className="text-bone"><Num value={myCp} /></b></p>
+        <p className="text-[13px] text-bone-dim">남은 도전 <b className={arena.tries > 0 ? 'text-bone' : 'text-blood'}>{arena.tries}/{ARENA_TRIES}</b></p>
         <Button size="sm" disabled={busy} onClick={refreshArena}><RefreshCw size={14} aria-hidden="true" />상대 바꾸기</Button>
       </div>
       <ul className="mt-2 space-y-1.5">

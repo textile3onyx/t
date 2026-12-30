@@ -37,7 +37,7 @@ data ──▶ engine/stats ──▶ engine/battle ──▶ BattleController �
 
 1. **`data/`는 숫자와 문구만** 가진다. 밸런스 조정은 여기서 끝난다.
 2. **`engine/battle.ts`는 순수 시뮬레이션**이다. DOM, 스토어, 타이머를 모른다. `stepBattle`이 0.1초를 진행하고 `events` 배열에 일어난 일을 남긴다. `runToEnd`는 같은 규칙으로 끝까지 계산한다(건너뛰기).
-3. **`engine/battleController.ts`만** 전투와 스토어·화면을 잇는다. `requestAnimationFrame`으로 그리고, 누적 시간을 100ms 틱으로 잘라 논리를 돌린다. 2배속은 누적 속도만 바꾼다. 전투 화면은 하나라서 던전·결투장·모험은 `engine/launch.ts`를 거쳐 `startSpecial`로 스테이지 사냥 자리를 잠시 빌린다.
+3. **`engine/battleController.ts`만** 전투와 스토어·화면을 잇는다. `requestAnimationFrame`으로 그리고, 누적 시간을 100ms 틱으로 잘라 논리를 돌린다. 2·3배속은 누적 속도만 바꾼다. 전투 화면은 하나라서 던전·결투장·모험은 `engine/launch.ts`를 거쳐 `startSpecial`로 스테이지 사냥 자리를 잠시 빌린다.
 4. **`render/`는 이벤트를 받아 그리기만** 한다. 전투 결과를 바꾸지 않는다.
 5. **전투력과 파티 능력치는 `partyOf(state, preset)`으로만** 읽는다. 관련 상태의 참조가 같으면 캐시를 돌려주므로 셀렉터에서 바로 써도 된다.
 
@@ -51,37 +51,45 @@ src/
   data/       heroes monsters stages equipment growth tactics summon relics
               advSkills encounters dungeons arena classes elements mods
               features(해금) quests(일일·주간·업적·패스·출석·길잡이)
+              bonds(인연) shop(암시장·교환소·버프·패키지) profile(닉네임·칭호·테두리)
               ranks(주인공 계급) rewards(보상 꾸러미) tutorials(안내 단계)
   engine/     stats battle battleController encounterBuilder launch
               formation(열 버프·어그로) presetOps(편성 조작) adventure(모험 규칙)
-              progress(카운터·보상 지급·빨간 점) legacy(v1 세이브 난이도 보정)
+              progress(카운터·보상 지급·빨간 점) profile(칭호·테두리 판정)
+              legacy(v1 세이브 난이도 보정)
   render/     battleRenderer backdrop heroSprite monsterSprite sprites
               summonCircle(소환진 연출)
   store/      types(저장 스키마) initial(초깃값·복구) storage(지연 저장)
               gameStore(모든 액션) uiStore(저장하지 않는 화면 상태)
-  hooks/      useGameClock(접속·날짜·방치·모루 완료) useAutoForge useBusy useNow
-              navigate(탭·시트 이동, 잠금 확인)
+  core/       sound(Web Audio 합성 효과음)
+  hooks/      useGameClock(접속·날짜·방치·모루 완료·버프 만료·칭호·인연 알림)
+              useAutoForge useBusy useNow useHeroName(닉네임을 반영한 영웅 이름)
+              navigate(탭·시트 이동, 잠금 확인과 안내)
   components/ TopBar BottomNav RoadMap PowerSave Toasts
               battle/(BattleStage GuideBar SideMenu) homework/ tour/ tabs/ modals/ ui/
-              forge/ hero/ relic/ summon/ adventure/ dungeon/
-  lib/        math(NaN 방지·지수 합) format(숫자 표기) sound time color scroll
+              forge/ hero/ relic/ summon/ codex/ shop/ profile/ adventure/ dungeon/
+  lib/        math(NaN 방지·지수 합) format(숫자 표기) time color scroll
 ```
 
 ## 저장 스키마 (`store/types.ts`의 `SaveState`)
 
-LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바뀌므로 1.2초 단위로 모아 쓰고, 탭을 숨기거나 닫을 때 즉시 쓴다.
+LocalStorage 키 `ashen-expedition-save`, 버전 3. 처치마다 상태가 바뀌므로 1.2초 단위로 모아 쓰고, 탭을 숨기거나 닫을 때 즉시 쓴다.
 
 | 필드 | 내용 |
 |---|---|
 | `userLevel` `userExp` | 유저 레벨 |
 | `gold` `dia` `ticket` `box` `stone` `scroll` `memory` `haste` `picks` | 골드, 레드 다이아, 소환권, 단조 상자, 강화석, 병법서, 고대의 기억, 모루 가속권, 등급 확정 소환권(SR·SSR·UR) |
-| `stage` `waves` `autoBoss` `speed` | 스테이지 번호(1부터), 정리한 웨이브(최대 `wavesFor`), 보스 자동 도전, 배속. 보스에게 지면 `autoBoss`가 꺼지고 사냥만 반복한다 |
+| `pickup` `relicTicket` `coin` `essence` | 픽업 소환권, 유물 소환권, 결투 주화, 영웅의 정수 |
+| `profile` | `{ name, renames, title, frame, earned }`. `name`이 비어 있으면 서임식 창이 뜬다. `earned`에는 칭호 id와 `f:테두리 id`가 쌓인다 |
+| `stage` `waves` `autoBoss` `speed` | 스테이지 번호(1부터), 정리한 웨이브(최대 `wavesFor`), 보스 자동 도전, 배속(1·2·3). 보스에게 지면 `autoBoss`가 꺼지고 사냥만 반복한다 |
 | `heroes[id]` | `{ star: 1~5, shards }` |
 | `presets.stage/boss/arena` | `{ heroes: 5칸, cells: 5칸(0~8), relics: 3칸 }` |
 | `gear[slot]` | `{ items: 부위별 장비, enhance: 부위별 강화 레벨 }`. **영웅이 아니라 슬롯 1~5에 귀속** |
 | `selectedSlot` `anvilLevel` `anvilExp` `anvilEnd` `boxesOpened` `pending` `autoForge` | 단조. `anvilEnd`는 모루 승급이 끝나는 시각(0이면 승급 중이 아님), `pending`은 장착·분해를 고르지 않은 장비 |
 | `growth` `tactics` `relics` `rank` | 골드 단련, 병법, 유물 레벨, 주인공 계급 번호 |
-| `summonCount` `mileage` `summonClaimed` | 누적 소환, 천장 마일리지, 받은 소환 레벨 보상 수 |
+| `summonCount` `mileage` `summonClaimed` `pity` | 누적 소환, 상시 소환 마일리지, 받은 소환 레벨 보상 수, 픽업 배너별 확정 게이지 |
+| `shop` | `{ seed, refreshed, free, deals, daily, weekly }`. 암시장 목록은 저장하지 않고 `dealOffers(seed)`로 다시 만든다 |
+| `buffs` `monthly` | 버프가 끝나는 시각 `{ speed3, forge2 }`, 월간 패스 `{ until, last }` |
 | `adventure` | `{ chapter, bestDay, run }`. `run`은 진행 중인 원정 전체 |
 | `dungeons[id]` | `{ best, keys }` |
 | `arena` | `{ score, tries, wins, losses, seed, listScore, beaten, dailyClaimed, tierClaimed }` |
@@ -89,12 +97,16 @@ LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바�
 | `guide` | 지금 길잡이 퀘스트 `{ index, kind, target, base, reward }` |
 | `counters` `daily` `weekly` | 행동 횟수. 누적, 오늘(`{ key, counts, claimed, chests }`), 이번 주. `bump()` 한 번으로 셋이 함께 오른다 |
 | `achievements` `pass` `attendance` | 업적별 받은 단계, 받은 패스 칸, 출석 일차와 무료 보급 날짜 |
-| `notice` | 구버전 세이브를 옮긴 뒤 한 번 보여 주는 안내 |
+| `notice` | 구버전 세이브를 옮긴 뒤 한 번 보여 주는 안내 `{ from, to, benched }`. `benched`는 잠긴 슬롯에서 내려온 동료 |
 | `day` `lastSeen` `settings` | 일일 초기화 기준일, 마지막 접속, 사운드·표기·이펙트·데미지 텍스트·소환 자동 스킵 |
 
 새 필드를 넣을 때는 `types.ts`, `initialState()`, `restoreSave()`, `gameStore`의 `partialize` 네 곳을 함께 고친다. `restoreSave`가 필드별로 검사해 없는 값은 초깃값으로, 깨진 값(NaN은 JSON에서 null이 된다)은 버린다.
 
-**버전 1 → 2.** 영웅·장비·유물·재화·성장 레벨은 그대로 옮기고, 모든 콘텐츠를 열고 튜토리얼은 끝낸 것으로 둔다. 적 곡선이 가팔라졌으므로 `engine/legacy.ts`가 지금 파티로 이길 수 있는 가장 높은 스테이지를 시뮬레이션으로 찾아 내린다. 옮긴 뒤 안내 창을 한 번 띄운다. 스키마를 또 바꾸면 버전을 올리고 `migrate`에 단계를 더한다.
+**버전 1 → 2.** 영웅·장비·유물·재화·성장 레벨은 그대로 옮기고, 모든 콘텐츠를 열고 튜토리얼은 끝낸 것으로 둔다. 적 곡선이 가팔라졌으므로 `engine/legacy.ts`가 지금 파티로 이길 수 있는 가장 높은 스테이지를 시뮬레이션으로 찾아 내린다. 옮긴 뒤 안내 창을 한 번 띄운다.
+
+**버전 2 → 3.** 주인공 id가 `igna`에서 `me`(`LEADER_ID`)로 바뀌었다. 출격 슬롯 해금은 옛 기록을 믿지 않고 스테이지와 길잡이 번호로 다시 계산하며, 잠긴 슬롯에 있던 동료는 세 덱 모두에서 대기 명단으로 내린다(`settleLegacy`). 닉네임이 없으므로 서임식 창이 한 번 뜬다.
+
+스키마를 또 바꾸면 버전을 올리고 `migrate`에 단계를 더한다.
 
 ## 해금 (`data/features.ts`)
 
@@ -102,14 +114,23 @@ LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바�
 |---|---|---|
 | 1-2 | 성장(골드 단련) | |
 | 1-4 | 모루 단조 | 상자 5 |
-| 1-7 | 동료 소환, 편성과 2번 슬롯 | 소환권 10 |
-| 1-10 | 퀘스트·업적·패스·출석, 3번 슬롯 | 다이아 200 |
+| 1-6 또는 임무 #15 | **2번 출격 슬롯**, 편성 | |
+| 1-7 | 동료 소환(도감·인연 포함) | 소환권 10 |
+| 1-8 | 상점 | |
+| 1-10 | 퀘스트·업적·패스·출석 | 다이아 200 |
+| 1-10 또는 임무 #30 | **3번 출격 슬롯** | |
 | 2-1 | 주인공 승급전 | |
-| 2-5 | 병법 연구, 4번 슬롯 | 병법서 15 |
-| 2-10 | 일일 던전 | |
-| 3-5 | 5번 슬롯, 모험 | |
+| 2-5 | 병법 연구 | 병법서 15 |
+| 2-10 | 전장과 일일던전 | |
+| 2-10 또는 임무 #55 | **4번 출격 슬롯** | |
+| 3-5 | 모험 | |
+| 3-10 또는 임무 #80 | **5번 출격 슬롯** | |
 | 4-1 | 결투장 | |
 
+- 출격 슬롯은 `guide` 조건을 함께 가진다. 스테이지를 깨거나 그 번호의 길잡이 임무를 끝내면 열리고, 언제나 앞 번호부터 한 칸씩 열린다.
+- 1번 슬롯은 내 캐릭터 고정이다. 다른 영웅과 바꿀 수 없다(칸은 옮길 수 있다).
+- 잠긴 슬롯은 단조 탭의 슬롯 바와 편성 탭의 9칸 모두에 자물쇠로 보이고, 누르면 `lockedToast`가 조건을 알린다. 문구는 `unlockText` 하나에서 만든다.
+- 슬롯이 열리면 전용 팝업(`SlotPopup`)이, 다른 기능은 일반 축하 창이 뜬다.
 - 잠긴 콘텐츠의 재화는 드랍도 방치 보상도 없다.
 - 순서: 해금 → 축하 화면(`celebrate`) → 그 기능의 튜토리얼(`tutorials.ts`의 `after`). 튜토리얼의 완료 조건은 횟수가 아니라 **상태**로 적는다. 새로고침해도 막히지 않아야 한다.
 - 튜토리얼이 강조할 요소에는 `data-tour`를 단다. 대상이 화면에 없으면 오버레이는 숨는다.
@@ -148,7 +169,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바�
 피해 = 공격 × 계수 × (1 + 피해 종류 보너스) × 속성 상성 × 공격 / (공격 + 방어) × (1 - 받는 피해 감소)
 ```
 
-공격과 방어가 같은 비율로 커지면 결과 비율이 같으므로 후반에도 식이 무너지지 않는다. 상성은 강할 때 1.25, 약할 때 0.85(불→숲→물→불, 빛↔어둠). 결투장은 피해를 0.2배로 낮춰 전투 길이를 확보한다.
+공격과 방어가 같은 비율로 커지면 결과 비율이 같으므로 후반에도 식이 무너지지 않는다. 상성은 강할 때 1.25, 약할 때 0.85(`data/elements.ts`: 화염→대지→냉기→화염, 번개↔심연). 결투장은 피해를 0.2배로 낮춰 전투 길이를 확보한다.
 
 ### 진형 (`engine/formation.ts`)
 
@@ -163,6 +184,8 @@ LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바�
 예상 피격 비율 = 자기 가중치 / 살아 있는 아군 가중치 합.
 
 ### 직업 패시브 (`data/classes.ts`)
+
+직업 패시브 위에 영웅마다 다른 스킬 기믹이 얹힌다. 기믹 필드(`crit` `ramp` `breakShield` `drain` `execute` `chain` `detonate` `revive` `cleanse` `dispel` `reset` `hasten` `guardOne`)는 `SkillDef`에 적고 `engine/battle.ts`에서만 해석한다. 화면 설명은 `describeSkill`이 만든다.
 
 - 수호자: 시작과 7초마다 아군 전체 보호막(자기 최대 생명력 14%), 받는 피해 -15%. 보호막 총량 상한은 최대 생명력의 60%.
 - 검사: 피격 시 30%로 받아치기(공격력 120%).
@@ -191,7 +214,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바�
 
 처치 드랍: 상자 3.5%, 강화석 5%, 병법서 2%, 소환권 0.2%. 보스 보상은 `DROP.boss`. 방치 보상은 60초부터 최대 12시간, 초당 처치 0.14회, 분당 상자 0.2개, 시간당 소환권 0.5장·병법서 3권·강화석 6개.
 
-**목표 진행 속도**(2배속으로 쉬지 않고 최적으로 플레이한 시뮬레이션): 1-9까지 4분 안팎, 1-10 돌파 20~30분, 2-5 30~50분, 2-10 100~160분. 골드 단련만 하거나 단조만 하면 두 시간이 지나도 1-10에서 막힌다. 곡선이나 수입을 바꾸면 이 구간을 다시 잰다.
+**목표 진행 속도**(2배속으로 쉬지 않고 최적으로 플레이한 시뮬레이션): 1-9까지 4분 안팎, 1-10 돌파 13~30분, 2-5 20~50분, 2-10 100~160분, 3시간이 지나면 3-10 앞. 골드 단련만 하면 1-10에서 한 시간 넘게 막히고, 단조만 하면 두 시간이 지나도 못 넘는다. 곡선이나 수입을 바꾸면 이 구간을 다시 잰다.
 
 ### 성장 비용
 
@@ -229,7 +252,9 @@ LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바�
 - 강화 비용: 강화석 3 × 1.07^Lv, 골드 150 × 1.13^Lv.
 - 자동 단조는 접속할 때 항상 꺼진 채로 시작한다. 정지 조건에 걸린 장비는 `pending`에 남아 반드시 선택을 받는다.
 
-### 소환
+### 영웅과 소환
+
+동료는 41명(N 7 · UC 7 · R 8 · SR 8 · SSR 6 · UR 5)이고 주인공 `me`는 따로 둔다. 주인공의 이름은 데이터에 없다. 화면에는 `useHeroName()`, 전투에는 `heroName(hero, nickname)`으로 닉네임을 넣는다.
 
 - 등급은 N < UC < R < SR < SSR < UR. 1회 레드 다이아 100개, 소환권을 먼저 쓴다.
 - 누적 횟수로 소환 레벨 1~10(`SUMMON_THRESHOLDS`: 50 · 200 · 500 · 1,200 · 2,500 · 5,000 · 9,000 · 15,000 · 25,000). SSR은 Lv.2, UR은 Lv.4부터 나온다.
@@ -244,8 +269,33 @@ LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바�
 
 - 숨통: 소환 레벨업 보상(`SUMMON_LEVEL_REWARDS`)과 천장 마일리지. 1회당 1점, SR 300 · SSR 2,000 · UR 10,000점.
 - 연출(`SummonReveal` + `render/summonCircle.ts`)은 결과를 먼저 저장한 뒤 재생한다. 언제 건너뛰거나 새로고침해도 결과는 같다. 금빛 이상일 때 60%는 보라에서 멈췄다가 승격한다. 연출 중(`uiStore.revealing`)에는 전투력 토스트를 미뤄 결과를 미리 흘리지 않는다.
-- 중복 1장 = 조각 10개. 승급 비용 20 · 50 · 100 · 200. ★5의 중복은 병법서로 바뀐다.
+- 중복 1장 = 조각 10개. 승급 비용 20 · 50 · 100 · 200. ★5에 남는 조각은 교환소에서 영웅의 정수로 바꾼다(10조각당 N 1 · UC 2 · R 5 · SR 15 · SSR 60 · UR 250).
 - 보유 효과 = 등급 기준값(N 0.4% · UC 0.7% · R 1.2% · SR 2.2% · SSR 4% · UR 7%) × 별 배율(1 · 1.8 · 2.8 · 4.2 · 6.5). 출격 여부와 무관하게 파티 전체에 더한다.
+
+**픽업 소환**(`BANNERS`). 소환 레벨과 무관하게 확률이 고정이고 소환 레벨 경험치도 주지 않는다. 1회 레드 다이아 150개, 픽업 소환권을 먼저 쓴다.
+
+| 배너 | 픽업 확률 | 확정 | 나머지 |
+|---|---|---|---|
+| 신화의 부름(UR) | 0.6% | 100회 | N 54 · UC 32 · R 11.7 · SR 1.5 · SSR 0.2 |
+| 전설의 맹세(SSR) | 1.2% | 80회 | N 53 · UC 32 · R 12.2 · SR 1.6 |
+
+- 게이지는 배너마다 따로 쌓인다. 확정으로 받으면 0이 되고, 그 전에 픽업이 나와도 줄지 않는다. 영웅은 일주일마다 교대하고 게이지는 이어진다.
+
+**인연**(`data/bonds.ts`). 16개 묶음. 모두 모으면 Lv.1, 이후 별 합계가 인원 × 2·3·4·5에 닿을 때마다 올라 Lv.5까지. 효과는 Lv.1 수치 × (1 · 2 · 3.2 · 4.6 · 6.5)를 파티 전체에 더한다. 동료는 누구나 하나 이상의 인연에 속해야 한다.
+
+**유물 소환**(`data/relics.ts`). 1회 레드 다이아 200개, 유물 소환권을 먼저 쓴다. R 72 · SR 23.2 · SSR 4.3 · UR 0.5, 10회 소환은 SR 이상 1개 확정. 중복은 유물 레벨이 오르고, 최대 레벨이면 고대의 기억으로 바뀐다. 덱마다 종류와 상관없이 세 개까지 장착한다.
+
+### 상점 (`data/shop.ts`)
+
+- 일일 특가: 하루 한 번 무료 보급, 암시장 여섯 칸(20~50% 할인, 물건마다 1회). 새로고침은 하루 첫 번째가 무료, 이후 다이아 50, 최대 5회. 골드 가격은 처치 골드의 배수라 후반에도 낡지 않는다.
+- 교환소: 영웅의 정수(남는 조각)와 결투 주화로 픽업·유물 소환권, SSR·UR 조각 상자, 칭호를 산다. 주간 한도는 월요일에 초기화된다.
+- 버프·패스: 3배속(24시간), 쌍망치(자동 단조 간격 절반), 월간 보급 패스(30일). 버프는 최대 7일까지 이어 붙인다. 끝난 3배속은 `useGameClock`이 2배속으로 되돌린다.
+- 패키지: 방치 골드 2·6시간분 등. 하루 한도가 있다. **실제 결제는 넣지 않는다.**
+
+### 내 캐릭터 (`data/profile.ts`)
+
+- 닉네임은 2~8자, 한글·영문·숫자. 첫 변경은 무료, 그다음부터 다이아 300.
+- 칭호 15종은 장착한 하나의 `mods`만 적용한다. 초상화 테두리는 모양만 바뀐다. 조건을 채우면 `checkHonors`가 1초 안에 지급하고 알린다.
 
 ### 모험 (`engine/adventure.ts`)
 
@@ -253,7 +303,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바�
 - 스테이지덱에 이번 원정의 기술과 축복을 더해 싸운다. 체력은 파티 공용 비율로 이어진다. 사건만으로는 쓰러지지 않고 전투에서만 진다.
 - 상태는 불변으로 다룬다. `advanceDay`·`choose`·`pickSkill`·`finishBattle`이 새 `run`을 돌려준다. `run.pending`이 있으면 다음 날로 갈 수 없다.
 - 보상: 도달 일차 × (0.6 + 0.2 × 장)만큼 고대의 기억, 문지기 1명당 유물 1개. 60일을 넘기면 다음 장이 열린다.
-- 유물은 어처구니 1칸 + 고대의 유물 2칸을 덱마다 장착한다. 최대 Lv.50, 강화 비용 `5 + 4L + 0.6L²`.
+- 유물은 최대 Lv.50, 강화 비용 `5 + 4L + 0.6L²`.
 
 ### 던전 (`data/dungeons.ts`)
 
@@ -267,13 +317,13 @@ LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바�
 
 ### 결투장 (`data/arena.ts`)
 
-시작 1000점, 하루 5회. 상대 난이도 = 28 + (승점 - 1000) / 22. 상대 3명은 `seed`와 `listScore`로 정해지고 새로 고치기 전까지 바뀌지 않는다. 승점은 상대가 높을수록 많이 얻는다(+12~40 / -5~20). 등급은 브론즈 0 · 실버 1100 · 골드 1300 · 플래티넘 1550 · 다이아몬드 1850 · 마스터 2200 · 챌린저 2600.
+시작 1000점, 하루 5회. 상대 난이도 = 28 + (승점 - 1000) / 22. 상대 3명은 `seed`와 `listScore`로 정해지고 새로 고치기 전까지 바뀌지 않는다. 승점은 상대가 높을수록 많이 얻는다(+12~40 / -5~20). 한 판에 결투 주화 20(패배 8), 매일 등급 보상에 20 + 등급 × 10이 붙는다. 등급은 브론즈 0 · 실버 1100 · 골드 1300 · 플래티넘 1550 · 다이아몬드 1850 · 마스터 2200 · 챌린저 2600.
 
 ## 숙제와 빨간 점
 
 | 콘텐츠 | 규칙 |
 |---|---|
-| 길잡이 퀘스트 | 고정 27단계(`GUIDE_SCRIPT`) 뒤로 여덟 가지 할 일이 조금씩 커지며 끝없이 이어진다. 완료하면 눌러서 보상, 아니면 눌러서 그 화면으로 간다 |
+| 길잡이 퀘스트 | 고정 35단계(`GUIDE_SCRIPT`) 뒤로 여덟 가지 할 일이 조금씩 커지며 끝없이 이어진다. 완료하면 눌러서 보상, 아니면 눌러서 그 화면으로 간다 |
 | 일일 8종·주간 6종 | 활약도 20·40·60·80·100에 상자. 일일은 현지 자정, 주간은 월요일에 초기화. 던전이 잠겨 있어도 100점을 채울 수 있게 합을 넘치게 둔다 |
 | 업적 14종 | 목표가 `base × growth^단계` 또는 `base + step × 단계`로 끝없이 늘어난다 |
 | 스테이지 패스 | 두 스테이지마다 한 칸, 100칸. 전부 무료 |
@@ -287,6 +337,9 @@ LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바�
 ## 콘텐츠 추가 방법
 
 - **영웅**: `data/heroes.ts`에 항목을 추가한다. 스킬 설명은 `describeSkill`이 수치에서 만들므로 따로 쓰지 않는다. 외형은 `look`의 조합으로 정한다.
+- **인연**: `data/bonds.ts`. 새 영웅은 기존 인연에 넣거나 새 묶음을 만든다. 외형 조합(`look`)이 다른 영웅과 겹치지 않게 한다.
+- **칭호·테두리**: `data/profile.ts`에 조건(`need`)과 함께 추가한다.
+- **효과음**: `core/sound.ts`의 `Sfx`에 이름을 더하고 발진기와 잡음으로 합성한다. 음원 파일은 쓰지 않는다. 화면에서는 `play('이름')`만 부른다.
 - **모험 사건**: `data/encounters.ts`. 자동 결과는 `auto`, 선택지는 `choices`, 전투는 `battle` 중 하나를 쓴다. 새 아이콘은 `AdvIconId`와 `components/ui/iconMaps.ts`에 함께 넣는다.
 - **모험 기술**: `data/advSkills.ts`. 효과는 기존 `Mods` 키로 쓰고, 없는 효과만 키를 새로 만든다.
 - **확률표**: 행의 합이 100이어야 한다.
@@ -296,9 +349,13 @@ LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바�
 ## 화면 규칙
 
 - 틀은 `max-width: 430px`, `height: 100dvh`. 위에서부터 상단 바, 전투, 길잡이 퀘스트, 탭 본문, 하단 메뉴이고 **탭 본문 안쪽만 스크롤**된다. 탭의 스크롤 영역에는 `min-h-0`과 `scroll-y`를 함께 쓴다.
+- 하단 메뉴는 단조·편성·성장·소환·전장·상점 여섯 개다. 새 콘텐츠는 탭을 늘리지 말고 탭 안의 `Segmented`로 나눈다(전장: 모험·일일던전·결투장, 소환: 픽업·상시·유물, 상점: 특가·교환소·버프·패키지).
+- 상단 바는 `pt` 8px에 `safe-area-inset-top`을 더한다. 전투력 증감 토스트는 전투력 숫자 옆에 뜬다.
+- 스테이지·보스 알림은 캐릭터 머리 위 하늘에 한 줄로만 띄운다(`drawBanner`).
+- 단조 탭은 폭 360px 이상에서 스크롤 없이 여섯 부위와 단조·강화 버튼이 모두 보여야 한다.
 - 팝업은 `components/ui/Sheet.tsx`를 쓴다. 휴대폰 틀 안의 `#overlay-root`에 뜨고, 닫기 버튼·바깥 누르기·Esc로 닫힌다. 반드시 골라야 하는 화면(장비 비교, 기술 선택)만 `dismissible={false}`로 막는다.
-- 층 순서: 시트 30, 튜토리얼 40, 토스트·획득 창 50, 절전 60.
-- 전투 화면 왼쪽은 숙제 아이콘, 오른쪽은 이펙트·데미지 텍스트·절전 토글이다. 토글은 설정 창과 같은 `settings`를 읽는다. 전투원은 양쪽 46px 안쪽에만 그린다.
+- 층 순서: 시트 30, 튜토리얼 40, 토스트·획득 창 50, 서임식 55, 절전 60. `#overlay-root`로 포털되는 창은 `App`에서 자리가 생긴 뒤에만 그린다. 서임식이 끝나기 전에는 다른 창과 튜토리얼을 띄우지 않는다.
+- 전투 화면 왼쪽은 숙제 아이콘, 오른쪽은 소리·이펙트·데미지 텍스트·절전 토글이다. 토글은 설정 창과 같은 `settings`를 읽는다. 전투원은 양쪽 46px 안쪽에만 그린다.
 - 절전 모드에서는 Canvas를 그리지 않고 전투 계산만 계속한다.
 - `scrollIntoView`와 옵션 없는 첫 `focus()`는 쓰지 않는다. 휴대폰 틀이 밀려 올라간다. `lib/scroll.ts`의 `scrollWithin`과 `focus({ preventScroll: true })`를 쓴다.
 - 색은 `index.css`의 토큰(`soot`, `bone`, `ember`, `patina`, `blood`)을 쓴다. 증감은 색과 함께 ▲▼를 붙인다.
@@ -308,5 +365,5 @@ LocalStorage 키 `ashen-expedition-save`, 버전 2. 처치마다 상태가 바�
 ## 커밋 전 확인
 
 1. `npm run build`가 오류 없이 끝난다.
-2. 320×568, 360×640, 390×844, 430×932, 데스크톱에서 여섯 탭을 오가며 가로 넘침과 잘림이 없는지 본다.
-3. 설정(톱니바퀴)의 **튜토리얼 처음부터 리셋**으로 무일푼 시작부터 1-7 소환까지, **모든 콘텐츠 즉시 해금**과 재화 치트로 단조·성장·소환·모험·던전·결투장·승급전을 한 바퀴 돈다. '방치 2시간 보상'으로 방치 팝업도 확인한다.
+2. 360×640, 375×667, 390×844, 430×932, 데스크톱에서 여섯 탭을 오가며 가로 넘침과 잘림이 없는지 본다.
+3. 설정(톱니바퀴)의 **튜토리얼 처음부터 리셋**으로 서임식과 무일푼 시작부터 1-7 소환까지, **모든 콘텐츠 즉시 해금**과 재화 치트로 단조·성장·소환·모험·던전·결투장·승급전을 한 바퀴 돈다. '방치 2시간 보상'으로 방치 팝업도 확인한다.

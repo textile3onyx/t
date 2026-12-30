@@ -67,15 +67,15 @@ export const BOSSES: Record<string, BossDef> = {
   },
   treant: {
     id: 'treant', name: '썩은 고목', shape: 'treant', element: 'nature', color: '#5e4a32', accent: '#a8d25c',
-    skill: { name: '독뿌리', cd: 8, target: 'all', hits: 1, coef: 0.9, effects: [{ kind: 'bleed', chance: 0.6, dur: 4, val: 0.12 }], vfx: 'root' },
+    skill: { name: '독뿌리', cd: 8, target: 'all', hits: 1, coef: 0.9, effects: [{ kind: 'bleed', chance: 0.6, dur: 4, val: 0.12 }], buffs: [{ kind: 'defUp', val: 0.2, dur: 5 }], vfx: 'root' },
   },
   lich: {
     id: 'lich', name: '무너진 대주교', shape: 'lich', element: 'light', color: '#c2b48c', accent: '#ffe48a',
-    skill: { name: '거짓 성가', cd: 8, target: 'all', hits: 1, coef: 1.1, effects: [{ kind: 'silence', chance: 0.4, dur: 2 }], vfx: 'beam' },
+    skill: { name: '거짓 성가', cd: 8, target: 'all', hits: 1, coef: 1.1, shield: 0.06, effects: [{ kind: 'silence', chance: 0.4, dur: 2 }], vfx: 'beam' },
   },
   abyssOgre: {
     id: 'abyssOgre', name: '심연의 문지기', shape: 'ogre', element: 'dark', color: '#4a3568', accent: '#d08aff',
-    skill: { name: '공허 붕괴', cd: 7, target: 'all', hits: 3, coef: 0.5, effects: [{ kind: 'silence', chance: 0.25, dur: 2 }], vfx: 'void' },
+    skill: { name: '공허 붕괴', cd: 7, target: 'all', hits: 3, coef: 0.5, buffs: [{ kind: 'atkUp', val: 0.2, dur: 4 }], effects: [{ kind: 'silence', chance: 0.25, dur: 2 }], vfx: 'void' },
   },
   goldGolem: {
     id: 'goldGolem', name: '황금 골렘', shape: 'golem', element: 'light', color: '#c8953a', accent: '#fff0a8',

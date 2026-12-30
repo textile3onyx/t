@@ -18,7 +18,7 @@ export function Sheet({
   const root = document.getElementById('overlay-root');
   if (!root) return null;
   return createPortal(
-    <div className="pointer-events-auto absolute inset-0 flex flex-col justify-end">
+    <div className="pointer-events-auto absolute inset-0 isolate flex flex-col justify-end">
       <div className="absolute inset-0 animate-fade bg-black/65" onClick={dismissible ? onClose : undefined} />
       <div
         ref={panel}
@@ -52,7 +52,7 @@ export function Popup({ label, onClose, children, glow = '#ff7a35' }: { label: s
   const root = document.getElementById('overlay-root');
   if (!root) return null;
   return createPortal(
-    <div className="pointer-events-auto absolute inset-0 grid place-items-center overflow-hidden px-6">
+    <div className="pointer-events-auto absolute inset-0 isolate grid place-items-center overflow-hidden px-6">
       <div className="absolute inset-0 animate-fade bg-black/75" />
       <span
         className="absolute size-[640px]"

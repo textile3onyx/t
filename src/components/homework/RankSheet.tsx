@@ -28,6 +28,7 @@ function Need({ ok, label, value }: { ok: boolean; label: string; value: string 
 /** 주인공 계급과 1:1 승급 시험 */
 export function RankSheet() {
   const rank = useGame((s) => s.rank);
+  const name = useGame((s) => s.profile.name);
   const level = useGame((s) => s.userLevel);
   const cleared = useGame((s) => s.stage - 1);
   const ready = useGame(trialReady);
@@ -62,7 +63,7 @@ export function RankSheet() {
       {next?.trial && (
         <section className="mt-2 rounded-xl bg-soot-800 px-3 py-2.5">
           <h3 className="flex items-baseline justify-between text-sm font-bold">시험 상대 <span style={{ color: next.trial.accent }}>{next.trial.name}</span></h3>
-          <p className="mt-0.5 text-[13px] text-bone-dim">이그나 혼자서 {TRIAL.time}초 안에 이겨야 합니다. 이그나가 선 슬롯의 장비를 그대로 씁니다.</p>
+          <p className="mt-0.5 text-[13px] text-bone-dim">{name} 혼자서 {TRIAL.time}초 안에 이겨야 합니다. 1번 슬롯의 장비를 그대로 씁니다.</p>
           <ul className="mt-1 divide-y divide-soot-700">
             <Need ok={level >= next.level} label={`유저 레벨 ${next.level}`} value={`Lv.${level}`} />
             <Need ok={cleared >= next.stage} label={`스테이지 ${stageLabel(next.stage)} 클리어`} value={cleared < 1 ? '-' : stageLabel(cleared)} />

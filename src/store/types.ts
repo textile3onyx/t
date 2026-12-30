@@ -2,6 +2,8 @@ import type { Equip, PartId } from '../data/equipment';
 import type { FeatureId } from '../data/features';
 import type { GrowthId } from '../data/growth';
 import type { Counts, GuideQuest } from '../data/quests';
+import type { BuffId } from '../data/shop';
+import type { BannerId } from '../data/summon';
 import type { UnitMode } from '../lib/format';
 import type { AdventureRun } from '../engine/adventure';
 
@@ -16,11 +18,11 @@ export const PRESET_NAME: Record<PresetId, string> = {
 export const SLOT_COUNT = 5;
 
 export interface Preset {
-  /** 출격 슬롯 1~5의 영웅. 장비와 강화는 이 슬롯 번호에 귀속된다. */
+  /** 출격 슬롯 1~5의 영웅. 1번은 언제나 주인공이다. 장비와 강화는 이 슬롯 번호에 귀속된다. */
   heroes: (string | null)[];
   /** 각 슬롯이 서 있는 칸(0~8). 칸 번호 = 행 * 3 + 열, 열 0 후열 · 1 중열 · 2 전열 */
   cells: number[];
-  /** 유물 장착 칸: 어처구니 1 + 고대의 유물 2 */
+  /** 유물 장착 칸 3개 */
   relics: (string | null)[];
 }
 
@@ -89,6 +91,32 @@ export interface Tally {
 
 export type PickRarity = 'SR' | 'SSR' | 'UR';
 
+/** 내 캐릭터. name이 비어 있으면 서임식 창이 뜬다. */
+export interface Profile {
+  name: string;
+  /** 이름을 바꾼 횟수. 첫 변경은 무료다. */
+  renames: number;
+  title: string;
+  frame: string;
+  /** 얻은 칭호 id와 'f:테두리 id' */
+  earned: string[];
+}
+
+export interface ShopState {
+  /** 오늘의 암시장 목록을 정하는 시드 */
+  seed: number;
+  /** 오늘 새로고침한 횟수. 첫 번째는 무료다. */
+  refreshed: number;
+  /** 오늘의 무료 보급을 받았는지 */
+  free: boolean;
+  /** 이번 목록에서 산 특가 */
+  deals: string[];
+  /** 오늘 산 묶음 횟수 */
+  daily: Record<string, number>;
+  /** 이번 주 교환 횟수 */
+  weekly: Record<string, number>;
+}
+
 /** LocalStorage에 저장되는 전체 상태 */
 export interface SaveState {
   userLevel: number;
@@ -102,13 +130,20 @@ export interface SaveState {
   memory: number;
   /** 모루 승급 가속권 */
   haste: number;
+  /** 픽업·유물 소환권 */
+  pickup: number;
+  relicTicket: number;
+  /** 결투 주화와 영웅의 정수. 교환소에서 쓴다. */
+  coin: number;
+  essence: number;
   /** 등급 확정 소환권 */
   picks: Record<PickRarity, number>;
 
   stage: number;
   waves: number;
   autoBoss: boolean;
-  speed: 1 | 2;
+  /** 3배속은 버프가 있는 동안만 유지된다 */
+  speed: 1 | 2 | 3;
 
   heroes: Record<string, HeroState>;
   presets: Record<PresetId, Preset>;
@@ -126,6 +161,8 @@ export interface SaveState {
   growth: Record<GrowthId, number>;
   tactics: Record<string, number>;
   summonCount: number;
+  /** 배너별 픽업 천장 게이지 */
+  pity: Record<BannerId, number>;
   mileage: number;
   /** 받은 소환 레벨 보상 수 */
   summonClaimed: number;
@@ -151,8 +188,15 @@ export interface SaveState {
   /** 받은 스테이지 패스 칸 수 */
   pass: number;
   attendance: { count: number; last: string; supply: string };
-  /** 구버전 세이브를 옮긴 뒤 한 번 보여 주는 안내. 조정 전후의 스테이지 */
-  notice: { from: number; to: number } | null;
+  /** 구버전 세이브를 옮긴 뒤 한 번 보여 주는 안내. 조정 전후의 스테이지와 자리에서 내린 동료 */
+  notice: { from: number; to: number; benched: string[] } | null;
+
+  profile: Profile;
+  shop: ShopState;
+  /** 버프가 끝나는 시각(ms) */
+  buffs: Record<BuffId, number>;
+  /** 월간 보급 패스: 끝나는 시각과 마지막으로 받은 날 */
+  monthly: { until: number; last: string };
 
   day: string;
   lastSeen: number;

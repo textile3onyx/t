@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { dismantleValue, type Equip } from '@/data/equipment';
-import { play } from '@/lib/sound';
-import { useGame } from '@/store/gameStore';
+import { play } from '@/core/sound';
+import { buffOn, useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
 
 const INTERVAL = 420;
+/** 쌍망치 버프가 있을 때 */
+const FAST_INTERVAL = INTERVAL / 2;
 const HISTORY = 7;
 
 interface ForgeFx {
@@ -32,7 +34,15 @@ export function useAutoForge(): void {
   const on = useGame((s) => s.autoForge.on);
   useEffect(() => {
     if (!on) return;
-    const timer = setInterval(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    // 버프는 단조하는 중에도 켜지고 꺼지므로 매번 간격을 다시 정한다.
+    const next = () => {
+      timer = setTimeout(() => {
+        step();
+        next();
+      }, buffOn(useGame.getState(), 'forge2') ? FAST_INTERVAL : INTERVAL);
+    };
+    const step = () => {
       if (document.hidden) return;
       const s = useGame.getState();
       if (s.pending) return;
@@ -55,7 +65,8 @@ export function useAutoForge(): void {
         play('rare');
         if (!forging) useUi.getState().toast('자동 단조가 멈췄습니다. 단조 탭에서 확인하세요.', 'good');
       }
-    }, INTERVAL);
-    return () => clearInterval(timer);
+    };
+    next();
+    return () => clearTimeout(timer);
   }, [on]);
 }

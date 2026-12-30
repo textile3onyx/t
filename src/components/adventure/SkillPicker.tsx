@@ -1,5 +1,5 @@
 import { ADV_RARITY, ADV_SKILL_MAP } from '@/data/advSkills';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import type { AdventureRun } from '@/engine/adventure';
 import { Sheet } from '../ui/Sheet';
@@ -23,7 +23,7 @@ export function SkillPicker({ run, reason, options }: { run: AdventureRun; reaso
               key={id}
               type="button"
               onClick={() => {
-                play(def.rarity === 'legend' || def.rarity === 'mythic' ? 'legend' : 'level');
+                play(def.rarity === 'legend' || def.rarity === 'mythic' ? 'jackpotSR' : 'level');
                 pick(id);
               }}
               className="flex min-h-[204px] animate-pop flex-col items-center rounded-xl px-2 pt-2 pb-3 text-center transition-[filter,transform] duration-150 hover:brightness-125 active:scale-[0.98]"

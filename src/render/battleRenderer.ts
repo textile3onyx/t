@@ -1,5 +1,5 @@
 import { ELEMENTS } from '../data/elements';
-import { LEADER_ID, type SkillVfx } from '../data/heroes';
+import { LEADER_ID, type SkillVfx, type StatusKind } from '../data/heroes';
 import { rankOf } from '../data/ranks';
 import type { ThemeId } from '../data/stages';
 import { BRAZIER, type Battle, type BattleEvent, type TextTone, type Unit } from '../engine/battle';
@@ -69,6 +69,14 @@ const VFX_COLOR: Record<SkillVfx, string> = {
   slash: '#eaf6d8', flame: '#ff8a3d', ice: '#bfeaff', root: '#a8d65a', beam: '#ffe79a',
   void: '#b983ff', quake: '#e0b070', lightning: '#fff0a0', wave: '#6fd0f0', blood: '#ff5a78',
 };
+
+/** 체력바 옆의 점. 기절은 머리 위 별로 따로 그린다. */
+const STATUS_DOT: Partial<Record<StatusKind, string>> = {
+  bleed: '#ff5a5a', burn: '#ff9a3d', silence: '#c79bff', defDown: '#8fa2b8', atkDown: '#8fa2b8', slow: '#7ad4ff', mark: '#ff5aa0',
+  atkUp: '#a9e88a', defUp: '#a9e88a', haste: '#a9e88a', sureCrit: '#ffd257', taunt: '#ffb35c', undying: '#ffffff', thorns: '#c9a27a', counterUp: '#8ff0dc',
+};
+
+const isLeader = (u: Unit): boolean => u.side === 0 && u.init.sprite.type === 'hero' && u.init.sprite.id === LEADER_ID;
 
 const UI_FONT = '"Pretendard Variable", Pretendard, sans-serif';
 const DISPLAY_FONT = '"Hahmlet Variable", serif';
@@ -675,7 +683,7 @@ export class BattleRenderer {
     ctx.ellipse(v.x + ox + enter, v.y + 2, 17 * size, 5 * size, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    if (u.alive && u.side === 0 && u.init.sprite.type === 'hero' && u.init.sprite.id === LEADER_ID) this.drawAura(x, y, size);
+    if (u.alive && isLeader(u)) this.drawAura(x, y, size);
 
     const sprite = unitSprite(u.init, Math.ceil(this.dpr * 1.2));
     ctx.save();
@@ -778,6 +786,7 @@ export class BattleRenderer {
       ctx.fillStyle = color;
       ctx.fillRect(x, yy, width * clamp(ratio, 0, 1), hh);
     };
+    if (isLeader(u)) this.label(v.x + v.kx * 0.4, y - 7, u.init.name, 11, '#ffedcf', UI_FONT, 800);
     // 보호막(흰색) → 체력 → 스킬 쿨타임 순서로 쌓는다.
     if (v.shield > 0.005) bar(y - 4, 2.5, v.shield, '#ffffff');
     bar(y, u.init.boss ? 5 : 3.6, v.hp, u.side === 0 ? (v.hp < 0.3 ? '#ffb03d' : '#7ed36b') : '#ea5440');
@@ -791,9 +800,9 @@ export class BattleRenderer {
       bar(below, 2, 1 - u.skillIn / u.skillCd, silenced ? '#7a6a86' : '#5cc8ee');
     }
     // 상태이상 점
-    const dots = u.statuses.filter((s) => s.kind === 'bleed' || s.kind === 'burn' || s.kind === 'silence' || s.kind === 'defDown' || s.kind === 'atkUp');
-    dots.slice(0, 5).forEach((s, i) => {
-      ctx.fillStyle = s.kind === 'bleed' ? '#ff5a5a' : s.kind === 'burn' ? '#ff9a3d' : s.kind === 'silence' ? '#c79bff' : s.kind === 'atkUp' ? '#a9e88a' : '#8fa2b8';
+    const dots = [...new Set(u.statuses.map((s) => STATUS_DOT[s.kind]))].filter((c) => c !== undefined);
+    dots.slice(0, 5).forEach((color, i) => {
+      ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(x + width + 5, y + 1 + i * 5, 1.9, 0, Math.PI * 2);
       ctx.fill();
@@ -887,31 +896,55 @@ export class BattleRenderer {
     ctx.fillRect(0, 0, w * BRAZIER.damage, h);
   }
 
+  /** 캐릭터 머리 위, 상단 HUD 아래의 하늘에 한 줄로 떠올랐다 사라진다. */
   private drawBanner(dt: number): void {
     const bn = this.banner;
     if (!bn) return;
     bn.t += dt;
-    const dur = 1.5;
+    const dur = 1.9;
     if (bn.t >= dur) {
       this.banner = null;
       return;
     }
-    const { ctx, w, h } = this;
-    const inP = easeOut(Math.min(1, bn.t / 0.28));
-    const out = bn.t > dur - 0.3 ? (dur - bn.t) / 0.3 : 1;
-    ctx.globalAlpha = out;
-    const y = h * 0.44;
-    const half = 27 * inP;
-    const g = ctx.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, 'rgba(14,7,14,0)');
-    g.addColorStop(0.2, 'rgba(14,7,14,0.88)');
-    g.addColorStop(0.8, 'rgba(14,7,14,0.88)');
-    g.addColorStop(1, 'rgba(14,7,14,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, y - half, w, half * 2);
-    ctx.globalAlpha = out * inP;
-    this.label(w / 2 + (1 - inP) * 40, y + (bn.sub ? 1 : 7), bn.text, 21, bn.color, DISPLAY_FONT, 800);
-    if (bn.sub) this.label(w / 2 - (1 - inP) * 40, y + 18, bn.sub, 11.5, '#eadfd2');
+    const { ctx, w } = this;
+    const inP = easeOut(Math.min(1, bn.t / 0.4));
+    ctx.globalAlpha = inP * Math.min(1, (dur - bn.t) / 0.5);
+    // 첫 줄 전투원의 명패와 HUD 사이에 놓는다.
+    const heads = this.cellPos(0, 0).y - 58 * this.unitScale - 20;
+    const y = Math.max(63, 50 + (heads - 50) * 0.42) + (1 - inP) * 5;
+    const main = `800 14px ${DISPLAY_FONT}`;
+    const small = `600 11px ${UI_FONT}`;
+    ctx.font = main;
+    const mainW = ctx.measureText(bn.text).width;
+    ctx.font = small;
+    const subW = bn.sub ? ctx.measureText(bn.sub).width + 9 : 0;
+    const total = mainW + subW;
+    const left = w / 2 - total / 2;
+    // 양옆의 가는 금실
+    const thread = 26 * inP;
+    for (const dir of [-1, 1]) {
+      const x0 = w / 2 + dir * (total / 2 + 9);
+      const g = ctx.createLinearGradient(x0, 0, x0 + dir * thread, 0);
+      g.addColorStop(0, alpha(bn.color, 0.9));
+      g.addColorStop(1, alpha(bn.color, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(Math.min(x0, x0 + dir * thread), y - 5.5, thread, 1.2);
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(14,7,14,0.85)';
+    ctx.lineWidth = 3;
+    ctx.font = main;
+    ctx.strokeText(bn.text, left, y);
+    ctx.fillStyle = bn.color;
+    ctx.fillText(bn.text, left, y);
+    if (bn.sub) {
+      ctx.font = small;
+      ctx.strokeText(bn.sub, left + mainW + 9, y);
+      ctx.fillStyle = '#eadfd2';
+      ctx.fillText(bn.sub, left + mainW + 9, y);
+    }
     ctx.globalAlpha = 1;
   }
 }

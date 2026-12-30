@@ -3,7 +3,7 @@ import { LEADER_ID } from '@/data/heroes';
 import { TUTORIALS, type TourUntil, type Tutorial } from '@/data/tutorials';
 import { guideDone } from '@/engine/progress';
 import { scrollWithin } from '@/lib/scroll';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import type { SaveState } from '@/store/types';
 import { useUi } from '@/store/uiStore';
@@ -48,6 +48,8 @@ function satisfied(until: TourUntil): boolean {
       return !ui.revealing;
     case 'party':
       return s.presets.stage.heroes.filter(Boolean).length >= until.count;
+    case 'free':
+      return (s.counters.free ?? 0) > 0;
     case 'sheet':
       return ui.sheet === until.sheet;
   }
@@ -55,8 +57,9 @@ function satisfied(until: TourUntil): boolean {
 
 export function TourOverlay() {
   const tutorial = useGame(nextTutorial);
+  const named = useGame((s) => s.profile.name !== '');
   const paused = useUi((s) => s.powerSave || s.offline !== null || s.result !== null);
-  return tutorial && !paused ? <Tour key={tutorial.id} tutorial={tutorial} /> : null;
+  return tutorial && named && !paused ? <Tour key={tutorial.id} tutorial={tutorial} /> : null;
 }
 
 const PAD = 5;

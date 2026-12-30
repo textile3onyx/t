@@ -8,7 +8,7 @@ import { isTacticUnlocked, TACTIC_MAP, TACTICS, type TacticDef, type TacticTree 
 import { isOpen, tacticAlert } from '@/engine/progress';
 import { ensureOpen } from '@/hooks/navigate';
 import { formatPercent } from '@/lib/format';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useUi } from '@/store/uiStore';
 import { growthPlan, tacticPlan, useGame, type Multiplier } from '@/store/gameStore';
 import { RepeatButton } from '../ui/Button';

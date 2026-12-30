@@ -8,7 +8,7 @@ export type { TabId };
 export type BattleMode = 'stage' | 'boss' | 'dungeon' | 'arena' | 'adventure' | 'trial';
 
 /** 화면 전체에서 여는 팝업. 한 번에 하나만 뜬다. */
-export type SheetId = 'quest' | 'achievement' | 'pass' | 'attend' | 'rank' | 'settings';
+export type SheetId = 'quest' | 'achievement' | 'pass' | 'attend' | 'rank' | 'settings' | 'profile' | 'codex';
 
 /** 전투 화면의 진행 상황. 저장하지 않는다. */
 export interface Hud {
@@ -45,7 +45,7 @@ export interface BattleResult {
   dungeon?: DungeonId;
 }
 
-interface UiState {
+export interface UiState {
   tab: TabId;
   hud: Hud;
   toasts: Toast[];
@@ -54,9 +54,13 @@ interface UiState {
   sheet: SheetId | null;
   /** 방금 받은 보상 묶음 */
   gained: { id: number; title: string; reward: Reward } | null;
-  dungeonView: 'daily' | 'arena';
+  fieldView: 'adventure' | 'daily' | 'arena';
+  summonView: 'pickup' | 'normal' | 'relic';
+  shopView: 'deals' | 'exchange' | 'buffs' | 'packs';
   growthView: 'gold' | 'tactic';
   anvilOpen: boolean;
+  /** 단조 탭의 슬롯 강화 창 */
+  enhanceOpen: boolean;
   powerSave: boolean;
   /** 소환 결과를 보여 주는 중이면 튜토리얼과 축하 화면을 미룬다 */
   revealing: boolean;
@@ -76,9 +80,12 @@ export const useUi = create<UiState>()((set) => ({
   result: null,
   sheet: null,
   gained: null,
-  dungeonView: 'daily',
+  fieldView: 'daily',
+  summonView: 'normal',
+  shopView: 'deals',
   growthView: 'gold',
   anvilOpen: false,
+  enhanceOpen: false,
   powerSave: false,
   revealing: false,
   setTab: (tab) => set({ tab }),

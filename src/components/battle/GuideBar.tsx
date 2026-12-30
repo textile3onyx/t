@@ -15,7 +15,7 @@ export function GuideBar() {
     <button
       type="button"
       data-tour="guide"
-      onClick={() => (done ? showGain(claim(), `길잡이 ${guide.index + 1} 완료`) : goTo(GUIDE_GO[guide.kind]))}
+      onClick={() => (done ? showGain(claim(), `길잡이 임무 #${guide.index + 1} 완료`) : goTo(GUIDE_GO[guide.kind]))}
       className={`relative flex h-12 w-full shrink-0 items-center gap-2.5 overflow-hidden pr-2 pl-3 text-left ${done ? 'bg-[#5a3208] text-[#fff0d2]' : 'bg-soot-800 hover:bg-soot-700'}`}
     >
       {done && <span className="absolute inset-0 animate-shine bg-linear-to-r from-transparent via-[#ffcf7a40] to-transparent" aria-hidden="true" />}
@@ -32,7 +32,7 @@ export function GuideBar() {
       {done ? (
         <span className="relative shrink-0 rounded-lg bg-linear-to-b from-[#e8622a] to-ember-deep px-3 py-1.5 text-[13px] font-extrabold text-white">받기</span>
       ) : (
-        <span className="flex shrink-0 items-center text-xs font-semibold text-bone-mute">길잡이 {guide.index + 1}<ChevronRight size={16} aria-hidden="true" /></span>
+        <span className="flex shrink-0 items-center text-xs font-semibold text-bone-mute">임무 #{guide.index + 1}<ChevronRight size={16} aria-hidden="true" /></span>
       )}
     </button>
   );

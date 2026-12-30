@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ELEMENTS } from '@/data/elements';
 import { getHero, RARITIES, RARITY, rarityRank, type Rarity } from '@/data/heroes';
-import { play } from '@/lib/sound';
+import { play, type Sfx } from '@/core/sound';
 import { planCharge, SummonCircle } from '@/render/summonCircle';
 import { useGame, type SummonResult } from '@/store/gameStore';
 import { Button } from '../ui/Button';
@@ -17,6 +17,9 @@ const rankOfResult = (r: SummonResult) => rarityRank(getHero(r.heroId).rarity);
 const isHighlight = (r: SummonResult) => rankOfResult(r) >= SSR || (rankOfResult(r) >= SR && r.isNew);
 /** 등급을 소환진의 다섯 빛 단계로 바꾼다. N·UC는 흰빛에서 끝난다. */
 const chargeTier = (rank: number) => Math.max(0, rank - 1);
+
+const CHARGE: readonly Sfx[] = ['charge1', 'charge2', 'charge3', 'charge4'];
+const winSound = (rank: number): Sfx => (rank > SSR ? 'jackpotUR' : rank === SSR ? 'jackpotSSR' : rank === SR ? 'jackpotSR' : 'rare');
 
 /** 소환진 차징 장면 */
 function Charge({ best, onDone }: { best: number; onDone: () => void }) {
@@ -36,6 +39,7 @@ function Charge({ best, onDone }: { best: number; onDone: () => void }) {
     canvas.height = Math.round(h * dpr);
     const circle = new SummonCircle(planCharge(chargeTier(best)), window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     play('summon');
+    let rises = 0;
     let raf = 0;
     let last = performance.now();
     const loop = (now: number) => {
@@ -43,8 +47,9 @@ function Charge({ best, onDone }: { best: number; onDone: () => void }) {
       last = now;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const event = circle.frame(ctx, w, h, dt);
-      if (event === 'rise') play('crit');
-      else if (event === 'burst') play(best >= SR ? 'legend' : 'rare');
+      // 빛이 승격할 때마다 차징음이 한 단계씩 높아진다.
+      if (event === 'rise') play(CHARGE[Math.min(rises++, CHARGE.length - 1)] ?? 'charge1');
+      else if (event === 'burst') play(winSound(best));
       else if (event === 'done') {
         done.current();
         return;
@@ -102,8 +107,8 @@ function Card({ result, open, onOpen, small, order }: { result: SummonResult; op
           {open && <HeroArt id={result.heroId} className="absolute inset-x-[4%] top-[4%] w-[92%]" />}
           <span className="absolute inset-x-0 bottom-0 bg-black/70 py-0.5 text-center">
             <span className={`block truncate px-0.5 leading-tight font-bold ${small ? 'text-[11px]' : 'text-[13px]'}`}>{hero.name}</span>
-            <span className={`block leading-tight font-semibold ${small ? 'text-[11px]' : 'text-xs'} ${result.isNew ? 'text-patina' : 'text-bone-dim'}`}>
-              {result.isNew ? '신규' : result.scrolls > 0 ? `병법서 ${result.scrolls}` : `조각 +${result.shards}`}
+            <span className={`block leading-tight font-semibold ${small ? 'text-[11px]' : 'text-xs'} ${result.sure ? 'text-gold' : result.isNew ? 'text-patina' : 'text-bone-dim'}`}>
+              {result.sure ? '확정' : result.isNew ? '신규' : `조각 +${result.shards}`}
             </span>
           </span>
           <span className="absolute top-1 left-1 rounded px-1 text-[11px] leading-4 font-extrabold" style={{ background: r.color, color: '#1a1018' }}>{hero.rarity}</span>
@@ -150,7 +155,7 @@ export function SummonReveal({ results, onClose, onAgain, againLabel }: { result
     const r = results[i];
     if (!r) return;
     setOpened((prev) => (prev.has(i) ? prev : new Set(prev).add(i)));
-    play(rankOfResult(r) >= SR ? 'legend' : 'flip');
+    play(rankOfResult(r) >= SR ? winSound(rankOfResult(r)) : 'flip');
     if (isHighlight(r)) setSpot(r);
   }, [results]);
 
@@ -176,7 +181,7 @@ export function SummonReveal({ results, onClose, onAgain, againLabel }: { result
   }, [results]);
 
   useEffect(() => {
-    if (skipAlways) play(best >= SR ? 'legend' : 'rare');
+    if (skipAlways) play(winSound(best));
     // 처음 열릴 때 한 번만 울린다.
   }, []);
 

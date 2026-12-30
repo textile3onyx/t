@@ -3,7 +3,7 @@ import { DAILY_KEYS, DUNGEON_IDS, DUNGEONS } from '@/data/dungeons';
 import { launchDungeon, rewardLines } from '@/engine/launch';
 import { partyOf } from '@/engine/stats';
 import { useBusy } from '@/hooks/useBusy';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import type { DungeonId } from '@/store/types';
 import { useUi } from '@/store/uiStore';

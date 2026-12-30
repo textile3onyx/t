@@ -57,6 +57,31 @@ function drawCape(ctx: Ctx, look: HeroLook): void {
   shape(ctx, 'M-7 -28 Q-19 -18 -19 -3 L-13 -5 L-9 -1 L-3 -4 L4 -2 L8 -27 Z', vertical(ctx, look.cape, -28, 0));
 }
 
+/** 등 뒤 장식. 망토보다도 뒤에 그린다. */
+function drawBack(ctx: Ctx, look: HeroLook): void {
+  switch (look.back) {
+    case 'wings': {
+      const c = look.metal ?? look.trim;
+      shape(ctx, 'M-4 -27 Q-20 -52 -40 -56 Q-35 -47 -38 -43 Q-31 -40 -34 -33 Q-27 -32 -28 -25 Q-18 -22 -5 -20 Z', vertical(ctx, c, -56, -20));
+      shape(ctx, 'M3 -28 Q13 -48 28 -52 Q25 -45 28 -40 Q22 -37 23 -31 Q15 -27 6 -22 Z', vertical(ctx, darken(c, 0.18), -52, -22));
+      break;
+    }
+    case 'pack':
+      shape(ctx, 'M-21 -30 Q-23 -10 -17 -8 L-6 -9 L-5 -29 Q-14 -34 -21 -30 Z', vertical(ctx, '#7a5638', -32, -8));
+      shape(ctx, 'M-23 -35 L-5 -35 L-5 -29 L-23 -29 Z', darken(look.trim, 0.2), 1.3);
+      break;
+    case 'banner':
+      shape(ctx, 'M-15 -8 L-13 -8 L-13 -72 L-15 -72 Z', '#7a5232', 1.2);
+      shape(ctx, 'M-15 -71 L-35 -67 L-29 -60 L-35 -53 L-15 -52 Z', vertical(ctx, look.trim, -71, -52));
+      break;
+    case 'quiver':
+      shape(ctx, 'M-20 -38 L-12 -41 L-4 -14 L-11 -12 Z', vertical(ctx, darken(look.armor, 0.2), -40, -12));
+      for (const [x, y] of [[-19, -46], [-15, -48], [-12, -45]] as const) shape(ctx, `M${x - 1} ${y + 8} L${x + 1} ${y + 8} L${x + 2} ${y} L${x} ${y - 4} L${x - 2} ${y} Z`, look.trim, 1);
+      break;
+    default:
+  }
+}
+
 function drawLegs(ctx: Ctx, look: HeroLook): void {
   const pants = darken(look.armor, 0.35);
   const boot = darken(look.trim, 0.55);
@@ -253,12 +278,30 @@ function drawHeadGear(ctx: Ctx, look: HeroLook): void {
       circle(ctx, 1, -49, 4, '#7fd8e8', 1.5);
       circle(ctx, 9.5, -48.300, 3.7, '#7fd8e8', 1.5);
       break;
+    case 'visor':
+      shape(ctx, 'M-14.500 -31 Q-18 -57 0 -58 Q17 -57 15 -34 L12 -27 Q2 -23 -9 -26 Z', vertical(ctx, metal, -58, -26));
+      shape(ctx, 'M-2 -40 L14.500 -41.500 L14 -36.500 L-1 -35 Z', INK, 0);
+      ctx.fillStyle = lighten(look.trim, 0.35);
+      ctx.fillRect(1.500, -39.500, 3.500, 2.600);
+      ctx.fillRect(8, -40, 3.500, 2.600);
+      shape(ctx, 'M-2.500 -58 L2.500 -58 L1.500 -68 L-6 -64 Z', look.trim, 1.3);
+      break;
+    case 'plume':
+      shape(ctx, 'M-14 -40 Q-15 -55 0 -55.500 Q15 -55 14 -42 Q0 -47 -14 -40 Z', vertical(ctx, metal, -55, -40));
+      shape(ctx, 'M-3 -55 Q-1 -72 -14 -76 Q-24 -74 -21 -62 Q-13 -66 -9 -53 Z', vertical(ctx, look.trim, -76, -53));
+      break;
+    case 'tophat':
+      shape(ctx, 'M-9.500 -50 L-12 -70 Q0 -74 12 -69 L10 -50 Z', vertical(ctx, darken(look.armor, 0.1), -72, -48));
+      shape(ctx, 'M-19 -47 Q0 -54 19 -48 Q18 -51.500 10 -52.500 Q0 -55 -10 -52 Q-18 -51 -19 -47 Z', darken(look.armor, 0.25));
+      shape(ctx, 'M-10.200 -54 Q0 -57.500 10.200 -54 L10.600 -58.500 Q0 -62 -10.800 -58.500 Z', look.trim, 1.1);
+      break;
     default:
   }
 }
 
 export function drawHeroBody(ctx: Ctx, look: HeroLook): void {
   ctx.lineJoin = 'round';
+  drawBack(ctx, look);
   drawCape(ctx, look);
   drawBackHair(ctx, look);
   if (!look.robe) drawLegs(ctx, look);
@@ -356,6 +399,75 @@ export function drawHeroWeapon(ctx: Ctx, look: HeroLook): void {
     case 'book':
       shape(ctx, 'M-8 -12 L0 -9 L8 -12 L8 2 L0 5 L-8 2 Z', look.trim);
       break;
+    case 'halberd':
+      pole(-34, 14);
+      shape(ctx, 'M1 -34 Q13 -36 12 -22 Q7 -25 1 -22 Z', vertical(ctx, metal, -36, -20));
+      shape(ctx, 'M-1 -31 L-8 -28 L-1 -25 Z', metal, 1.1);
+      shape(ctx, 'M-2.500 -33 L0 -44 L2.500 -33 Z', metal, 1.1);
+      break;
+    case 'harpoon':
+      pole(-30, 14);
+      shape(ctx, 'M0 -44 L5 -31 L1.500 -33 L1.500 -28 L-1.500 -28 L-1.500 -33 L-5 -31 Z', vertical(ctx, metal, -44, -28));
+      ctx.strokeStyle = '#d9c79a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 12);
+      ctx.bezierCurveTo(-10, 16, -12, 2, -5, -2);
+      ctx.stroke();
+      break;
+    case 'poker':
+      shape(ctx, 'M-1.300 -24 L1.300 -24 L1.300 9 L-1.300 9 Z', '#5b5560', 1.1);
+      shape(ctx, 'M-1.600 -23 L-1.600 -35 L4 -31 L7 -34 L8 -28 L1.600 -23 Z', '#ff7a35', 1.2);
+      circle(ctx, 0, 9, 2.6, '#5b5560', 1);
+      break;
+    case 'bomb':
+      circle(ctx, 2, -11, 8.4, vertical(ctx, metal, -20, -2));
+      shape(ctx, 'M0 -22 L5 -22 L5 -18 L0 -18 Z', look.trim, 1.1);
+      ctx.strokeStyle = '#d9c79a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(2.500, -22);
+      ctx.quadraticCurveTo(4, -29, 9, -28);
+      ctx.stroke();
+      circle(ctx, 9.500, -28.500, 2.6, '#ffd36a', 0);
+      circle(ctx, 9.500, -28.500, 1.2, '#ffffff', 0);
+      break;
+    case 'daggers':
+      shape(ctx, 'M-1.600 -4 L-2.600 -17 L0 -22 L1.600 -4 Z', vertical(ctx, metal, -22, 0), 1.2);
+      shape(ctx, 'M-4 -4.500 L4 -4.500 L4 -2.500 L-4 -2.500 Z', look.trim, 1);
+      ctx.save();
+      ctx.translate(-25, 3);
+      ctx.rotate(-1.250);
+      shape(ctx, 'M-1.600 -4 L-2.600 -17 L0 -22 L1.600 -4 Z', vertical(ctx, metal, -22, 0), 1.2);
+      shape(ctx, 'M-4 -4.500 L4 -4.500 L4 -2.500 L-4 -2.500 Z', look.trim, 1);
+      circle(ctx, 0, 1, 2.8, look.skin, 1.2);
+      ctx.restore();
+      break;
+    case 'flail':
+      pole(-18, 9);
+      ctx.strokeStyle = '#8d8794';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([2.400, 1.600]);
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.quadraticCurveTo(3, -29, 11, -25);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        shape(ctx, `M${12 + Math.cos(a - 0.3) * 6} ${-20 + Math.sin(a - 0.3) * 6} L${12 + Math.cos(a) * 11} ${-20 + Math.sin(a) * 11} L${12 + Math.cos(a + 0.3) * 6} ${-20 + Math.sin(a + 0.3) * 6} Z`, lighten(metal, 0.3), 0.9);
+      }
+      circle(ctx, 12, -20, 6.8, vertical(ctx, metal, -27, -13));
+      break;
+    case 'scythe':
+      pole(-34, 15);
+      shape(ctx, 'M-1 -35 Q15 -42 22 -24 Q13 -32 -1 -28 Z', vertical(ctx, '#b9bfca', -40, -24));
+      break;
+    case 'bucket':
+      shape(ctx, 'M-7 -1 L7 -1 L5 12 L-5 12 Z', vertical(ctx, '#8a6240', -1, 12));
+      shape(ctx, 'M-7.500 -2 Q0 -5 7.500 -2 Q0 2 -7.500 -2 Z', '#aee6f7', 1.1);
+      shape(ctx, 'M-6.500 4 L6.500 4 L6 6.500 L-6 6.500 Z', '#b9bfca', 0.9);
+      break;
     case 'fists':
       shape(ctx, 'M-6 -7 Q0 -11 6 -7 L7 3 Q0 7 -6 3 Z', vertical(ctx, metal, -10, 6));
       for (const x of [-3.500, 0, 3.500]) circle(ctx, x, -6.500, 1.6, lighten(metal, 0.4), 0.9);
@@ -372,7 +484,11 @@ export function weaponRest(look: HeroLook): number {
     case 'fists':
     case 'orb':
     case 'candle':
+    case 'bomb':
+    case 'bucket':
       return 0;
+    case 'halberd':
+    case 'scythe':
     case 'staff':
     case 'match':
       return 0.12;

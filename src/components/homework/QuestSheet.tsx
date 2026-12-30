@@ -6,7 +6,7 @@ import { mergeRewards } from '@/data/rewards';
 import { stageLabel } from '@/data/stages';
 import { activity, CHESTS, chestsReady, questReady, QUESTS, type Board } from '@/engine/progress';
 import { goTo, showGain } from '@/hooks/navigate';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import type { Tally } from '@/store/types';
 import { useUi } from '@/store/uiStore';

@@ -6,7 +6,7 @@ import { RELIC_MAP } from '@/data/relics';
 import { useBusy } from '@/hooks/useBusy';
 import { adventurePower, BOSS_DAYS, expNeed, LAST_DAY, runRewards, type AdventureRun, type AdvLog, type AdvRewards, type AdvTone } from '@/engine/adventure';
 import { launchAdventure } from '@/engine/launch';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import { stageLabel } from '@/data/stages';
 import { BuildSheet } from '../adventure/BuildSheet';

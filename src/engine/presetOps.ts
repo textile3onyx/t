@@ -41,9 +41,11 @@ export function placeHero(preset: Preset, heroId: string, cell: number, open: nu
   const empty = p.heroes.findIndex((h, i) => h === null && i < open);
   if (occupied >= 0) {
     if (p.heroes[occupied] === LEADER_ID) {
-      // 주인공은 뺄 수 없다. 빈 슬롯이 있으면 그쪽으로 비켜 준다.
+      // 주인공은 1번 슬롯을 떠나지 않는다. 빈 슬롯이 있으면 새 동료가 그 슬롯에 들어가고 서 있는 칸만 서로 바꾼다.
       if (empty < 0) return fail('leader');
-      p.heroes[empty] = LEADER_ID;
+      p.heroes[empty] = heroId;
+      setCell(p, empty, cell);
+      return ok(p);
     }
     p.heroes[occupied] = heroId;
     return ok(p);
@@ -54,8 +56,9 @@ export function placeHero(preset: Preset, heroId: string, cell: number, open: nu
   return ok(p);
 }
 
-/** 장비가 귀속된 슬롯 번호만 맞바꾼다. 서 있는 칸은 영웅을 따라간다. */
+/** 장비가 귀속된 슬롯 번호만 맞바꾼다. 서 있는 칸은 영웅을 따라간다. 1번은 내 캐릭터 고정이라 바꿀 수 없다. */
 export function swapSlots(preset: Preset, a: number, b: number): PresetResult {
+  if (a === 0 || b === 0) return fail('leader');
   const p = clone(preset);
   [p.heroes[a], p.heroes[b]] = [p.heroes[b] ?? null, p.heroes[a] ?? null];
   const ca = p.cells[a] ?? a;
@@ -105,4 +108,23 @@ export function autoArrange(preset: Preset, owned: SaveState['heroes'], open: nu
     p.cells[slot] = cell;
   });
   return p;
+}
+
+/** 주인공을 1번 슬롯으로 되돌리고, 잠긴 슬롯에 서 있던 동료를 내린다. 바뀐 것이 없으면 같은 객체를 돌려준다. */
+export function enforceSlots(preset: Preset, open: number): { preset: Preset; benched: string[] } {
+  const benched = preset.heroes.flatMap((id, i) => (i >= open && id && id !== LEADER_ID ? [id] : []));
+  const at = preset.heroes.indexOf(LEADER_ID);
+  if (at === 0 && benched.length === 0) return { preset, benched };
+  const p = clone(preset);
+  if (at !== 0) {
+    const displaced = p.heroes[0] ?? null;
+    if (at > 0) {
+      p.heroes[at] = displaced;
+      [p.cells[0], p.cells[at]] = [p.cells[at] ?? at, p.cells[0] ?? 0];
+      if (at >= open && displaced) benched.push(displaced);
+    } else if (displaced) benched.push(displaced);
+    p.heroes[0] = LEADER_ID;
+  }
+  p.heroes = p.heroes.map((id, i) => (i < open ? id : null));
+  return { preset: p, benched };
 }

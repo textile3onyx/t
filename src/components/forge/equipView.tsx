@@ -11,7 +11,7 @@ export const FLAT: { key: FlatKey; label: string }[] = [
   { key: 'def', label: '방어력' },
 ];
 
-export function EquipFace({ item, part, className = 'size-14', iconSize = 28 }: { item?: Equip | undefined; part: PartId; className?: string; iconSize?: number }) {
+export function EquipFace({ item, part, className = 'size-14', iconSize = 28 }: { item?: Equip | undefined; part: PartId; className?: string; iconSize?: number | string }) {
   const grade = item ? gradeOf(item.grade) : null;
   return (
     <span

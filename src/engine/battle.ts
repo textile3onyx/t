@@ -112,6 +112,9 @@ interface QueuedHit {
   aoe: boolean;
   first: boolean;
   effects: SkillEffect[];
+  /** 스킬 타격이면 원본 기술과, 마지막 타격인지 */
+  skill?: SkillDef;
+  last?: boolean;
 }
 
 export interface Battle {
@@ -249,12 +252,18 @@ function healUnit(b: Battle, u: Unit, amount: number, quiet = false): void {
 }
 
 const CONTROL: ReadonlySet<StatusKind> = new Set<StatusKind>(['stun', 'silence']);
+const HARMFUL: ReadonlySet<StatusKind> = new Set<StatusKind>(['stun', 'silence', 'bleed', 'burn', 'defDown', 'atkDown', 'slow', 'mark']);
 const TONE: Partial<Record<StatusKind, { text: string; tone: TextTone }>> = {
   stun: { text: '기절', tone: 'stun' },
   silence: { text: '침묵', tone: 'silence' },
   bleed: { text: '출혈', tone: 'bleed' },
   burn: { text: '화상', tone: 'burn' },
+  mark: { text: '표식', tone: 'break' },
+  slow: { text: '둔화', tone: 'silence' },
+  atkDown: { text: '약화', tone: 'silence' },
 };
+/** 자신이나 아군에게 걸 때 이름을 띄우는 강화 */
+const BUFF_TEXT: Partial<Record<StatusKind, string>> = { taunt: '도발!', undying: '불사', sureCrit: '치명 확정', counterUp: '받아치기 태세' };
 
 export function applyStatus(b: Battle, dst: Unit, src: Unit, e: SkillEffect, stacks = 1): void {
   if (!dst.alive) return;
@@ -274,27 +283,32 @@ export function applyStatus(b: Battle, dst: Unit, src: Unit, e: SkillEffect, sta
     dst.statuses.push({ kind: e.kind, left: dur, val, stacks: Math.min(PASSIVE.bleedMax, stacks), src: src.uid });
     const label = TONE[e.kind];
     if (label && hostile) b.events.push({ t: 'text', dst: dst.uid, text: label.text, tone: label.tone });
+    const buff = BUFF_TEXT[e.kind];
+    // 아군 전체에 거는 강화까지 띄우면 글자가 겹쳐 읽을 수 없다. 스킬 이름이 대신 알린다.
+    if (buff && src === dst) b.events.push({ t: 'text', dst: dst.uid, text: buff, tone: 'buff' });
   }
 }
 
 /** 강화·보호막·잃은 체력 효과까지 반영한 현재 공격력 */
 function attackOf(b: Battle, u: Unit): number {
   const tm = team(b, u.side);
-  let mult = 1 + statusSum(u, 'atkUp');
+  let mult = 1 + statusSum(u, 'atkUp') - Math.min(0.6, statusSum(u, 'atkDown'));
   if (u.shield > 0) mult += tm.shieldAtk ?? 0;
   mult += (1 - u.hp / u.maxHp) * (tm.lostHpAtk ?? 0);
   return safe(u.init.atk * mult);
 }
 
-function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageKind, aoe: boolean): void {
-  if (!dst.alive || b.over) return;
+/** 피해 한 번. 실제로 들어간 피해량을 돌려준다. */
+function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageKind, aoe: boolean, skill?: SkillDef): number {
+  if (!dst.alive || b.over) return 0;
   const sm = src.init.mods;
   const tm = team(b, src.side);
 
   // 황금 골렘: 보호막이 남아 있는 동안은 위력과 무관하게 1타로만 계산한다.
   if (dst.guard && dst.guard.openLeft <= 0) {
-    if (kind === 'dot') return;
-    dst.guard.hits -= 1;
+    if (kind === 'dot') return 0;
+    // 보호막을 부수는 기술은 성벽을 여러 겹 깎는다.
+    dst.guard.hits -= 1 + Math.round((skill?.breakShield ?? 0) * 10);
     b.events.push({ t: 'hit', src: src.uid, dst: dst.uid, amount: 1, crit: false, kind, blocked: true, fixed: true });
     if (dst.guard.hits <= 0) {
       dst.guard.hits = 0;
@@ -302,7 +316,12 @@ function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageK
       dst.statuses.push({ kind: 'stun', left: GOLEM.open * 0.6, val: 0, stacks: 1, src: src.uid });
       b.events.push({ t: 'text', dst: dst.uid, text: '성벽 붕괴!', tone: 'break' });
     }
-    return;
+    return 0;
+  }
+
+  if (skill?.breakShield && dst.shield > 0) {
+    dst.shield = Math.max(0, dst.shield - dst.maxHp * skill.breakShield);
+    if (dst.shield <= 0) b.events.push({ t: 'text', dst: dst.uid, text: '보호막 파괴', tone: 'break' });
   }
 
   const atk = attackOf(b, src);
@@ -312,6 +331,8 @@ function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageK
   else if (kind === 'counter') mult *= 1 + (sm.counterDmg ?? 0);
   if (dst.init.boss) mult *= 1 + (sm.bossDmg ?? 0);
   if (dst.hp / dst.maxHp <= 0.35) mult *= 1 + (tm.execute ?? 0);
+  if (skill?.execute && dst.hp / dst.maxHp <= skill.execute.under) mult *= 1 + skill.execute.bonus;
+  mult *= 1 + Math.min(0.6, statusSum(dst, 'mark'));
   mult *= elementMultiplier(src.init.element, dst.init.element);
   mult *= 1 - capped(dst.init.mods, 'dmgReduce');
   if (dst.guard) mult *= GOLEM.exposed;
@@ -322,24 +343,36 @@ function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageK
   const def = Math.max(0, dst.init.def * (1 + statusSum(dst, 'defUp') - Math.min(0.8, statusSum(dst, 'defDown'))));
   // atk/(atk+def): 규모가 커져도 비율만 남아 무한 성장에서 0이나 무한대로 튀지 않는다.
   const mitigation = atk / (atk + def + 1e-9);
-  const crit = kind !== 'dot' && b.rng() < src.init.critRate;
+  const crit = kind !== 'dot' && (skill?.crit === true || hasStatus(src, 'sureCrit') || b.rng() < src.init.critRate);
   if (crit) mult *= 1 + src.init.critDmg;
   const amount = Math.max(1, safe(atk * mult * mitigation * (0.95 + b.rng() * 0.1), 1));
 
   applyDamage(b, src, dst, amount, crit, kind);
 
-  const steal = mod(src, 'lifesteal');
+  const steal = mod(src, 'lifesteal') + (skill?.drain ?? 0);
   if (steal > 0 && src.alive) healUnit(b, src, amount * steal, true);
   if (crit && dst.alive && (tm.critBleed ?? 0) > 0) {
     applyStatus(b, dst, src, { kind: 'bleed', chance: 1, dur: PASSIVE.bleedDur, val: PASSIVE.bleedCoef }, tm.critBleed);
   }
+  const thorns = statusSum(dst, 'thorns');
+  if (thorns > 0 && src.alive && (kind === 'basic' || kind === 'skill')) {
+    // 성벽이 남은 골렘에게는 반사도 1타로만 들어간다.
+    if (src.guard && src.guard.openLeft <= 0) dealDamage(b, dst, src, 0.1, 'proc', false);
+    else applyDamage(b, dst, src, Math.max(1, safe(amount * Math.min(0.8, thorns))), false, 'proc');
+  }
+  return amount;
 }
 
 function applyDamage(b: Battle, src: Unit | null, dst: Unit, amount: number, crit: boolean, kind: DamageKind): void {
   const absorbed = Math.min(dst.shield, amount);
   dst.shield -= absorbed;
   const rest = amount - absorbed;
+  const before = dst.hp;
   dst.hp = safe(dst.hp - rest);
+  if (dst.hp < 1 && hasStatus(dst, 'undying')) {
+    dst.hp = 1;
+    if (before > 1) b.events.push({ t: 'text', dst: dst.uid, text: '버텨냄!', tone: 'buff' });
+  }
   if (src) src.dealt = safe(src.dealt + amount);
   b.events.push({ t: 'hit', src: src?.uid ?? 0, dst: dst.uid, amount, crit, kind, blocked: rest <= 0 });
   if (dst.hp <= 0) killUnit(b, dst);
@@ -363,7 +396,7 @@ function killUnit(b: Battle, u: Unit): void {
 /** 피격자가 받아치기를 시도한다. 반격·지속 피해·연쇄 효과에는 반응하지 않는다. */
 function tryCounter(b: Battle, attacker: Unit, victim: Unit): void {
   if (!victim.alive || !attacker.alive || hasStatus(victim, 'stun')) return;
-  if (b.rng() >= mod(victim, 'counterRate')) return;
+  if (b.rng() >= mod(victim, 'counterRate') + statusSum(victim, 'counterUp')) return;
   b.events.push({ t: 'text', dst: victim.uid, text: '받아치기!', tone: 'counter' });
   b.events.push({ t: 'attack', src: victim.uid, dst: [attacker.uid], style: 'melee' });
   dealDamage(b, victim, attacker, PASSIVE.counterCoef, 'counter', false);
@@ -371,7 +404,9 @@ function tryCounter(b: Battle, attacker: Unit, victim: Unit): void {
   if (heal > 0) healUnit(b, victim, victim.maxHp * heal * (1 + mod(victim, 'healPower')));
 }
 
-function chooseByAggro(b: Battle, foes: Unit[]): Unit {
+function chooseByAggro(b: Battle, all: Unit[]): Unit {
+  const taunting = all.filter((f) => hasStatus(f, 'taunt'));
+  const foes = taunting.length > 0 ? taunting : all;
   const i = pickWeighted(foes.map((f) => columnDef(f.init.cell).aggro), b.rng);
   return foes[i] ?? (foes[0] as Unit);
 }
@@ -444,9 +479,20 @@ function castSkill(b: Battle, u: Unit, skill: SkillDef): void {
   if (burn > 0) effects.push({ kind: 'burn', chance: 1, dur: 4, val: burn });
   for (let h = 0; h < skill.hits; h++) {
     const list = skill.target === 'random' ? [pick(foes, b.rng)] : targets;
-    list.forEach((f, i) => enqueue(b, 0.4 + h * 0.12, u, f, skill.coef, 'skill', aoe, h === 0 && i === 0, h === 0 || skill.target === 'random' ? effects : []));
+    const coef = skill.coef * (1 + (skill.ramp ?? 0) * h);
+    list.forEach((f, i) => b.queue.push({
+      at: b.t + 0.4 + h * 0.12, src: u.uid, dst: f.uid, coef, kind: 'skill', aoe, first: h === 0 && i === 0,
+      effects: h === 0 || skill.target === 'random' ? effects : [], skill, last: h === skill.hits - 1 && i === list.length - 1,
+    }));
   }
+  if (skill.revive) reviveOne(b, u.side, skill.revive);
   const allies = living(b, u.side);
+  if (skill.cleanse) for (const a of allies) a.statuses = a.statuses.filter((s) => !HARMFUL.has(s.kind));
+  if (skill.hasten) for (const a of allies) if (a !== u) a.skillIn -= skill.hasten;
+  if (skill.guardOne) {
+    const weakest = allies.reduce((x, a) => ((a.hp + a.shield) / a.maxHp < (x.hp + x.shield) / x.maxHp ? a : x), u);
+    addShield(b, weakest, u.maxHp * skill.guardOne * (1 + mod(u, 'shieldPower')));
+  }
   if (skill.shield) {
     const amount = u.maxHp * skill.shield * (1 + mod(u, 'shieldPower'));
     for (const a of allies) addShield(b, a, amount);
@@ -456,7 +502,49 @@ function castSkill(b: Battle, u: Unit, skill: SkillDef): void {
     for (const a of allies) healUnit(b, a, amount);
   }
   for (const buff of skill.buffs ?? []) {
-    for (const a of allies) applyStatus(b, a, u, { kind: buff.kind, chance: 1, dur: buff.dur, val: buff.val });
+    for (const a of buff.self ? [u] : allies) applyStatus(b, a, u, { kind: buff.kind, chance: 1, dur: buff.dur, val: buff.val });
+  }
+}
+
+/** 쓰러진 아군 중 가장 먼저 쓰러진 자리 하나를 일으킨다. */
+function reviveOne(b: Battle, side: Side, ratio: number): void {
+  const fallen = b.units.find((u) => u.side === side && !u.alive);
+  if (!fallen) return;
+  fallen.alive = true;
+  fallen.hp = Math.max(1, fallen.maxHp * ratio);
+  fallen.shield = 0;
+  fallen.statuses = [];
+  fallen.attackIn = 0.6;
+  b.events.push({ t: 'revive', dst: fallen.uid });
+}
+
+/** 스킬 타격이 끝난 뒤의 기믹: 강화 제거, 지속 피해 폭발, 연쇄 번개, 재사용 */
+function skillAftermath(b: Battle, src: Unit, dst: Unit, q: QueuedHit, skill: SkillDef): void {
+  if (skill.dispel && dst.alive) {
+    const kept = dst.statuses.filter((s) => HARMFUL.has(s.kind));
+    if (kept.length < dst.statuses.length || dst.shield > 0) b.events.push({ t: 'text', dst: dst.uid, text: '강화 제거', tone: 'break' });
+    dst.statuses = kept;
+    dst.shield = 0;
+  }
+  if (skill.reset && !dst.alive) src.skillIn = Math.min(src.skillIn, 0.6);
+  if (!q.last) return;
+  const foes = living(b, src.side === 0 ? 1 : 0);
+  if (skill.detonate) {
+    const { kind, mult } = skill.detonate;
+    for (const f of skill.target === 'single' || skill.target === 'lowest' ? [dst] : foes) {
+      const dot = f.statuses.find((s) => s.kind === kind);
+      if (!dot || !f.alive || (f.guard && f.guard.openLeft <= 0)) continue;
+      f.statuses = f.statuses.filter((s) => s !== dot);
+      b.events.push({ t: 'text', dst: f.uid, text: kind === 'burn' ? '화상 폭발' : '출혈 폭발', tone: kind });
+      applyDamage(b, src, f, Math.max(1, safe(dot.val * dot.stacks * dot.left * mult)), false, 'proc');
+    }
+  }
+  if (skill.chain) {
+    const next = shuffle(foes.filter((f) => f.uid !== dst.uid && f.alive), b.rng).slice(0, skill.chain.count);
+    // 적이 하나뿐이면 번개가 같은 적에게 되돌아온다.
+    const path = next.length > 0 ? next : dst.alive ? [dst] : [];
+    if (path.length > 0) b.events.push({ t: 'chain', path: [dst.uid, ...path.map((f) => f.uid)] });
+    for (const f of path) dealDamage(b, src, f, skill.chain.coef, 'skill', next.length > 1);
   }
 }
 
@@ -476,7 +564,8 @@ function resolveQueue(b: Battle): void {
       if (foes.length === 0) continue;
       dst = chooseByAggro(b, foes);
     }
-    dealDamage(b, src, dst, q.coef, q.kind, q.aoe);
+    dealDamage(b, src, dst, q.coef, q.kind, q.aoe, q.skill);
+    if (q.skill) skillAftermath(b, src, dst, q, q.skill);
     for (const e of q.effects) if (b.rng() < e.chance) applyStatus(b, dst, src, e);
     if (q.first || q.aoe) tryCounter(b, src, dst);
     if (q.kind === 'basic' && q.first) tryChain(b, src);
@@ -625,7 +714,8 @@ export function stepBattle(b: Battle, dt = TICK): void {
     }
     u.attackIn -= dt;
     if (u.attackIn <= 0) {
-      u.attackIn += Math.max(0.35, u.init.interval / (1 + mod(u, 'atkSpeed')));
+      const speed = Math.max(0.4, 1 + mod(u, 'atkSpeed') + statusSum(u, 'haste') - statusSum(u, 'slow'));
+      u.attackIn += Math.max(0.35, u.init.interval / speed);
       basicAttack(b, u);
     }
   }

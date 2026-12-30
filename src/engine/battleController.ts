@@ -1,6 +1,6 @@
 import type { ThemeId } from '../data/stages';
 import { BOSS_TIER, bossTier, stageLabel, themeOf, wavesFor } from '../data/stages';
-import { play } from '../lib/sound';
+import { play, type Sfx } from '../core/sound';
 import { BattleRenderer } from '../render/battleRenderer';
 import { useGame } from '../store/gameStore';
 import { useUi, type BattleMode, type Hud } from '../store/uiStore';
@@ -97,7 +97,7 @@ class BattleController {
     this.endIn = 0;
     this.renderer?.reset();
     const boss = living(this.battle, 1)[0];
-    this.renderer?.showBanner(boss?.init.name ?? '보스', `${stageLabel(s.stage)} ${BOSS_TIER[bossTier(s.stage)].name}`, '#ff7a5a');
+    this.renderer?.showBanner(boss?.init.name ?? '보스', `${stageLabel(s.stage)} ${BOSS_TIER[bossTier(s.stage)].name}`, '#ff8f70');
     play('boss');
     s.bossChallenged();
     this.pushHud();
@@ -218,19 +218,20 @@ class BattleController {
     const events = b.events;
     b.events = [];
     this.renderer?.consume(b, events);
-    let hit = false;
+    let hit: Sfx | null = null;
     let crit = false;
     for (const e of events) {
       if (e.t === 'hit' && e.kind !== 'dot') {
         if (e.crit) crit = true;
-        else hit = true;
+        else if (hit !== 'slash') hit = b.units.some((u) => u.uid === e.src && u.side === 0) ? 'slash' : 'hit';
       }
+      if (e.t === 'skill') play(e.vfx === 'lightning' || e.vfx === 'quake' ? 'thunder' : 'skill');
       if (this.mode !== 'stage') continue;
       if (e.t === 'death' && b.units.some((u) => u.uid === e.dst && u.side === 1)) useGame.getState().rewardKill(this.stage);
       if (e.t === 'waveClear') this.onWaveClear(b);
     }
     if (crit) play('crit');
-    else if (hit) play('hit');
+    else if (hit) play(hit);
   }
 
   private onWaveClear(b: Battle): void {

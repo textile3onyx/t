@@ -1,9 +1,11 @@
 import { ArrowRight } from 'lucide-react';
+import { BONDS } from '@/data/bonds';
 import { CLASSES } from '@/data/classes';
 import { ELEMENTS } from '@/data/elements';
 import { describeSkill, getHero, MAX_STAR, ownedValue, RARITY, STAR_COST, STAR_POWER } from '@/data/heroes';
 import { formatPercent } from '@/lib/format';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
+import { useHeroName } from '@/hooks/useHeroName';
 import { useGame } from '@/store/gameStore';
 import { Button } from '../ui/Button';
 import { HeroArt } from '../ui/HeroPortrait';
@@ -15,6 +17,8 @@ export function HeroSheet({ id, onClose }: { id: string; onClose: () => void }) 
   const hero = getHero(id);
   const state = useGame((s) => s.heroes[id]);
   const promote = useGame((s) => s.promote);
+  const nameOf = useHeroName();
+  const bonds = BONDS.filter((b) => b.heroes.includes(id));
   const el = ELEMENTS[hero.element];
   const cls = CLASSES[hero.cls];
   const star = state?.star ?? 1;
@@ -27,7 +31,7 @@ export function HeroSheet({ id, onClose }: { id: string; onClose: () => void }) 
     <Sheet
       title={
         <span className="flex items-center gap-2">
-          {hero.name}
+          {nameOf(id)}
           <RarityTag rarity={hero.rarity} />
         </span>
       }
@@ -40,7 +44,7 @@ export function HeroSheet({ id, onClose }: { id: string; onClose: () => void }) 
           sfx={null}
           disabled={!ready}
           onClick={() => {
-            play(promote(id) ? 'legend' : 'error');
+            play(promote(id) ? 'levelup' : 'error');
           }}
         >
           {!state ? '아직 만나지 못한 영웅입니다' : maxed ? '최고 등급입니다' : ready ? `★${star + 1} 승급 (조각 ${cost})` : `조각이 ${cost - shards}개 더 필요합니다`}
@@ -92,7 +96,8 @@ export function HeroSheet({ id, onClose }: { id: string; onClose: () => void }) 
         <h3 className="text-sm font-bold">{cls.passiveName}</h3>
         <p className="mt-1 text-sm leading-relaxed text-bone-dim">{cls.passive}</p>
       </section>
-      <p className="mt-3 text-[13px] leading-relaxed text-bone-mute">{hero.lore}</p>
+      {bonds.length > 0 && <p className="mt-3 text-[13px] text-bone-dim">인연 <b className="text-bone">{bonds.map((b) => b.name).join(', ')}</b></p>}
+      <p className="mt-1.5 text-[13px] leading-relaxed text-bone-mute">{hero.lore}</p>
     </Sheet>
   );
 }

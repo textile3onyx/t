@@ -5,7 +5,7 @@ import { useUi, type BattleResult } from '@/store/uiStore';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
 
-const LOSE_TIP = { dungeon: '기믹에 맞는 직업을 보스·던전덱에 넣고 다시 도전하세요. 열쇠는 그대로입니다.', arena: '결투장덱의 진형과 유물을 바꿔 보세요.', adventure: '', trial: '이그나의 장비와 골드 단련을 올린 뒤 다시 도전하세요. 도전 횟수 제한은 없습니다.' } as const;
+const LOSE_TIP = { dungeon: '기믹에 맞는 직업을 보스·던전덱에 넣고 다시 도전하세요. 열쇠는 그대로입니다.', arena: '결투장덱의 진형과 유물을 바꿔 보세요.', adventure: '', trial: '1번 슬롯 장비와 골드 단련을 올린 뒤 다시 도전하세요. 도전 횟수 제한은 없습니다.' } as const;
 
 export function BattleResultSheet() {
   const result = useUi((s) => s.result);

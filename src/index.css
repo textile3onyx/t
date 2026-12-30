@@ -40,6 +40,7 @@
   --animate-gain: gain 1.7s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-spot: spot 1.3s ease-in-out infinite;
   --animate-banner: banner 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-slot: slot 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-unlock: unlock 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -94,6 +95,13 @@
 @keyframes blast {
   from { opacity: 0.95; }
   to { opacity: 0; }
+}
+@keyframes slot {
+  0% { transform: scale(0.8); filter: grayscale(1) brightness(0.4); }
+  15% { transform: rotate(-7deg) scale(0.84); filter: grayscale(1) brightness(0.4); }
+  30% { transform: rotate(7deg) scale(0.84); filter: grayscale(1) brightness(0.5); }
+  55% { transform: scale(1.22); filter: none; }
+  100% { transform: none; }
 }
 @keyframes unlock {
   0% { transform: scale(0.4) rotate(-14deg); opacity: 0; }

@@ -1,9 +1,11 @@
+import { BOND_SCALE, BONDS, bondState } from '../data/bonds';
 import { CLASSES, PASSIVE } from '../data/classes';
 import { ELEMENTS, ELEMENT_IDS, RAINBOW_SYNERGY, type ElementId } from '../data/elements';
 import { enhanceMult, PART_IDS, subMods } from '../data/equipment';
 import { growthBonus, growthValue } from '../data/growth';
 import { getHero, HERO_MAP, ownedValue, RARITY, STAR_POWER, starIndex, type HeroDef } from '../data/heroes';
-import { addMods, type ModKey, type Mods } from '../data/mods';
+import { addMods, scaleMods, type ModKey, type Mods } from '../data/mods';
+import { TITLE_MAP } from '../data/profile';
 import { rankOf } from '../data/ranks';
 import { relicMods } from '../data/relics';
 import { TACTICS } from '../data/tactics';
@@ -13,7 +15,7 @@ import { columnDef } from './formation';
 
 export type StatSource = Pick<
   SaveState,
-  'userLevel' | 'heroes' | 'presets' | 'gear' | 'growth' | 'tactics' | 'relics' | 'rank'
+  'userLevel' | 'heroes' | 'presets' | 'gear' | 'growth' | 'tactics' | 'relics' | 'rank' | 'profile'
 >;
 
 export interface UnitStats {
@@ -35,6 +37,8 @@ export interface PartyMember {
 }
 
 export interface Party {
+  /** 플레이어 닉네임. 전투 유닛의 이름표에 쓴다. */
+  name: string;
   members: PartyMember[];
   cp: number;
   /** 연쇄 번개·부활처럼 파티 단위로 발동하는 효과의 합 */
@@ -91,6 +95,14 @@ export function collectionMods(heroes: SaveState['heroes']): Mods {
     out[def.owned] = (out[def.owned] ?? 0) + ownedValue(def, state.star);
   }
   return out;
+}
+
+/** 도감 인연: 구성원을 모두 가진 묶음만 별 합계에 따라 효과를 낸다. */
+export function bondMods(heroes: SaveState['heroes']): Mods {
+  return addMods(...BONDS.map((b) => {
+    const { level } = bondState(b, heroes);
+    return level > 0 ? scaleMods(b.mods, BOND_SCALE[level - 1] ?? 1) : null;
+  }));
 }
 
 export function tacticMods(levels: SaveState['tactics']): Mods {
@@ -169,6 +181,8 @@ export function computeParty(src: StatSource, presetId: PresetId, runMods?: Mods
   const synergies = activeSynergies(presetHeroes(preset));
   const shared = addMods(
     collectionMods(src.heroes),
+    bondMods(src.heroes),
+    TITLE_MAP.get(src.profile.title)?.mods,
     tacticMods(src.tactics),
     presetRelicMods(preset, src.relics),
     ...synergies.map((s) => s.mods),
@@ -212,7 +226,7 @@ export function computeParty(src: StatSource, presetId: PresetId, runMods?: Mods
   // 파티 트리거는 장비 부 옵션에 없으므로 공용 표에서만 모은다.
   const teamMods: Mods = {};
   for (const key of Object.keys(shared) as ModKey[]) if (TEAM_KEYS.has(key)) teamMods[key] = shared[key] ?? 0;
-  return { members, cp: safe(members.reduce((sum, m) => sum + m.cp, 0)), teamMods, synergies };
+  return { name: src.profile.name, members, cp: safe(members.reduce((sum, m) => sum + m.cp, 0)), teamMods, synergies };
 }
 
 const cache = new Map<PresetId, { src: StatSource; party: Party }>();
@@ -229,7 +243,9 @@ export function partyOf(src: StatSource, presetId: PresetId): Party {
     hit.src.growth === src.growth &&
     hit.src.tactics === src.tactics &&
     hit.src.relics === src.relics &&
-    hit.src.rank === src.rank
+    hit.src.rank === src.rank &&
+    hit.src.profile.title === src.profile.title &&
+    hit.src.profile.name === src.profile.name
   ) {
     return hit.party;
   }

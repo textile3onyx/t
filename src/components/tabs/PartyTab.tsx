@@ -1,20 +1,22 @@
-import { ArrowLeftRight, Copy, Info, Lock, LogOut, Plus, WandSparkles } from 'lucide-react';
+import { ArrowLeftRight, BookHeart, Copy, Info, Lock, LogOut, Pin, Plus, WandSparkles } from 'lucide-react';
 import { useState } from 'react';
 import { ELEMENTS } from '@/data/elements';
 import { openSlots, slotFeature } from '@/data/features';
-import { getHero, HEROES, LEADER_ID, RARITIES } from '@/data/heroes';
+import { HEROES, LEADER_ID, RARITIES, RARITY } from '@/data/heroes';
 import { RELIC_MAP, RELIC_SLOTS, relicMods } from '@/data/relics';
 import { stageLabel } from '@/data/stages';
 import { aggroShares, columnDef, COLUMNS, rowOf } from '@/engine/formation';
 import { slotAtCell, type PresetResult } from '@/engine/presetOps';
 import { partyOf } from '@/engine/stats';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
+import { lockedToast, openSheet } from '@/hooks/navigate';
+import { useHeroName } from '@/hooks/useHeroName';
 import { useGame } from '@/store/gameStore';
 import { PRESET_IDS, PRESET_NAME, SLOT_COUNT, type PresetId } from '@/store/types';
 import { useUi } from '@/store/uiStore';
 import { ClassMark, modsText } from '../hero/heroBits';
 import { HeroSheet } from '../hero/HeroSheet';
-import { FAMILY_NAME, RelicBadge, RelicPicker } from '../relic/RelicSheet';
+import { RelicBadge, RelicPicker } from '../relic/RelicSheet';
 import { Button } from '../ui/Button';
 import { HeroPortrait } from '../ui/HeroPortrait';
 import { LockedSlot } from '../ui/LockedSlot';
@@ -35,6 +37,7 @@ export function PartyTab() {
   const party = useGame((s) => partyOf(s, presetId));
   const g = useGame.getState;
   const toast = useUi((s) => s.toast);
+  const nameOf = useHeroName();
 
   const open = useGame((s) => openSlots(s.unlocked));
   const nextSlot = slotFeature(open);
@@ -43,6 +46,7 @@ export function PartyTab() {
   const shares = aggroShares(members.map((m) => m.cell));
   const shareAt = new Map(members.map((m, i) => [m.cell, shares[i] ?? 0]));
   const slotAt = (cell: number) => slotAtCell(preset, cell);
+  const lockAt = (cell: number) => preset.cells.findIndex((c, i) => i >= open && c === cell);
   const pickedSlot = picked?.type === 'cell' ? slotAt(picked.cell) : -1;
   const pickedHero = picked?.type === 'hero' ? picked.id : pickedSlot >= 0 ? (preset.heroes[pickedSlot] ?? null) : null;
 
@@ -56,6 +60,8 @@ export function PartyTab() {
   };
 
   const tapCell = (cell: number) => {
+    // 잠긴 자리는 비어 있을 때만 해금 조건을 알려 준다. 누군가를 옮기는 중이면 자물쇠가 자리를 비켜 준다.
+    if (!picked && lockAt(cell) >= 0) return lockedToast(lockAt(cell));
     if (picked?.type === 'hero') {
       if (report(g().placeHero(presetId, picked.id, cell))) setPicked(null);
       return;
@@ -86,9 +92,9 @@ export function PartyTab() {
   const hint = !picked
     ? '칸이나 영웅을 눌러 옮기세요'
     : picked.type === 'hero'
-      ? `${getHero(picked.id).name}, 세울 칸을 누르세요`
+      ? `${nameOf(picked.id)}, 세울 칸을 누르세요`
       : pickedHero
-        ? `${getHero(pickedHero).name}, 옮길 칸이나 교체할 영웅을 누르세요`
+        ? `${nameOf(pickedHero)}, 옮길 칸이나 교체할 영웅을 누르세요`
         : '이 칸에 세울 영웅을 누르세요';
 
   return (
@@ -137,6 +143,8 @@ export function PartyTab() {
             const active = picked?.type === 'cell' && picked.cell === cell;
             const target = picked !== null && !active;
             const share = shareAt.get(cell);
+            const lock = lockAt(cell);
+            const long = id ? [...nameOf(id)].length > 4 : false;
             // 빈칸에는 누군가를 세웠을 때의 예상 비율을 보여 준다.
             const ifPlaced = col.aggro / (members.reduce((sum, m) => sum + columnDef(m.cell).aggro, 0) + col.aggro);
             return (
@@ -144,9 +152,9 @@ export function PartyTab() {
                 key={cell}
                 type="button"
                 aria-pressed={active}
-                aria-label={`${rowOf(cell) + 1}번째 줄 ${col.name}, ${id ? getHero(id).name : '비어 있음'}, 예상 피격 ${Math.round((share ?? ifPlaced) * 100)}%`}
+                aria-label={lock >= 0 ? `${rowOf(cell) + 1}번째 줄 ${col.name}, ${lock + 1}번 출격 슬롯 잠김` : `${rowOf(cell) + 1}번째 줄 ${col.name}, ${id ? nameOf(id) : '비어 있음'}, 예상 피격 ${Math.round((share ?? ifPlaced) * 100)}%`}
                 onClick={() => tapCell(cell)}
-                className={`relative flex h-[60px] items-center gap-1.5 rounded-xl px-1.5 max-[389px]:gap-1 max-[389px]:px-1 text-left transition-[background-color,box-shadow] duration-150 ${active ? 'bg-soot-600' : 'bg-soot-850 hover:bg-soot-800'}`}
+                className={`relative flex h-[60px] items-center gap-1.5 rounded-xl px-1.5 max-[389px]:gap-1 max-[389px]:px-1 text-left transition-[background-color,box-shadow] duration-150 ${active ? 'bg-soot-600' : lock >= 0 ? 'bg-soot-950 hover:bg-soot-900' : 'bg-soot-850 hover:bg-soot-800'}`}
                 style={{ boxShadow: active ? 'inset 0 0 0 2px #ff7a35' : target ? `inset 0 0 0 1px ${tone}` : 'inset 0 0 0 1px #2e2530' }}
               >
                 {id && slot >= 0 ? (
@@ -156,11 +164,16 @@ export function PartyTab() {
                       <span className="absolute -top-1 -left-1 grid size-[18px] place-items-center rounded-full bg-soot-950 text-[11px] font-extrabold text-bone-dim" aria-hidden="true">{slot + 1}</span>
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] leading-tight font-bold">{getHero(id).name}</span>
-                      <span className="block truncate text-xs leading-[1.35] text-bone-dim">{col.label}</span>
-                      <span className="block text-xs leading-tight whitespace-nowrap text-bone-mute">피격 <b className="text-[13px]" style={{ color: tone }}>{Math.round((share ?? 0) * 100)}%</b></span>
+                      <span className={`font-bold ${long ? 'line-clamp-2 text-xs leading-[14px] break-all' : 'block truncate text-[13px] leading-tight'}`}>{nameOf(id)}</span>
+                      <span className="block truncate text-xs leading-[1.35] text-bone-dim max-[339px]:tracking-tighter">{col.tag}</span>
+                      <span className="block text-xs leading-tight whitespace-nowrap text-bone-mute"><span className="max-[339px]:sr-only">피격 </span><b className="text-[13px]" style={{ color: tone }}>{Math.round((share ?? 0) * 100)}%</b></span>
                     </span>
                   </>
+                ) : lock >= 0 ? (
+                  <span className="flex w-full flex-col items-center gap-0.5 text-bone-mute">
+                    <span className="flex items-center gap-1 text-[13px] font-bold"><Lock size={13} aria-hidden="true" />{lock + 1}번 슬롯</span>
+                    <span className="text-xs">{stageLabel(slotFeature(lock)?.stage ?? 1)} 클리어</span>
+                  </span>
                 ) : (
                   <span className="flex w-full flex-col items-center gap-0.5 text-bone-mute">
                     <span className="flex items-center gap-1 text-xs"><Plus size={13} aria-hidden="true" />{col.label}</span>
@@ -190,7 +203,8 @@ export function PartyTab() {
 
         <p className="mt-1 flex items-center gap-1.5 text-[13px] text-bone-dim">
           출격 <b className={members.length < open ? 'text-ember' : 'text-bone'}>{members.length}/{open}</b>
-          {nextSlot && <span className="flex items-center gap-1 text-bone-mute"><Lock size={12} aria-hidden="true" />{open + 1}번 슬롯은 {stageLabel(nextSlot.stage)} 클리어 시 열립니다</span>}
+          {nextSlot && <span className="flex min-w-0 items-center gap-1 text-bone-mute"><Lock size={12} className="shrink-0" aria-hidden="true" /><span className="truncate">{open + 1}번: {stageLabel(nextSlot.stage)} 클리어 또는 임무 #{nextSlot.guide}</span></span>}
+          <button type="button" onClick={() => { play('tap'); openSheet('codex'); }} className="ml-auto flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 font-bold text-bone-dim hover:bg-soot-800 hover:text-bone"><BookHeart size={15} aria-hidden="true" />도감·인연</button>
         </p>
 
         <Segmented
@@ -209,14 +223,14 @@ export function PartyTab() {
         {view === 'slots' && <SlotOrder presetId={presetId} />}
         {view === 'relics' && (
           <div className="mt-2 space-y-1.5">
-            {RELIC_SLOTS.map((family, i) => {
+            {Array.from({ length: RELIC_SLOTS }, (_, i) => {
               const id = preset.relics[i];
               const relic = id ? RELIC_MAP.get(id) : undefined;
               return (
                 <button key={i} type="button" onClick={() => { play('tap'); setRelicSlot(i); }} className="flex min-h-16 w-full items-center gap-3 rounded-xl bg-soot-850 px-3 py-2 text-left hover:bg-soot-800">
                   {relic ? <RelicBadge relic={relic} /> : <span className="grid size-11 shrink-0 place-items-center rounded-full bg-soot-950 text-bone-mute"><Plus size={18} /></span>}
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold">{relic ? relic.name : `${FAMILY_NAME[family]} 칸`}</span>
+                    <span className="block text-sm font-bold">{relic ? <>{relic.name} <span className="text-xs" style={{ color: RARITY[relic.grade].color }}>{relic.grade}</span></> : `유물 ${i + 1}번 칸`}</span>
                     <span className="block text-[13px] text-bone-dim">{relic ? <RelicEffect id={relic.id} /> : '눌러서 장착'}</span>
                   </span>
                 </button>
@@ -239,6 +253,7 @@ function RelicEffect({ id }: { id: string }) {
 
 function Roster({ preset, picked, onTap }: { preset: (string | null)[]; picked: string | null; onTap: (id: string) => void }) {
   const heroes = useGame((s) => s.heroes);
+  const nameOf = useHeroName();
   const list = HEROES.filter((h) => heroes[h.id]).sort(
     (a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity) || (heroes[b.id]?.star ?? 0) - (heroes[a.id]?.star ?? 0),
   );
@@ -251,7 +266,7 @@ function Roster({ preset, picked, onTap }: { preset: (string | null)[]; picked: 
             key={h.id}
             type="button"
             aria-pressed={picked === h.id}
-            aria-label={`${h.name}${slot >= 0 ? `, ${slot + 1}번 슬롯 출격 중` : ''}`}
+            aria-label={`${nameOf(h.id)}${slot >= 0 ? `, ${slot + 1}번 슬롯 출격 중` : ''}`}
             onClick={() => onTap(h.id)}
             className={`flex flex-col items-center gap-1 rounded-xl px-0.5 py-1.5 ${picked === h.id ? 'bg-soot-600' : 'bg-soot-850 hover:bg-soot-800'}`}
           >
@@ -261,7 +276,7 @@ function Roster({ preset, picked, onTap }: { preset: (string | null)[]; picked: 
               <span className="absolute top-1 left-1 size-2.5 rounded-full ring-2 ring-soot-950" style={{ background: ELEMENTS[h.element].color }} />
               {slot >= 0 && <span className="absolute -top-1 -right-1 rounded-full bg-ember-deep px-1.5 text-[11px] leading-[18px] font-extrabold text-white">{slot + 1}</span>}
             </span>
-            <span className="max-w-full truncate text-xs font-semibold">{h.name}</span>
+            <span className="max-w-full text-center text-xs leading-tight font-semibold break-all">{nameOf(h.id)}</span>
             <Stars star={heroes[h.id]?.star ?? 1} size={10} />
           </button>
         );
@@ -276,10 +291,11 @@ function SlotOrder({ presetId }: { presetId: PresetId }) {
   const party = useGame((s) => partyOf(s, presetId));
   const swap = useGame((s) => s.swapSlots);
   const open = useGame((s) => openSlots(s.unlocked));
+  const nameOf = useHeroName();
   const [from, setFrom] = useState<number | null>(null);
   return (
     <div className="mt-2">
-      <p className="text-[13px] leading-relaxed text-bone-dim">장비와 강화는 슬롯에 남습니다. 두 슬롯을 차례로 누르면 영웅만 서로 바뀝니다.</p>
+      <p className="text-[13px] leading-relaxed text-bone-dim">장비와 강화는 슬롯에 남습니다. 두 슬롯을 차례로 누르면 동료만 서로 바뀝니다. 1번은 내 캐릭터 고정입니다.</p>
       <ul className="mt-2 space-y-1.5">
         {Array.from({ length: SLOT_COUNT }, (_, i) => {
           const id = heroes[i];
@@ -289,8 +305,9 @@ function SlotOrder({ presetId }: { presetId: PresetId }) {
               <button
                 type="button"
                 aria-pressed={from === i}
-                disabled={i >= open}
+                disabled={i === 0}
                 onClick={() => {
+                  if (i >= open) return lockedToast(i);
                   if (from === null) {
                     play('tap');
                     setFrom(i);
@@ -306,9 +323,9 @@ function SlotOrder({ presetId }: { presetId: PresetId }) {
               >
                 <span className="w-4 text-center font-display text-lg font-extrabold text-ember">{i + 1}</span>
                 {i >= open ? <LockedSlot slot={i} className="size-10" /> : id ? <HeroPortrait id={id} className="size-10" /> : <span className="size-10 rounded-[10px] bg-soot-950" />}
-                <span className="min-w-0 flex-1 text-sm font-bold">{id ? getHero(id).name : <span className="text-bone-mute">{i >= open ? '잠긴 슬롯' : '빈 슬롯'}</span>}</span>
+                <span className="min-w-0 flex-1 text-sm font-bold">{id ? nameOf(id) : <span className="text-bone-mute">{i >= open ? '잠긴 슬롯' : '빈 슬롯'}</span>}</span>
                 <span className="text-[13px] text-bone-dim">{cp ? <Num value={cp} /> : '-'}</span>
-                <ArrowLeftRight size={16} className={from === i ? 'text-ember' : 'text-bone-mute'} aria-hidden="true" />
+                {i === 0 ? <Pin size={16} className="text-ember" aria-label="고정 출격" /> : <ArrowLeftRight size={16} className={from === i ? 'text-ember' : 'text-bone-mute'} aria-hidden="true" />}
               </button>
             </li>
           );

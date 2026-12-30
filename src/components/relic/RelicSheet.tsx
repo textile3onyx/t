@@ -1,5 +1,6 @@
-import { RELIC_MAX, RELIC_SLOTS, relicCost, relicMods, RELICS, type RelicDef, type RelicFamily } from '@/data/relics';
-import { play } from '@/lib/sound';
+import { RARITY } from '@/data/heroes';
+import { FAMILY_NAME, RELIC_GRADES, RELIC_MAX, relicCost, relicMods, RELICS, type RelicDef } from '@/data/relics';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import type { PresetId } from '@/store/types';
 import { Button } from '../ui/Button';
@@ -8,7 +9,8 @@ import { Sheet } from '../ui/Sheet';
 import { modsText } from '../hero/heroBits';
 import { RELIC_ICON } from '../ui/iconMaps';
 
-export const FAMILY_NAME: Record<RelicFamily, string> = { figurine: '어처구니', ancient: '고대의 유물' };
+/** 높은 등급부터 */
+const SORTED = [...RELICS].sort((a, b) => RELIC_GRADES.indexOf(b.grade) - RELIC_GRADES.indexOf(a.grade));
 
 export function RelicBadge({ relic, className = 'size-11', dim }: { relic: RelicDef; className?: string; dim?: boolean }) {
   const Icon = RELIC_ICON[relic.icon];
@@ -30,6 +32,7 @@ function RelicRow({ relic, action }: { relic: RelicDef; action: React.ReactNode 
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold">
           <span style={{ color: level > 0 ? relic.color : undefined }} className={level > 0 ? '' : 'text-bone-mute'}>{relic.name}</span>
+          <span className="ml-1.5 text-xs font-extrabold" style={{ color: RARITY[relic.grade].color }}>{relic.grade}</span>
           <span className="ml-1.5 text-xs text-bone-mute">{level > 0 ? `Lv.${level}` : '미보유'}</span>
         </p>
         <p className="mt-0.5 text-[13px] leading-snug text-bone-dim">{modsText(relicMods(relic.id, Math.max(1, level)))}</p>
@@ -41,15 +44,13 @@ function RelicRow({ relic, action }: { relic: RelicDef; action: React.ReactNode 
 
 /** 프리셋의 유물 칸 하나를 고르는 시트 */
 export function RelicPicker({ preset, index, onClose }: { preset: PresetId; index: number; onClose: () => void }) {
-  const family = RELIC_SLOTS[index] ?? 'ancient';
   const equipped = useGame((s) => s.presets[preset].relics);
   const owned = useGame((s) => s.relics);
   const equip = useGame((s) => s.equipRelic);
-  const list = RELICS.filter((r) => r.family === family);
-  const has = list.some((r) => owned[r.id]);
+  const list = SORTED.filter((r) => owned[r.id]);
   return (
-    <Sheet title={`${FAMILY_NAME[family]} 장착`} onClose={onClose}>
-      {!has && <p className="mb-2 rounded-lg bg-soot-800 px-3 py-2 text-[13px] text-bone-dim">아직 없습니다. 모험에서 15·30·45·60일의 문지기를 넘으면 받습니다.</p>}
+    <Sheet title={`유물 ${index + 1}번 칸`} onClose={onClose}>
+      {list.length === 0 && <p className="mb-2 rounded-lg bg-soot-800 px-3 py-2 text-[13px] text-bone-dim">아직 유물이 없습니다. 소환 탭의 유물 소환이나 모험의 문지기에게서 얻습니다.</p>}
       <ul>
         {list.map((r) => {
           const on = equipped[index] === r.id;
@@ -94,7 +95,7 @@ export function RelicVault({ onClose }: { onClose: () => void }) {
         <section key={family} className="mt-4">
           <h3 className="font-display text-base font-bold">{FAMILY_NAME[family]}</h3>
           <ul className="mt-1">
-            {RELICS.filter((r) => r.family === family).map((r) => {
+            {SORTED.filter((r) => r.family === family).map((r) => {
               const level = owned[r.id] ?? 0;
               const cost = relicCost(level);
               return (

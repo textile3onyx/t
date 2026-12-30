@@ -1,6 +1,6 @@
 import type { PartId } from '@/data/equipment';
 
-export type CurrencyIcon = 'gold' | 'dia' | 'box' | 'ticket' | 'stone' | 'scroll' | 'memory' | 'key' | 'exp' | 'coin' | 'haste' | 'mileage' | 'pickSR' | 'pickSSR' | 'pickUR';
+export type CurrencyIcon = 'gold' | 'dia' | 'box' | 'ticket' | 'stone' | 'scroll' | 'memory' | 'key' | 'exp' | 'coin' | 'haste' | 'pickup' | 'relicTicket' | 'duel' | 'essence' | 'mileage' | 'pickSR' | 'pickSSR' | 'pickUR';
 
 const INK = '#1a1018';
 
@@ -98,6 +98,31 @@ const ART: Record<CurrencyIcon, React.ReactNode> = {
       <path d="M8 5.500h8c-.300 1.800-2.500 3-4 4.700-1.500-1.700-3.700-2.900-4-4.700Zm0 14c0-2.500 2.500-3.500 4-5 1.500 1.500 4 2.500 4 5Z" fill="#ff8a3d" stroke="none" />
     </>
   ),
+  pickup: (
+    <>
+      <path d="M2.500 7h19v3.200a2 2 0 0 0 0 3.600V17h-19v-3.200a2 2 0 0 0 0-3.600Z" fill="#c23b35" />
+      <path d="M12 8c2 2 3.200 3 3.200 5.200a3.200 3.200 0 0 1-6.400 0c0-1.200.7-1.800 1.200-2.600.3.800.7 1.100 1.200 1.100.6-1.200-.2-2.400.8-3.700Z" fill="#ffe0a0" stroke="none" />
+    </>
+  ),
+  relicTicket: (
+    <>
+      <path d="M2.500 7h19v3.200a2 2 0 0 0 0 3.600V17h-19v-3.200a2 2 0 0 0 0-3.600Z" fill="#2f8a7e" />
+      <path d="M8 14.800h8L15 10h-1.400l-.6 1.600L12 9l-1 2.600-.6-1.600H9Z" fill="#c9fff0" stroke="none" />
+    </>
+  ),
+  duel: (
+    <>
+      <circle cx="12" cy="12" r="9.500" fill="#8a3b2a" />
+      <circle cx="12" cy="11.300" r="7.600" fill="#e0925a" stroke="none" />
+      <path d="m8 7 8 8.500M16 7l-8 8.500" stroke="#4a1a10" strokeWidth="2.200" strokeLinecap="round" />
+    </>
+  ),
+  essence: (
+    <>
+      <path d="M12 2.500c4 5 6.500 8 6.500 12a6.500 6.500 0 0 1-13 0c0-4 2.500-7 6.500-12Z" fill="#7a55c9" />
+      <path d="M12 7c2 3 3.500 5 3.500 7.500a3.500 3.500 0 0 1-7 0C8.500 12 10 10 12 7Z" fill="#d9c6ff" stroke="none" />
+    </>
+  ),
   mileage: (
     <>
       <circle cx="12" cy="12" r="9.500" fill="#4b3a8a" />
@@ -118,7 +143,7 @@ const PART_ART: Record<PartId, string> = {
   relic: 'M6 2h2c0 4 1.500 6.500 4 7.500 2.500-1 4-3.500 4-7.500h2c0 4.500-1.500 7.500-4.500 9.200L17 15l-5 7-5-7 3.500-3.800C7.500 9.500 6 6.500 6 2Zm6 11-2 2.300 2 3 2-3Z',
 };
 
-export function PartIcon({ part, size = 26, color, dim }: { part: PartId; size?: number; color: string; dim?: boolean }) {
+export function PartIcon({ part, size = 26, color, dim }: { part: PartId; size?: number | string; color: string; dim?: boolean }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" className="shrink-0">
       <path d={PART_ART[part]} fill={color} fillRule="evenodd" opacity={dim ? 0.35 : 1} stroke={INK} strokeWidth="0.900" strokeLinejoin="round" />

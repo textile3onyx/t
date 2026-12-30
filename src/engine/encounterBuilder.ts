@@ -1,5 +1,5 @@
 import { CLASSES, PASSIVE } from '../data/classes';
-import { HEROES, rarityRank, type HeroDef } from '../data/heroes';
+import { COMPANIONS, heroName, rarityRank, type HeroDef } from '../data/heroes';
 import { getBoss, getMonster, type MonsterDef } from '../data/monsters';
 import type { Mods } from '../data/mods';
 import { rankOf, TRIAL } from '../data/ranks';
@@ -13,7 +13,7 @@ export function partyUnits(party: Party, hpRatio = 1): UnitInit[] {
   return party.members.map((m) => ({
     key: m.hero.id,
     sprite: { type: 'hero', id: m.hero.id },
-    name: m.hero.name,
+    name: heroName(m.hero, party.name),
     cls: m.hero.cls,
     element: m.hero.element,
     cell: m.cell,
@@ -141,7 +141,7 @@ const FOE_LAST = ['까마귀', '늑대단', '방랑자', '검투사', '장의사
 export function arenaFoe(seed: number, index: number, score: number, power: number, foeScore: number): ArenaFoe {
   const rng = mulberry32(seed * 31 + index * 7919 + Math.floor(score));
   const strength = Math.min(1, foeScore / 3000);
-  const pool = HEROES.filter((h) => {
+  const pool = COMPANIONS.filter((h) => {
     // 승점이 오를수록 낮은 등급이 빠지고 높은 등급이 섞인다.
     const r = rarityRank(h.rarity);
     if (r >= 5) return strength > 0.75;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { RARITIES, RARITY, SUMMON_POOL } from '@/data/heroes';
 import { SUMMON_TABLE, SUMMON_THRESHOLDS, summonLevel, summonRow } from '@/data/summon';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import { Sheet } from '../ui/Sheet';
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { DUNGEON_IDS } from '@/data/dungeons';
 import { battleController } from '@/engine/battleController';
 import { formatNumber } from '@/lib/format';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { offlineReward, useGame } from '@/store/gameStore';
 import { wipeSave } from '@/store/storage';
 import { useUi } from '@/store/uiStore';
@@ -18,7 +18,7 @@ const CHEATS: { kind: Cheat; icon: CurrencyIcon; label: string; done: string }[]
   { kind: 'box', icon: 'box', label: '단조 상자 +500', done: '단조 상자 500개를 받았습니다.' },
   { kind: 'gold', icon: 'gold', label: '골드 대량 획득', done: '골드를 대량으로 받았습니다.' },
   { kind: 'keys', icon: 'key', label: '일일 열쇠 충전', done: '던전 열쇠와 결투장 횟수를 채웠습니다.' },
-  { kind: 'misc', icon: 'scroll', label: '연구·강화 재화', done: '병법서, 강화석, 고대의 기억, 소환권, 가속권을 받았습니다.' },
+  { kind: 'misc', icon: 'scroll', label: '연구·강화 재화', done: '병법서, 강화석, 소환권과 교환소 재화를 모두 받았습니다.' },
 ];
 
 export function SettingsSheet() {
@@ -124,7 +124,7 @@ export function SettingsSheet() {
             if (arming !== 'restart') return setArming('restart');
             cheat('restart');
             battleController.restart();
-            useUi.setState({ sheet: null, tab: 'forge', growthView: 'gold', dungeonView: 'daily', anvilOpen: false, result: null, gained: null });
+            useUi.setState({ sheet: null, tab: 'forge', growthView: 'gold', fieldView: 'daily', summonView: 'normal', shopView: 'deals', anvilOpen: false, enhanceOpen: false, result: null, gained: null });
           }}
         >
           {arming === 'restart' ? '한 번 더 누르면 무일푼으로 돌아갑니다' : '튜토리얼 처음부터 리셋'}

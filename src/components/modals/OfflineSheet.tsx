@@ -1,6 +1,6 @@
 import { OFFLINE } from '@/data/stages';
 import { formatDuration } from '@/lib/format';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import { useUi, type OfflineReward } from '@/store/uiStore';
 import { Button } from '../ui/Button';
@@ -10,7 +10,8 @@ import { Bar, Num } from '../ui/bits';
 
 export function OfflineSheet() {
   const reward = useUi((s) => s.offline);
-  return reward ? <OfflineBody reward={reward} /> : null;
+  const named = useGame((s) => s.profile.name !== '');
+  return reward && named ? <OfflineBody reward={reward} /> : null;
 }
 
 function OfflineBody({ reward }: { reward: OfflineReward }) {

@@ -6,7 +6,7 @@ import { useFormat } from './bits';
 
 const ICON: Record<RewardKey, CurrencyIcon> = {
   kills: 'gold', dia: 'dia', ticket: 'ticket', box: 'box', stone: 'stone', scroll: 'scroll', memory: 'memory', haste: 'haste',
-  pickSR: 'pickSR', pickSSR: 'pickSSR', pickUR: 'pickUR',
+  pickup: 'pickup', relicTicket: 'relicTicket', coin: 'duel', essence: 'essence', key: 'key', pickSR: 'pickSR', pickSSR: 'pickSSR', pickUR: 'pickUR',
 };
 
 export interface RewardItem {

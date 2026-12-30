@@ -1,12 +1,13 @@
-import { ListChecks, Settings2 } from 'lucide-react';
+import { ChevronsUp, CircleHelp, Settings2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ANVIL_MAX, anvilRow, gradeOf, GRADES, PART_IDS, PARTS, type PartId } from '@/data/equipment';
-import { openSlots, slotFeature } from '@/data/features';
-import { stageLabel } from '@/data/stages';
+import { openSlots } from '@/data/features';
 import { anvilState } from '@/engine/progress';
 import { useForgeFx } from '@/hooks/useAutoForge';
+import { lockedToast } from '@/hooks/navigate';
+import { useHeroName } from '@/hooks/useHeroName';
 import { useNow } from '@/hooks/useNow';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { clock } from '@/lib/time';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
@@ -14,6 +15,7 @@ import { AnvilArt } from '../forge/AnvilArt';
 import { AnvilSheet } from '../forge/AnvilSheet';
 import { AutoForgeSheet } from '../forge/AutoForgeSheet';
 import { CompareSheet } from '../forge/CompareSheet';
+import { EnhanceSheet } from '../forge/EnhanceSheet';
 import { EquipSheet } from '../forge/EquipSheet';
 import { EquipFace } from '../forge/equipView';
 import { Button } from '../ui/Button';
@@ -23,6 +25,8 @@ import { LockedSlot } from '../ui/LockedSlot';
 import { Bar, Num } from '../ui/bits';
 
 const STRIKE_MS = 230;
+/** 세로가 짧은 화면에서는 슬롯 바를 낮춰 여섯 부위가 모두 보이게 한다 */
+const FACE = 'size-11 [@media(max-height:700px)]:size-9';
 
 function SlotStrip() {
   const heroes = useGame((s) => s.presets.stage.heroes);
@@ -40,20 +44,20 @@ function SlotStrip() {
           onClick={() => {
             if (i >= open) {
               play('error');
-              useUi.getState().toast(`${i + 1}번 슬롯은 스테이지 ${stageLabel(slotFeature(i)?.stage ?? 1)} 클리어 시 열립니다.`, 'bad');
+              lockedToast(i);
               return;
             }
             play('tap');
             select(i);
           }}
-          className={`relative flex items-center justify-center rounded-xl py-1.5 transition-colors duration-150 ${i === selected ? 'bg-soot-600' : 'bg-soot-850 hover:bg-soot-800'}`}
+          className={`relative flex items-center justify-center rounded-xl py-1.5 transition-colors duration-150 [@media(max-height:700px)]:py-1 ${i === selected ? 'bg-soot-600' : 'bg-soot-850 hover:bg-soot-800'}`}
         >
           {i >= open ? (
-            <LockedSlot slot={i} />
+            <LockedSlot slot={i} className={FACE} />
           ) : id ? (
-            <HeroPortrait id={id} className="size-11" />
+            <HeroPortrait id={id} className={FACE} />
           ) : (
-            <span className="grid size-11 place-items-center rounded-[10px] bg-soot-950 text-xs text-bone-mute">빈칸</span>
+            <span className={`grid place-items-center rounded-[10px] bg-soot-950 text-xs text-bone-mute ${FACE}`}>빈칸</span>
           )}
           <span className={`absolute top-1 left-1 grid size-5 place-items-center rounded-full text-xs font-extrabold ${i === selected ? 'bg-ember-deep text-white' : 'bg-soot-950 text-bone-dim'}`}>{i + 1}</span>
         </button>
@@ -72,17 +76,21 @@ function GearTile({ slot, part, onOpen }: { slot: number; part: PartId; onOpen: 
         play('tap');
         onOpen();
       }}
-      aria-label={`${PARTS[part].name} ${item ? item.name : '비어 있음'}, 강화 ${enhance}`}
-      className="relative flex min-h-0 flex-1 items-center gap-2 rounded-xl bg-soot-850 p-1.5 text-left hover:bg-soot-800"
+      aria-label={`${PARTS[part].name} ${item ? item.name : '비어 있음'}, 강화 ${enhance}. 눌러서 강화`}
+      className="relative flex min-h-0 flex-1 items-center gap-1.5 rounded-xl bg-soot-850 px-1.5 text-left hover:bg-soot-800"
     >
-      <EquipFace item={item} part={part} className="size-11" iconSize={25} />
-      <span className="min-w-0 flex-1">
+      <span className="relative aspect-square h-[min(78%,46px)] shrink-0">
+        <EquipFace item={item} part={part} className="size-full" iconSize="66%" />
+        {enhance > 0 && <b className="absolute -right-1 -bottom-1 rounded-md bg-soot-950 px-1 text-xs leading-4 text-ember">+{enhance}</b>}
+      </span>
+      <span className="min-w-0 flex-1 leading-tight">
         <span className="block truncate text-[13px] font-bold" style={{ color: item ? gradeOf(item.grade).color : undefined }}>
           {item ? gradeOf(item.grade).name : PARTS[part].name}
         </span>
-        <span className="block text-xs text-bone-mute">{item ? `Lv.${item.level}` : '없음'}</span>
+        <span className="block truncate text-xs text-bone-mute">
+          {item ? `Lv.${item.level}` : '없음'}
+        </span>
       </span>
-      {enhance > 0 && <span className="absolute top-1 right-1.5 text-xs font-extrabold text-ember">+{enhance}</span>}
     </button>
   );
 }
@@ -91,7 +99,7 @@ function RecentStrip() {
   const recent = useForgeFx((s) => s.recent);
   if (recent.length === 0) return null;
   return (
-    <ul className="no-bar mt-2 flex gap-1.5 overflow-x-auto" aria-label="최근에 연 장비">
+    <ul className="no-bar mt-2 flex shrink-0 gap-1.5 overflow-x-auto [@media(max-height:760px)]:hidden" aria-label="최근에 연 장비">
       {recent.map((r) => (
         <li key={r.id} className="flex shrink-0 animate-pop items-center gap-1 rounded-lg bg-soot-850 py-1 pr-2 pl-1 text-xs">
           <EquipFace item={r.item} part={r.item.part} className="size-6 !rounded-md" iconSize={15} />
@@ -111,7 +119,7 @@ function AnvilBar({ onOpen }: { onOpen: () => void }) {
   const gold = useGame((s) => s.gold);
   const a = anvilState({ anvilLevel: level, anvilExp: exp, anvilEnd: end, gold });
   const now = useNow(a.working);
-  const text = level >= ANVIL_MAX ? '최대' : a.working ? clock((end - now) / 1000) : a.full ? '승급 가능' : `${exp.toLocaleString('en-US')}/${a.need.toLocaleString('en-US')}`;
+  const text = level >= ANVIL_MAX ? '최대' : a.working ? `승급 ${clock((end - now) / 1000)}` : a.full ? '승급 가능' : `${exp.toLocaleString('en-US')}/${a.need.toLocaleString('en-US')}`;
   return (
     <button
       type="button"
@@ -120,15 +128,14 @@ function AnvilBar({ onOpen }: { onOpen: () => void }) {
         play('tap');
         onOpen();
       }}
-      className={`flex h-10 w-full items-center gap-2 rounded-lg px-2 text-[13px] font-bold ${a.full ? 'bg-[#1f4a3b] text-[#d3f7e4]' : 'hover:bg-soot-850'}`}
+      className={`w-full shrink-0 rounded-lg px-2 py-1.5 text-xs font-bold ${a.full ? 'bg-[#1f4a3b] text-[#d3f7e4]' : 'bg-soot-850 hover:bg-soot-800'}`}
     >
-      <span className="shrink-0">모루 Lv.{level}{a.working && <span className="text-ember"> → {level + 1}</span>}</span>
-      <Bar value={level >= ANVIL_MAX ? 1 : a.need > 0 ? exp / a.need : 1} color={a.full ? '#7fdcae' : '#ff7a35'} className="h-2 flex-1" label="모루 경험치" />
-      <span className={`shrink-0 text-xs ${a.full ? '' : a.working ? 'text-ember' : 'text-bone-mute'}`}>{text}</span>
-      <span className="flex shrink-0 items-center gap-1 text-bone-dim">
-        <ListChecks size={15} aria-hidden="true" />
-        승급·확률
+      <span className="flex items-center justify-between gap-1 leading-none">
+        <span className="text-[13px] whitespace-nowrap">모루 Lv.{level}</span>
+        <CircleHelp size={14} className="shrink-0 text-bone-mute" aria-label="승급과 확률 보기" />
       </span>
+      <Bar value={level >= ANVIL_MAX ? 1 : a.need > 0 ? exp / a.need : 1} color={a.full ? '#7fdcae' : '#ff7a35'} className="mt-1 h-1.5" label="모루 경험치" />
+      <span className={`mt-1 block truncate leading-none ${a.full ? '' : a.working ? 'text-ember' : 'text-bone-mute'}`}>{text}</span>
     </button>
   );
 }
@@ -145,6 +152,11 @@ export function ForgeTab() {
   const [autoSheet, setAutoSheet] = useState(false);
   const anvilOpen = useUi((s) => s.anvilOpen);
   const showAnvil = (open: boolean) => useUi.setState({ anvilOpen: open });
+  const enhanceOpen = useUi((s) => s.enhanceOpen);
+  const showEnhance = (open: boolean) => useUi.setState({ enhanceOpen: open });
+  const stone = useGame((s) => s.stone);
+  const hero = useGame((s) => s.presets.stage.heroes[s.selectedSlot]);
+  const nameOf = useHeroName();
   const [striking, setStriking] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
@@ -169,44 +181,44 @@ export function ForgeTab() {
   const stopText = auto.cpOn && auto.gradeOn ? `전투력·${gradeName}` : auto.cpOn ? '전투력 상승' : auto.gradeOn ? `${gradeName} 이상` : '';
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="scroll-y min-h-0 flex-1 px-3 pt-2.5">
-        <SlotStrip />
-        <div className="mt-2 grid h-[clamp(164px,24dvh,216px)] grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1fr)] gap-2">
-          <div className="flex flex-col gap-1.5">
-            {PART_IDS.slice(0, 3).map((p) => <GearTile key={p} slot={slot} part={p} onOpen={() => setPart(p)} />)}
-          </div>
-          <button type="button" onClick={forge} tabIndex={-1} aria-hidden="true" className="relative flex min-h-0 min-w-0 items-center justify-center">
+    <div className="scroll-y flex h-full flex-col px-3 pt-2 pb-2.5">
+      <SlotStrip />
+      {/* 여섯 부위는 남는 높이를 나눠 가져 스크롤 없이 한 화면에 모두 보인다. */}
+      <div className="mt-2 grid max-h-[264px] min-h-[104px] flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)] gap-2">
+        <div className="flex min-h-0 flex-col gap-1.5">
+          {PART_IDS.slice(0, 3).map((p) => <GearTile key={p} slot={slot} part={p} onOpen={() => setPart(p)} />)}
+        </div>
+        <div className="flex min-h-0 flex-col">
+          <p className="shrink-0 truncate text-center text-[13px] leading-tight font-bold">{hero ? nameOf(hero) : `${slot + 1}번 슬롯`}</p>
+          <button type="button" onClick={forge} tabIndex={-1} aria-hidden="true" className="relative flex min-h-0 flex-1 items-center justify-center">
             <AnvilArt heat={gradeOf(bestGrade).color} />
           </button>
-          <div className="flex flex-col gap-1.5">
-            {PART_IDS.slice(3).map((p) => <GearTile key={p} slot={slot} part={p} onOpen={() => setPart(p)} />)}
-          </div>
+          <AnvilBar onOpen={() => showAnvil(true)} />
         </div>
-        <RecentStrip />
+        <div className="flex min-h-0 flex-col gap-1.5">
+          {PART_IDS.slice(3).map((p) => <GearTile key={p} slot={slot} part={p} onOpen={() => setPart(p)} />)}
+        </div>
       </div>
+      <RecentStrip />
 
-      <div className="shrink-0 px-3 pt-2 pb-3">
-        <AnvilBar onOpen={() => showAnvil(true)} />
-        <div className="mt-1 flex gap-2">
-          <Button variant="primary" size="lg" sfx={null} data-tour="forge-open" className="min-h-14 flex-1 !text-lg" disabled={box < 1 || auto.on} onClick={forge}>
-            <GameIcon name="box" size={26} />
-            {auto.on ? '자동 단조 중' : box < 1 ? '상자 없음' : '모루 단조'}
-            <span className="rounded-md bg-black/30 px-2 py-0.5 text-sm font-extrabold text-bone">{box.toLocaleString('en-US')}</span>
-          </Button>
-          <Button size="lg" className={`min-h-14 w-[104px] flex-col !gap-0.5 !px-2 !text-[13px] ${auto.on ? '!bg-[#1f4a3b] !text-[#d3f7e4]' : ''}`} onClick={() => (auto.on ? setAuto({ on: false }) : setAutoSheet(true))}>
-            <span className="flex items-center gap-1">
-              <Settings2 size={15} aria-hidden="true" />
-              {auto.on ? '멈추기' : '자동 단조'}
-            </span>
-            <span className="line-clamp-1 text-xs font-medium opacity-80">{stopText || '전부 분해'}</span>
-          </Button>
-        </div>
-        {box < 1 && <p className="mt-2 text-center text-[13px] text-bone-mute">몬스터와 보스를 처치하면 단조 상자가 나옵니다.</p>}
+      <div className="mt-auto flex shrink-0 gap-2 pt-2">
+        <Button className={`min-h-13 w-[84px] flex-col !gap-0.5 !px-1 !text-[13px] ${auto.on ? '!bg-[#1f4a3b] !text-[#d3f7e4]' : ''}`} onClick={() => (auto.on ? setAuto({ on: false }) : setAutoSheet(true))}>
+          <span className="flex items-center gap-1"><Settings2 size={15} aria-hidden="true" />{auto.on ? '멈추기' : '자동'}</span>
+          <span className="line-clamp-1 text-xs font-medium opacity-80">{stopText || '전부 분해'}</span>
+        </Button>
+        <Button variant="primary" sfx={null} data-tour="forge-open" className="min-h-13 min-w-0 flex-1 flex-col !gap-0.5 !px-1" disabled={box < 1 || auto.on} onClick={forge}>
+          <span className="text-[17px]">{auto.on ? '자동 단조 중' : box < 1 ? '상자 없음' : '모루 단조'}</span>
+          <span className="flex items-center gap-1 text-[13px]"><GameIcon name="box" size={16} />{box.toLocaleString('en-US')}</span>
+        </Button>
+        <Button data-tour="forge-enhance" className="relative min-h-13 w-[84px] flex-col !gap-0.5 !px-1 !text-[13px]" onClick={() => showEnhance(true)}>
+          <span className="flex items-center gap-1"><ChevronsUp size={16} className="text-ember" aria-hidden="true" />슬롯 강화</span>
+          <span className="flex items-center gap-1 text-xs font-medium"><GameIcon name="stone" size={13} /><Num value={stone} /></span>
+        </Button>
       </div>
 
       {pending && <CompareSheet item={pending} />}
       {part && !pending && <EquipSheet slot={slot} part={part} onClose={() => setPart(null)} />}
+      {enhanceOpen && !pending && <EnhanceSheet slot={slot} onClose={() => showEnhance(false)} />}
       {anvilOpen && !pending && <AnvilSheet onClose={() => showAnvil(false)} />}
       {autoSheet && !pending && <AutoForgeSheet onClose={() => setAutoSheet(false)} />}
     </div>

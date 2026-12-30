@@ -1,9 +1,9 @@
-import { FEATURE_MAP, TAB_FEATURE, type FeatureId, type TabId } from '@/data/features';
+import { FEATURE_MAP, slotFeature, TAB_FEATURE, unlockText, type FeatureId, type TabId } from '@/data/features';
 import type { GuideGo } from '@/data/quests';
 import type { Reward } from '@/data/rewards';
-import { stageLabel, wavesFor } from '@/data/stages';
+import { wavesFor } from '@/data/stages';
 import { battleController } from '@/engine/battleController';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import { useUi, type SheetId } from '@/store/uiStore';
 
@@ -12,7 +12,7 @@ export function ensureOpen(id: FeatureId): boolean {
   if (useGame.getState().unlocked.includes(id)) return true;
   const def = FEATURE_MAP.get(id);
   play('error');
-  if (def) useUi.getState().toast(`${def.name}: 스테이지 ${stageLabel(def.stage)} 클리어 시 열립니다.`, 'bad');
+  if (def) useUi.getState().toast(`${def.name}: ${unlockText(def)} 시 열립니다.`, 'bad');
   return false;
 }
 
@@ -22,8 +22,21 @@ export function openTab(tab: TabId): boolean {
   return true;
 }
 
+/** 잠긴 출격 슬롯(0부터)의 해금 조건을 알린다. */
+export function lockedToast(slot: number): void {
+  const def = slotFeature(slot);
+  play('error');
+  if (def) useUi.getState().toast(`${slot + 1}번 슬롯: ${unlockText(def)} 시 열립니다.`, 'bad');
+}
+
+/** 팝업을 여는 데 필요한 기능. 프로필과 설정은 처음부터 열린다. */
+const SHEET_FEATURE: Partial<Record<SheetId, FeatureId>> = {
+  quest: 'menu', achievement: 'menu', pass: 'menu', attend: 'menu', rank: 'promotion', codex: 'summon',
+};
+
 export function openSheet(sheet: SheetId): boolean {
-  if (sheet === 'rank' ? !ensureOpen('promotion') : sheet !== 'settings' && !ensureOpen('menu')) return false;
+  const need = SHEET_FEATURE[sheet];
+  if (need && !ensureOpen(need)) return false;
   useUi.setState({ sheet });
   return true;
 }
@@ -53,11 +66,18 @@ export function goTo(go: GuideGo): void {
     case 'anvil':
       if (openTab('forge')) useUi.setState({ anvilOpen: true });
       return;
-    case 'dungeon':
-      if (openTab('dungeon')) useUi.setState({ dungeonView: 'daily' });
+    case 'enhance':
+      if (openTab('forge')) useUi.setState({ enhanceOpen: true });
       return;
+    case 'dungeon':
+      if (openTab('field')) useUi.setState({ fieldView: 'daily' });
+      return;
+    case 'adventure':
     case 'arena':
-      if (ensureOpen('arena') && openTab('dungeon')) useUi.setState({ dungeonView: 'arena' });
+      if (ensureOpen(go) && openTab('field')) useUi.setState({ fieldView: go });
+      return;
+    case 'shop':
+      if (openTab('shop')) useUi.setState({ shopView: 'deals' });
       return;
     case 'attend':
     case 'quest':

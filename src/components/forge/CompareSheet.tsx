@@ -2,7 +2,7 @@ import { Hammer } from 'lucide-react';
 import { useMemo } from 'react';
 import { openSlots } from '@/data/features';
 import { dismantleValue, gradeOf, PARTS, type Equip } from '@/data/equipment';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { equipDelta, useGame } from '@/store/gameStore';
 import { Button } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';

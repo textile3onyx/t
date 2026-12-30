@@ -1,7 +1,7 @@
-import { CalendarCheck, ClipboardList, Moon, Sparkles, Ticket, Trophy, Type, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, ClipboardList, Moon, Sparkles, Ticket, Trophy, Type, Volume2, VolumeX, type LucideIcon } from 'lucide-react';
 import { ALERTS } from '@/engine/progress';
 import { openSheet } from '@/hooks/navigate';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import type { DamageTextMode } from '@/store/types';
 import { useUi, type SheetId } from '@/store/uiStore';
@@ -55,9 +55,23 @@ export const TEXT_LABEL: Record<DamageTextMode, string> = { all: '전체', crit:
 export function QuickToggles() {
   const effects = useGame((s) => s.settings.effects);
   const text = useGame((s) => s.settings.damageText);
+  const sound = useGame((s) => s.settings.sound);
   const set = useGame((s) => s.setSettings);
   return (
-    <div role="group" aria-label="전투 화면 옵션" className="absolute top-[50px] right-1.5 bottom-1.5 flex max-h-[140px] flex-col gap-1">
+    <div role="group" aria-label="전투 화면 옵션" className="absolute top-[50px] right-1.5 bottom-1.5 flex max-h-[186px] flex-col gap-1">
+      <button
+        type="button"
+        aria-pressed={sound}
+        aria-label={`사운드 ${sound ? '켜짐' : '꺼짐'}`}
+        onClick={() => {
+          set({ sound: !sound });
+          play('tap');
+        }}
+        className={`${PILL} ${sound ? 'text-bone' : 'text-bone-mute'}`}
+      >
+        {sound ? <Volume2 size={16} className="text-ember" aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
+        {sound ? '소리' : '음소거'}
+      </button>
       <button
         type="button"
         aria-pressed={effects}

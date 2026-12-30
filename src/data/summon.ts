@@ -1,5 +1,5 @@
 import { pick, pickWeighted, type Rng } from '../lib/math';
-import { RARITIES, SUMMON_POOL, type HeroDef, type Rarity } from './heroes';
+import { getHero, RARITIES, SUMMON_POOL, type HeroDef, type Rarity } from './heroes';
 import type { Reward } from './rewards';
 
 export const SUMMON_MAX = 10;
@@ -38,6 +38,59 @@ export const MILEAGE: readonly { rarity: Extract<Rarity, 'SR' | 'SSR' | 'UR'>; c
   { rarity: 'SSR', cost: 2000 },
   { rarity: 'UR', cost: 10000 },
 ];
+
+// ── 픽업 소환 ───────────────────────────────────────────────
+export type BannerId = 'ur' | 'ssr';
+
+export interface BannerDef {
+  id: BannerId;
+  name: string;
+  rarity: Extract<Rarity, 'SSR' | 'UR'>;
+  /** 픽업 대상 확률(%) */
+  rate: number;
+  /** 나머지 확률(%). N·UC·R·SR·SSR·UR 순서이고 rate까지 더하면 100이다. */
+  row: readonly number[];
+  /** 이만큼 소환하면 픽업 영웅을 확정으로 준다 */
+  pity: number;
+  /** 매주 월요일에 다음 영웅으로 넘어간다 */
+  rotation: readonly string[];
+}
+
+/** 소환 레벨과 무관하게 처음부터 같은 확률이다. */
+export const BANNERS: readonly BannerDef[] = [
+  {
+    id: 'ur', name: '신화의 부름', rarity: 'UR', rate: 0.6, row: [54, 32, 11.7, 1.5, 0.2, 0], pity: 100,
+    rotation: ['elkarion', 'reivine', 'nasra', 'silvar', 'orpheon'],
+  },
+  {
+    id: 'ssr', name: '전설의 맹세', rarity: 'SSR', rate: 1.2, row: [53, 32, 12.2, 1.6, 0, 0], pity: 80,
+    rotation: ['torben', 'morkan', 'belisa', 'targon', 'isolde', 'arden'],
+  },
+];
+export const BANNER_MAP = Object.fromEntries(BANNERS.map((b) => [b.id, b])) as Record<BannerId, BannerDef>;
+export const PICKUP_COST_DIA = 150;
+
+/** 월요일 0시부터 센 주 번호 */
+export function weekNumber(now = new Date()): number {
+  // 1970-01-05가 월요일이다.
+  return Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000 - 4) / 7);
+}
+
+export function bannerHero(id: BannerId, now = new Date()): HeroDef {
+  const { rotation } = BANNER_MAP[id];
+  return getHero(rotation[weekNumber(now) % rotation.length] ?? rotation[0] ?? '');
+}
+
+/** 다음 교대까지 남은 날. 월요일이면 7이다. */
+export function bannerDaysLeft(now = new Date()): number {
+  return 7 - ((now.getDay() + 6) % 7);
+}
+
+/** 픽업 소환 1회. sure면 픽업 영웅이 확정이다. */
+export function rollPickup(banner: BannerDef, featured: HeroDef, sure: boolean, rng: Rng = Math.random): HeroDef {
+  if (sure || rng() * 100 < banner.rate) return featured;
+  return rollHero(banner.row, rng);
+}
 
 export function summonLevel(count: number): number {
   let lv = 1;

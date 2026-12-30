@@ -1,8 +1,8 @@
 import {
-  Angry, Anvil, Bandage, Bell, BookOpen, Church, CircleArrowUp, Clock, CloudLightning, Crosshair, Crown, Dices, Droplet, Droplets,
-  Eye, Feather, Flag, Flame, FlameKindling, Gavel, GraduationCap, HatGlasses, Heart, Hourglass, Landmark, PackageOpen, PawPrint, RefreshCw,
-  Shield, ShieldAlert, ShoppingBag, Skull, Slice, Sparkles, Sprout, Star, Sun, Sword, Swords, Syringe, Target, Tombstone, TriangleAlert,
-  Turtle, Truck, VenetianMask, WandSparkles, Wind, Zap, type LucideIcon,
+  Angry, Anvil, Bandage, Bell, Bird, BookOpen, Church, CircleArrowUp, Clock, CloudLightning, CookingPot, Crosshair, Crown, Dices, Droplet, Droplets,
+  Eye, Feather, Flag, Flame, FlameKindling, Gavel, GraduationCap, HatGlasses, Heart, Hourglass, Landmark, Megaphone, Mountain, PackageOpen, PawPrint, RefreshCw,
+  Shield, ShieldAlert, ShoppingBag, Skull, Slice, Sparkles, Sprout, Star, Sun, Sunrise, Sword, Swords, Syringe, Target, Tombstone, TriangleAlert,
+  Turtle, Truck, VenetianMask, WandSparkles, Wind, Wine, Zap, type LucideIcon,
 } from 'lucide-react';
 import type { AdvIcon } from '@/data/advSkills';
 import type { ClassId } from '@/data/classes';
@@ -11,6 +11,7 @@ import type { AdvIconId } from '@/engine/adventure';
 
 export const RELIC_ICON: Record<RelicDef['icon'], LucideIcon> = {
   dragon: Zap, monk: HatGlasses, tiger: PawPrint, turtle: Turtle, eye: Eye, crown: Crown, hourglass: Hourglass, heart: Heart, bell: Bell, feather: Feather,
+  pot: CookingPot, flint: Mountain, whistle: Megaphone, chalice: Wine, phoenix: Bird, sun: Sunrise, wick: FlameKindling,
 };
 
 export const ADV_SKILL_ICON: Record<AdvIcon, LucideIcon> = {

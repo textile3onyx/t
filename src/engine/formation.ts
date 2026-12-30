@@ -8,13 +8,15 @@ export interface ColumnDef {
   aggro: number;
   mods: Mods;
   label: string;
+  /** 좁은 칸에 쓰는 짧은 표기 */
+  tag: string;
 }
 
 /** 열 버프. 0 후열(화면 왼쪽) · 1 중열 · 2 전열(화면 오른쪽) */
 export const COLUMNS: readonly [ColumnDef, ColumnDef, ColumnDef] = [
-  { name: '후열', short: '후', aggro: 1, mods: { atkPct: 0.15 }, label: '공격 +15%' },
-  { name: '중열', short: '중', aggro: 1.5, mods: { atkPct: 0.07, defPct: 0.07 }, label: '공·방 +7%' },
-  { name: '전열', short: '전', aggro: 3, mods: { defPct: 0.15 }, label: '방어 +15%' },
+  { name: '후열', short: '후', aggro: 1, mods: { atkPct: 0.15 }, label: '공격 +15%', tag: '공 +15%' },
+  { name: '중열', short: '중', aggro: 1.5, mods: { atkPct: 0.07, defPct: 0.07 }, label: '공·방 +7%', tag: '공·방 +7%' },
+  { name: '전열', short: '전', aggro: 3, mods: { defPct: 0.15 }, label: '방어 +15%', tag: '방 +15%' },
 ];
 
 export function columnOf(cell: number): ColumnId {

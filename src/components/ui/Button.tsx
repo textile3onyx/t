@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type ButtonHTMLAttributes } from 'react';
-import { play, type Sfx } from '@/lib/sound';
+import { play, type Sfx } from '@/core/sound';
 
 type Variant = 'primary' | 'secondary' | 'quiet' | 'danger';
 type Size = 'sm' | 'md' | 'lg';

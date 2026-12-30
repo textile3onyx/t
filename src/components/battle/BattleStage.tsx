@@ -2,7 +2,7 @@ import { FastForward, Flag, SkipForward, Skull, Timer } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { BOSS_TIER, bossTier, stageLabel, themeOf, wavesFor } from '@/data/stages';
 import { battleController } from '@/engine/battleController';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
 import { QuickToggles, SideMenu } from './SideMenu';
@@ -10,16 +10,17 @@ import { QuickToggles, SideMenu } from './SideMenu';
 function SpeedButton() {
   const speed = useGame((s) => s.speed);
   const toggle = useGame((s) => s.toggleSpeed);
+  const fast = speed > 1;
   return (
     <button
       type="button"
-      aria-pressed={speed === 2}
+      aria-pressed={fast}
       aria-label={`전투 속도 ${speed}배`}
       onClick={() => {
         play('tap');
         toggle();
       }}
-      className={`flex h-9 items-center gap-1 rounded-lg px-2.5 text-[13px] font-extrabold ${speed === 2 ? 'bg-gold text-[#3a2506]' : 'bg-soot-950/80 text-bone'}`}
+      className={`flex h-9 items-center gap-1 rounded-lg px-2.5 text-[13px] font-extrabold ${speed === 3 ? 'bg-linear-to-b from-[#ff8a4a] to-[#c23d12] text-white' : fast ? 'bg-gold text-[#3a2506]' : 'bg-soot-950/80 text-bone'}`}
     >
       <FastForward size={15} aria-hidden="true" />x{speed}
     </button>
@@ -99,7 +100,7 @@ export function BattleStage() {
   const farming = useUi((s) => s.hud.mode === 'stage');
   useEffect(() => (canvas.current ? battleController.attach(canvas.current) : undefined), []);
   return (
-    <section aria-label="전투" data-tour="battle" className="relative h-[clamp(196px,31dvh,300px)] shrink-0 overflow-hidden bg-soot-950">
+    <section aria-label="전투" data-tour="battle" className="relative h-[clamp(196px,31dvh,300px)] [@media(max-height:700px)]:h-[clamp(164px,27dvh,196px)] shrink-0 overflow-hidden bg-soot-950">
       <canvas ref={canvas} className="absolute inset-0 size-full" />
       <div className="absolute inset-x-0 top-0 flex items-start gap-2 bg-linear-to-b from-black/60 to-transparent px-3 pt-2 pb-4">
         {farming ? <StageHud /> : <BossHud />}

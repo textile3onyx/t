@@ -24,7 +24,7 @@ export function RoadMap() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className={`block truncate text-sm font-bold ${open || on ? '' : 'text-bone-dim'}`}>{f.name}</span>
-                <span className="block truncate text-[13px] text-bone-mute">{f.desc}</span>
+                <span className="block truncate text-[13px] text-bone-mute">{f.guide && !open ? `또는 길잡이 임무 #${f.guide} 달성` : f.desc}</span>
               </span>
               <span className={`text-[13px] font-extrabold ${on ? 'text-gold' : 'text-bone-mute'}`}>{stageLabel(f.stage)}</span>
             </li>

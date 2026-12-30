@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ANVIL_MAX, ANVIL_TIME, anvilRow, GRADES, HASTE_SECONDS, hasteDia } from '@/data/equipment';
 import { anvilState } from '@/engine/progress';
 import { useNow } from '@/hooks/useNow';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { clock } from '@/lib/time';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';

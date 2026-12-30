@@ -1,9 +1,9 @@
-import { Anvil, Castle, Compass, Lock, Sparkles, TrendingUp, Users, type LucideIcon } from 'lucide-react';
-import { FEATURE_MAP, TAB_FEATURE, type TabId } from '@/data/features';
+import { Anvil, Lock, Sparkles, Store, Swords, TrendingUp, Users, type LucideIcon } from 'lucide-react';
+import { FEATURE_MAP, TAB_FEATURE, unlockText, type TabId } from '@/data/features';
 import { stageLabel } from '@/data/stages';
 import { ALERTS } from '@/engine/progress';
 import { openTab } from '@/hooks/navigate';
-import { play } from '@/lib/sound';
+import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
 import { RedDot } from './ui/bits';
@@ -13,8 +13,8 @@ const ITEMS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: 'party', label: '편성', icon: Users },
   { id: 'growth', label: '성장', icon: TrendingUp },
   { id: 'summon', label: '소환', icon: Sparkles },
-  { id: 'adventure', label: '모험', icon: Compass },
-  { id: 'dungeon', label: '던전', icon: Castle },
+  { id: 'field', label: '전장', icon: Swords },
+  { id: 'shop', label: '상점', icon: Store },
 ];
 
 function NavItem({ item }: { item: (typeof ITEMS)[number] }) {
@@ -22,14 +22,15 @@ function NavItem({ item }: { item: (typeof ITEMS)[number] }) {
   const open = useGame((s) => s.unlocked.includes(feature));
   const active = useUi((s) => s.tab === item.id) && open;
   const alert = useGame((s) => open && ALERTS[item.id](s));
-  const need = stageLabel(FEATURE_MAP.get(feature)?.stage ?? 1);
+  const def = FEATURE_MAP.get(feature);
+  const need = stageLabel(def?.stage ?? 1);
   const Icon = open ? item.icon : Lock;
   return (
     <button
       type="button"
       data-tour={`nav-${item.id}`}
       aria-current={active ? 'page' : undefined}
-      aria-label={open ? item.label : `${item.label} 잠김, 스테이지 ${need} 클리어 시 해금`}
+      aria-label={open ? item.label : `${item.label} 잠김, ${def ? unlockText(def) : ''} 시 해금`}
       onClick={() => {
         if (openTab(item.id)) play('tap');
       }}
