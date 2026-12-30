@@ -1,0 +1,94 @@
+import { Star } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { MAX_STAR } from '@/data/heroes';
+import { formatNumber, formatPercent } from '@/lib/format';
+import { useGame } from '@/store/gameStore';
+
+/** 표기 단위 설정을 구독하는 숫자 포맷터 */
+export function useFormat(): (n: number) => string {
+  const unit = useGame((s) => s.settings.unit);
+  return (n) => formatNumber(n, unit);
+}
+
+export function Num({ value }: { value: number }) {
+  const f = useFormat();
+  return <>{f(value)}</>;
+}
+
+/** 증가는 초록 ▲, 감소는 빨강 ▼. 색만으로 구분하지 않도록 기호를 함께 쓴다. */
+export function Delta({ value, percent, className = '' }: { value: number; percent?: boolean; className?: string }) {
+  const f = useFormat();
+  const size = Math.abs(value);
+  if (percent ? size < 0.00005 : size < 0.5) return <span className={`text-bone-mute ${className}`}>-</span>;
+  const up = value > 0;
+  return (
+    <span className={`font-bold whitespace-nowrap ${up ? 'text-patina' : 'text-blood'} ${className}`}>
+      <span aria-hidden="true">{up ? '▲' : '▼'}</span>
+      <span className="sr-only">{up ? '증가 ' : '감소 '}</span>
+      {percent ? formatPercent(size) : f(size)}
+    </span>
+  );
+}
+
+export function Bar({ value, color, className = 'h-2', label }: { value: number; color: string; className?: string; label?: string }) {
+  const ratio = Math.min(1, Math.max(0, value));
+  return (
+    <div className={`overflow-hidden rounded-full bg-black/50 ${className}`} role="progressbar" aria-label={label} aria-valuenow={Math.round(ratio * 100)} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${ratio * 100}%`, background: color }} />
+    </div>
+  );
+}
+
+export function Stars({ star, size = 11 }: { star: number; size?: number }) {
+  return (
+    <span className="inline-flex" role="img" aria-label={`${star}성`}>
+      {Array.from({ length: MAX_STAR }, (_, i) => (
+        <Star key={i} size={size} strokeWidth={1.6} className={i < star ? 'fill-gold text-[#8a5a10]' : 'fill-black/40 text-black/50'} />
+      ))}
+    </span>
+  );
+}
+
+export function Segmented<T extends string | number>({
+  value, options, onChange, label, className = '',
+}: {
+  value: T;
+  options: readonly { value: T; label: ReactNode; badge?: boolean }[];
+  onChange: (v: T) => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className={`flex rounded-[10px] bg-soot-950 p-1 ${className}`}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+          className={`relative min-h-9 flex-1 rounded-[7px] px-2 text-[13px] font-bold transition-colors duration-150 ${o.value === value ? 'bg-soot-700 text-bone shadow-[inset_0_1px_0_rgba(255,240,220,0.16)]' : 'text-bone-mute hover:text-bone'}`}
+        >
+          {o.label}
+          {o.badge && <span className="absolute top-1 right-1 size-2 rounded-full bg-ember" />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Toggle({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={() => onChange(!on)}
+      className="grid h-11 w-14 shrink-0 place-items-center"
+    >
+      <span className={`relative block h-7 w-12 rounded-full transition-colors duration-150 ${on ? 'bg-ember-deep' : 'bg-soot-600'}`}>
+        <span className={`absolute top-1 left-1 size-5 rounded-full bg-bone transition-transform duration-150 ${on ? 'translate-x-5' : ''}`} />
+      </span>
+    </button>
+  );
+}
