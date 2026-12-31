@@ -6,7 +6,7 @@ export type Sfx =
   | 'hit' | 'slash' | 'crit' | 'skill' | 'thunder' | 'boss' | 'win' | 'lose'
   // 벼리기·성장
   | 'hammer' | 'drop' | 'rare' | 'equip' | 'enhance' | 'scrap' | 'level'
-  // 해금·서임
+  // 해금·각성
   | 'levelup' | 'unlock' | 'oath'
   // 폭주·보스 처치·폭죽·휘장·채팅
   | 'fever' | 'slain' | 'firework' | 'tier' | 'pop'

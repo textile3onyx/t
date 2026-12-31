@@ -143,7 +143,7 @@ export function subMods(item: Equip | undefined | null): Mods {
   return out;
 }
 
-/** 분해 보상: 골드와 모루 경험치 */
+/** 분해 보상: 엽전과 화로 경험치 */
 export function dismantleValue(item: Equip): { gold: number; exp: number } {
   return { gold: safe(Math.ceil(killGold(item.level) * (2 + item.grade * 2.5))), exp: 1 + item.grade };
 }
@@ -165,9 +165,9 @@ export function enhanceMult(level: number): number {
   return 1 + ENHANCE_BONUS * level;
 }
 
-// ── 모루 ───────────────────────────────────────────────────
+// ── 화로 ───────────────────────────────────────────────────
 export const ANVIL_MAX = 15;
-/** Lv.n → Lv.n+1 승급을 시작하는 데 필요한 모루 경험치 */
+/** Lv.n → Lv.n+1 승급을 시작하는 데 필요한 화로 경험치 */
 export const ANVIL_EXP: readonly number[] = [12, 45, 120, 260, 500, 900, 1500, 2500, 4000, 6500, 10000, 15000, 22000, 32000];
 /** 상자 1개를 열 때의 기본 경험치 */
 export const ANVIL_OPEN_EXP = 1;
@@ -178,7 +178,7 @@ const HOUR = 3600;
 export const ANVIL_TIME: readonly number[] = [
   MIN, 5 * MIN, 15 * MIN, 30 * MIN, HOUR, 2 * HOUR, 4 * HOUR, 6 * HOUR, 9 * HOUR, 13 * HOUR, 18 * HOUR, 26 * HOUR, 38 * HOUR, 54 * HOUR,
 ];
-/** 가속권 1장이 줄이는 시간(초)과 1분을 건너뛰는 레드 다이아 */
+/** 풀무질 부적 1장이 줄이는 시간(초)과 1분을 건너뛰는 여의주 */
 export const HASTE_SECONDS = 5 * MIN;
 export const HASTE_DIA_PER_MIN = 2;
 
@@ -190,7 +190,7 @@ export function hasteDia(secondsLeft: number): number {
   return Math.max(1, Math.ceil(secondsLeft / 60) * HASTE_DIA_PER_MIN);
 }
 
-/** 모루 레벨별 드랍 확률(%). 열은 일반·고급·희귀·영웅·전설·신화·고대 순서이고 행의 합은 100이다. */
+/** 화로 레벨별 드랍 확률(%). 열은 일반·고급·희귀·영웅·전설·신화·고대 순서이고 행의 합은 100이다. */
 export const ANVIL_TABLE: readonly (readonly number[])[] = [
   [88, 12, 0, 0, 0, 0, 0],
   [80, 19.2, 0.8, 0, 0, 0, 0],
@@ -217,7 +217,7 @@ export function rollGrade(anvilLevel: number, rng: Rng = Math.random): number {
   return pickWeighted(anvilRow(anvilLevel), rng);
 }
 
-/** 경험치는 다음 승급에 필요한 만큼까지만 쌓인다. 레벨은 골드와 시간을 들여 직접 올린다. */
+/** 경험치는 다음 승급에 필요한 만큼까지만 쌓인다. 레벨은 엽전과 시간을 들여 직접 올린다. */
 export function gainAnvilExp(level: number, exp: number, gain: number): number {
   if (level >= ANVIL_MAX) return 0;
   return Math.min(ANVIL_EXP[level - 1] ?? 0, exp + gain);

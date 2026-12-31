@@ -97,7 +97,7 @@ export interface Tally {
 
 export type PickRarity = 'SR' | 'SSR' | 'UR';
 
-/** 내 캐릭터. name이 비어 있으면 서임식 창이 뜬다. */
+/** 내 캐릭터. name이 비어 있으면 각성 창이 뜬다. */
 export interface Profile {
   name: string;
   /** 이름을 바꾼 횟수. 첫 변경은 무료다. */
