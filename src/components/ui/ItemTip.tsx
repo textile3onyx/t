@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { play } from '@/core/sound';
 import { ITEMS, type ItemId } from '@/data/items';
+import { mix } from '@/lib/color';
 import { useGame, type GameState } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
-import { GameIcon } from './GameIcon';
+import { PixelIcon } from './PixelIcon';
 import { Num } from './bits';
 
 /** 지금 가진 수. 던전 열쇠는 던전마다 따로라서, 경험치는 상단 막대가 있어서 적지 않는다. */
@@ -39,7 +41,7 @@ interface Tip {
 }
 
 /**
- * 재화 아이콘의 이름과 쓰임을 알려 주는 말풍선. `GameIcon`이 다는 `data-item`을 찾아 화면에 하나만 띄운다.
+ * 재화 아이콘이 무엇인지 알려 주는 아이템 카드. `GameIcon`이 다는 `data-item`을 찾아 화면에 하나만 띄운다.
  * 마우스는 올리면, 손가락은 누르면 뜬다. 버튼 안의 아이콘을 손가락으로 누르면 버튼이 우선이다.
  */
 export function ItemTip() {
@@ -69,6 +71,7 @@ export function ItemTip() {
     const showTouch = () => {
       if (!press) return;
       show(press.icon);
+      play('tap');
       stay = window.setTimeout(hide, TOUCH_STAY_MS);
       drop();
     };
@@ -141,10 +144,11 @@ export function ItemTip() {
     };
   }, []);
 
-  return tip && <Bubble key={tip.id} tip={tip} />;
+  return tip && <ItemCard key={tip.id} tip={tip} />;
 }
 
-function Bubble({ tip }: { tip: Tip }) {
+/** 벼리기 화면의 장비 칸과 창의 틀을 그대로 쓴다: 금테 처마, 아이템 색 칸에 담긴 도트 그림, 명조 이름. */
+function ItemCard({ tip }: { tip: Tip }) {
   const box = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ left: number; top: number; tail: number; below: boolean } | null>(null);
   const held = useGame((s) => HELD[tip.id]?.(s));
@@ -160,30 +164,50 @@ function Bubble({ tip }: { tip: Tip }) {
     const left = Math.max(EDGE, Math.min(frame.width - el.offsetWidth - EDGE, center - el.offsetWidth / 2));
     const above = icon.top - frame.top - GAP - el.offsetHeight;
     const below = above < EDGE;
-    setAt({ left, top: below ? icon.bottom - frame.top + GAP : above, tail: Math.max(14, Math.min(el.offsetWidth - 14, center - left)), below });
+    setAt({ left, top: below ? icon.bottom - frame.top + GAP : above, tail: Math.max(18, Math.min(el.offsetWidth - 18, center - left)), below });
   }, [tip]);
 
   return (
     <div
       ref={box}
       role="tooltip"
-      className="pointer-events-none absolute z-[52] w-max max-w-[248px] animate-fade rounded-[10px] border border-brass bg-soot-900 px-3 py-2.5 text-left shadow-[0_8px_20px_rgba(0,0,0,0.65)]"
-      style={at ? { left: at.left, top: at.top } : { left: 0, top: 0, visibility: 'hidden' }}
+      className={`oriental-card eaves pointer-events-none absolute z-[52] w-[272px] !rounded-xl !border-brass p-3 text-left !shadow-[0_10px_26px_rgba(0,0,0,0.75)] ${at ? 'animate-pop' : 'invisible'}`}
+      style={at ? { left: at.left, top: at.top, transformOrigin: `${at.tail}px ${at.below ? '0' : '100%'}` } : { left: 0, top: 0 }}
     >
       {at && (
         <span
-          className={`absolute size-2.5 -translate-x-1/2 rotate-45 border-brass bg-soot-900 ${at.below ? '-top-[6px] border-t border-l' : '-bottom-[6px] border-r border-b'}`}
+          className={`absolute size-3 -translate-x-1/2 rotate-45 border-brass ${at.below ? '-top-[7px] border-t-2 border-l-2 bg-[#151e38]' : '-bottom-[7px] border-r border-b bg-[#0e1428]'}`}
           style={{ left: at.tail }}
           aria-hidden="true"
         />
       )}
-      <p className="flex items-center gap-2">
-        <GameIcon name={tip.id} size={24} />
-        <span className="text-[15px] leading-tight font-bold">{item.name}</span>
-        {held !== undefined && <span className="ml-auto pl-3 text-xs whitespace-nowrap text-bone-mute">보유 <b className="text-gold"><Num value={held} /></b></span>}
-      </p>
-      <p className="mt-1.5 text-[13px] leading-snug text-bone">{item.use}</p>
-      {item.from && <p className="mt-1 text-xs leading-snug text-bone-dim"><span className="text-patina">얻는 곳</span> {item.from}</p>}
+      <div className="flex items-center gap-3">
+        <span
+          className="grid size-16 shrink-0 place-items-center rounded-[10px]"
+          style={{ background: `linear-gradient(160deg, ${item.color}55, ${mix(item.color, '#0b0f1a', 0.78)} 55%, #0b0f1a)`, boxShadow: `inset 0 0 0 2px ${item.color}` }}
+        >
+          <PixelIcon name={tip.id} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-[19px] leading-tight font-extrabold" style={{ color: item.color }}>{item.name}</p>
+          {held !== undefined && (
+            <p className="mt-1.5 flex h-6 items-center justify-between rounded-lg bg-soot-950 px-2 text-xs text-bone-mute">
+              보유 <b className="text-[13px] text-bone"><Num value={held} /></b>
+            </p>
+          )}
+        </div>
+      </div>
+      <p className="mt-2.5 text-[13px] leading-snug font-semibold break-keep text-bone">{item.use}</p>
+      {item.from.length > 0 && (
+        <div className="mt-2.5 border-t border-soot-700 pt-2">
+          <p className="text-xs leading-none font-bold text-brass">얻는 곳</p>
+          <ul className="mt-1.5 flex flex-wrap gap-1">
+            {item.from.map((place) => (
+              <li key={place} className="rounded-md border border-soot-700 bg-soot-800 px-1.5 py-0.5 text-xs font-semibold text-bone-dim">{place}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

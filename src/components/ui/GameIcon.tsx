@@ -27,7 +27,7 @@ const pickArt = (fill: string, edge: string) => (
   <>
     <path d="M2.500 6.500h19v11h-19Z" fill={fill} />
     <path d="m2.500 6.500 9.500 7 9.500-7" fill="none" stroke={edge} strokeWidth="1.300" />
-    <path d="m12 8.800 1.500 3 3.300.4-2.400 2.300.6 3.300-3-1.600-3 1.600.6-3.300-2.400-2.300 3.300-.4Z" fill="#fff3cf" strokeWidth="1" />
+    <path transform="translate(-6.600 -5.400) scale(1.550)" d="m12 6.200 1.500 3.300 3.500.4-2.600 2.300.7 3.500-3.100-1.700-3.100 1.700.7-3.500L7 9.900l3.500-.4Z" fill="#fff3cf" strokeWidth=".8" />
   </>
 );
 
