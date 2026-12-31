@@ -1,9 +1,10 @@
-import { Check, Coins, FastForward, Flag, HandCoins, Swords } from 'lucide-react';
+import { Check, Coins, FastForward, Flag, HandCoins, Lock, Swords } from 'lucide-react';
 import { useState } from 'react';
 import {
   ATTEND_REWARD, COOP_CHESTS, CREST_COLORS, CRESTS, DONATE, GUILD_FOUND_DIA, GUILD_NAME_MAX, GUILD_NAME_MIN, GUILD_SHOP, GUILD_SKILL_IDS, GUILD_SKILL_MAX, GUILD_SKILLS,
   GUILDS, guildSkillCost, RAID, raidReward, type CrestId,
 } from '@/data/guild';
+import { FEATURE_MAP, unlockMark } from '@/data/features';
 import { getHero } from '@/data/heroes';
 import { TITLE_MAP } from '@/data/profile';
 import { killGold } from '@/data/stages';
@@ -300,6 +301,7 @@ function SkillView() {
 function ShopView() {
   const guild = useGame((s) => s.guild);
   const earned = useGame((s) => s.profile.earned);
+  const unlocked = useGame((s) => s.unlocked);
   const buy = useGame((s) => s.buyGuildGood);
   const toast = useUi((s) => s.toast);
   return (
@@ -308,6 +310,7 @@ function ShopView() {
         const used = guild.shop[g.id] ?? 0;
         const own = g.title !== undefined && earned.includes(g.title);
         const sold = own || (g.limit !== undefined && used >= g.limit);
+        const locked = g.need && !unlocked.includes(g.need) ? FEATURE_MAP.get(g.need) : undefined;
         return (
           <li key={g.id} className="flex min-h-14 items-center gap-3 oriental-card px-3 py-2">
             <span className="min-w-0 flex-1">
@@ -315,7 +318,7 @@ function ShopView() {
               <span className="block text-xs text-bone-mute">{g.title ? TITLE_MAP.get(g.title)?.how ?? '전용 칭호' : g.shards ? '가진 UR 동료 중 한 명의 조각' : ''}{g.limit !== undefined && `${g.shards ? ' · ' : ''}이번 주 ${used}/${g.limit}`}</span>
             </span>
             <Button
-              sfx={null} variant={sold ? 'secondary' : 'primary'} className="w-[92px] shrink-0 !gap-1 !px-1" disabled={sold || guild.coin < g.price}
+              sfx={null} variant={sold || locked ? 'secondary' : 'primary'} className="w-[92px] shrink-0 !gap-1 !px-1" disabled={sold || !!locked || guild.coin < g.price}
               onClick={() => {
                 const got = buy(g.id);
                 if (!got) {
@@ -328,7 +331,7 @@ function ShopView() {
                 }
               }}
             >
-              {own ? '보유' : sold ? '매진' : <><GameIcon name="guildCoin" size={15} />{g.price.toLocaleString('en-US')}</>}
+              {locked ? <span className="flex items-center gap-1 text-xs"><Lock size={13} aria-hidden="true" />{unlockMark(locked)}</span> : own ? '보유' : sold ? '매진' : <><GameIcon name="guildCoin" size={15} />{g.price.toLocaleString('en-US')}</>}
             </Button>
           </li>
         );

@@ -1,5 +1,5 @@
 import { Check, Lock } from 'lucide-react';
-import { FEATURES } from '@/data/features';
+import { FEATURES, unlockMark } from '@/data/features';
 import { stageLabel } from '@/data/stages';
 import { useGame } from '@/store/gameStore';
 
@@ -10,7 +10,7 @@ export function RoadMap() {
   const next = FEATURES.find((f) => !unlocked.includes(f.id));
   return (
     <div className="scroll-y h-full px-4 pt-4 pb-4">
-      <h2 className="font-display text-lg font-bold">{next ? `${stageLabel(next.stage)}을 넘으면 ${next.name}` : '모든 콘텐츠가 열렸습니다'}</h2>
+      <h2 className="font-display text-lg font-bold">{next ? `${next.summon ? `소환 레벨 ${next.summon}에` : `${stageLabel(next.stage)}을 넘으면`} ${next.name}` : '모든 콘텐츠가 열렸습니다'}</h2>
       <p className="mt-1 text-[13px] text-bone-dim">스테이지를 돌파할 때마다 새로운 콘텐츠가 열립니다.</p>
       <ol className="mt-3">
         {FEATURES.map((f, i) => {
@@ -26,7 +26,7 @@ export function RoadMap() {
                 <span className={`block truncate text-sm font-bold ${open || on ? '' : 'text-bone-dim'}`}>{f.name}</span>
                 <span className="block truncate text-[13px] text-bone-mute">{f.guide && !open ? `또는 길잡이 임무 #${f.guide} 달성` : f.desc}</span>
               </span>
-              <span className={`text-[13px] font-extrabold ${on ? 'text-gold' : 'text-bone-mute'}`}>{stageLabel(f.stage)}</span>
+              <span className={`text-[13px] font-extrabold ${on ? 'text-gold' : 'text-bone-mute'}`}>{unlockMark(f)}</span>
             </li>
           );
         })}

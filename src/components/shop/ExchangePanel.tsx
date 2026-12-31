@@ -1,4 +1,5 @@
-import { Check, Crown } from 'lucide-react';
+import { Check, Crown, Lock } from 'lucide-react';
+import { FEATURE_MAP, unlockMark } from '@/data/features';
 import { MAX_STAR, RARITY, SHARDS_PER_DUPLICATE } from '@/data/heroes';
 import { TITLE_MAP } from '@/data/profile';
 import { EXCHANGE, type ExchangeDef } from '@/data/shop';
@@ -22,6 +23,7 @@ function Row({ def }: { def: ExchangeDef }) {
   const used = useGame((s) => s.shop.weekly[def.id] ?? 0);
   const earned = useGame((s) => (def.title ? s.profile.earned.includes(def.title) : false));
   const targets = useGame((s) => (def.shards ? shardTargets(s.heroes, def.shards).length : 1));
+  const locked = useGame((s) => (def.need && !s.unlocked.includes(def.need) ? FEATURE_MAP.get(def.need) : undefined));
   const nameOf = useHeroName();
   const [item] = useRewardItems(def.reward ?? {});
   const title = def.title ? TITLE_MAP.get(def.title) : undefined;
@@ -48,8 +50,8 @@ function Row({ def }: { def: ExchangeDef }) {
         {note && <p className="text-xs leading-snug text-bone-dim">{note}</p>}
         {def.limit !== undefined && <p className="text-xs text-bone-mute">이번 주 {used}/{def.limit}</p>}
       </div>
-      <Button variant={sold ? 'secondary' : 'primary'} sfx={null} className="w-[84px] shrink-0 !px-1" disabled={sold || targets < 1 || wallet < def.price} aria-label={`${def.name} 교환, ${PAY[def.pay].name} ${def.price}`} onClick={trade}>
-        {sold ? <><Check size={15} aria-hidden="true" />{earned ? '보유' : '완료'}</> : <><GameIcon name={PAY[def.pay].icon} size={16} />{def.price.toLocaleString('en-US')}</>}
+      <Button variant={sold || locked ? 'secondary' : 'primary'} sfx={null} className="w-[84px] shrink-0 !px-1" disabled={sold || !!locked || targets < 1 || wallet < def.price} aria-label={`${def.name} 교환, ${PAY[def.pay].name} ${def.price}`} onClick={trade}>
+        {locked ? <span className="flex items-center gap-1 text-xs"><Lock size={13} aria-hidden="true" />{unlockMark(locked)}</span> : sold ? <><Check size={15} aria-hidden="true" />{earned ? '보유' : '완료'}</> : <><GameIcon name={PAY[def.pay].icon} size={16} />{def.price.toLocaleString('en-US')}</>}
       </Button>
     </li>
   );

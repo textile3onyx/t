@@ -1,5 +1,6 @@
 import { DUNGEON_IDS } from '../data/dungeons';
 import { featuresAt, isSlotFeature, openSlots } from '../data/features';
+import { summonLevel } from '../data/summon';
 import { rankFirstDia } from '../data/ranks';
 import { chapterTrophy, dungeonTrophies } from '../data/relics';
 import type { Reward } from '../data/rewards';
@@ -36,7 +37,7 @@ function reachable(state: SaveState, goal: 'boss' | 'hunt'): number {
 
 /** 해금 조건을 채운 슬롯만 남기고, 나머지 슬롯의 동료는 내린다. 다른 콘텐츠의 해금은 그대로 둔다. */
 function relock(state: SaveState): { state: SaveState; benched: string[] } {
-  const earned = featuresAt(state.stage - 1, state.guide.index);
+  const earned = featuresAt(state.stage - 1, state.guide.index, summonLevel(state.summonCount));
   const unlocked = state.unlocked.filter((id) => !isSlotFeature(id) || earned.includes(id));
   const open = openSlots(unlocked);
   const benched = new Set<string>();

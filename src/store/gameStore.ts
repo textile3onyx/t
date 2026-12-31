@@ -545,14 +545,17 @@ export const useGame = create<GameState>()(
             const n = s.summonCount + i;
             return gainHero(heroes, rollHero(n < 10 ? FIRST_ROW : summonRow(summonLevel(n))));
           });
-          set({
-            ticket: s.ticket - tickets, dia: s.dia - dia, summonCount: s.summonCount + count, mileage: s.mileage + count, heroes,
+          const next: SaveState = {
+            ...s, ticket: s.ticket - tickets, dia: s.dia - dia, summonCount: s.summonCount + count, mileage: s.mileage + count, heroes,
             ...bump(s, { summon: count }), ...heroNews(s, results),
-          });
+          };
+          // 소환 레벨이 오르면 픽업 소환이 열린다.
+          set({ ...next, ...unlockAt(next) });
           return results;
         },
         summonPickup: (id, count) => {
           const s = get();
+          if (!isOpen(s, 'pickup')) return null;
           const tickets = Math.min(s.pickup, count);
           const dia = (count - tickets) * PICKUP_COST_DIA;
           if (s.dia < dia) return null;
@@ -832,7 +835,7 @@ export const useGame = create<GameState>()(
           }),
         buyOffer: (id, pay) => {
           const s = get();
-          const view = offerView(id);
+          const view = offerView(id, isOpen(s, 'pickup'));
           if (!view || !s.offers.some((o) => o.id === id && o.until > Date.now())) return null;
           if (pay === 'dia' ? s.dia < view.price : s.adsUsed >= AD_TICKETS) return null;
           const paid: SaveState = { ...s, ...(pay === 'dia' ? { dia: s.dia - view.price } : { adsUsed: s.adsUsed + 1 }) };
@@ -947,7 +950,7 @@ export const useGame = create<GameState>()(
           const g = s.guild;
           const def = GUILD_SHOP.find((x) => x.id === id);
           const used = g.shop[id] ?? 0;
-          if (!def || !g.id || g.coin < def.price || (def.limit !== undefined && used >= def.limit)) return null;
+          if (!def || !g.id || (def.need && !isOpen(s, def.need)) || g.coin < def.price || (def.limit !== undefined && used >= def.limit)) return null;
           const guild = { ...g, coin: g.coin - def.price, shop: { ...g.shop, [id]: used + 1 } };
           if (def.reward) {
             set({ guild, ...grant({ ...s, guild }, def.reward) });
@@ -1000,7 +1003,7 @@ export const useGame = create<GameState>()(
           const s = get();
           const def = EXCHANGE.find((e) => e.id === id);
           const used = s.shop.weekly[id] ?? 0;
-          if (!def || s[def.pay] < def.price || (def.limit !== undefined && used >= def.limit)) return null;
+          if (!def || (def.need && !isOpen(s, def.need)) || s[def.pay] < def.price || (def.limit !== undefined && used >= def.limit)) return null;
           const paid: SaveState = { ...s, [def.pay]: s[def.pay] - def.price, shop: { ...s.shop, weekly: { ...s.shop.weekly, [id]: used + 1 } } };
           if (def.reward) {
             set({ ...paid, ...grant(paid, def.reward) });

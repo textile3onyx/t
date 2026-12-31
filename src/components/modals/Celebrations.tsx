@@ -1,6 +1,6 @@
 import { Lock, LockOpen } from 'lucide-react';
 import { useEffect } from 'react';
-import { FEATURE_MAP, isSlotFeature, openSlots, SLOT_FEATURES, type FeatureDef } from '@/data/features';
+import { FEATURE_MAP, isSlotFeature, openSlots, SLOT_FEATURES, unlockText, type FeatureDef } from '@/data/features';
 import { SLOT_COUNT } from '@/store/types';
 import { RELIC_MAP } from '@/data/relics';
 import { stageLabel } from '@/data/stages';
@@ -32,7 +32,7 @@ export function UnlockPopup() {
       <span className="mx-auto grid size-20 animate-unlock place-items-center rounded-full bg-linear-to-b from-[#ffcf7a] to-ember-deep text-[#2a1408] shadow-[0_0_34px_rgba(255,140,60,0.65)]">
         <LockOpen size={38} strokeWidth={2.4} aria-hidden="true" />
       </span>
-      <p className="mt-4 text-[13px] font-bold text-ember">스테이지 {stageLabel(def.stage)} 클리어</p>
+      <p className="mt-4 text-[13px] font-bold text-ember">{unlockText(def)}</p>
       <p className="mt-1 font-display text-2xl leading-tight font-extrabold">{def.name} 해금</p>
       <p className="mt-2 text-sm text-bone-dim">{def.desc}</p>
       {def.grant && <RewardTiles reward={def.grant} className="mt-4" />}

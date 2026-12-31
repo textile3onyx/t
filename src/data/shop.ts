@@ -24,7 +24,7 @@ export const DEALS: readonly DealDef[] = [
   { id: 'boxGold', name: '흠집 난 보따리', reward: { box: 6 }, pay: 'gold', price: 500 },
   { id: 'ticket5', name: '구겨진 소환권', reward: { ticket: 5 }, pay: 'dia', price: 500 },
   { id: 'ticketGold', name: '접힌 소환권', reward: { ticket: 1 }, pay: 'gold', price: 700 },
-  { id: 'pickup2', name: '지명 수배서', reward: { pickup: 2 }, pay: 'dia', price: 300 },
+  { id: 'pickup2', name: '지명 수배서', reward: { pickup: 2 }, pay: 'dia', price: 300, need: 'pickup' },
   { id: 'haste6', name: '대장장이의 뇌물', reward: { haste: 6 }, pay: 'dia', price: 80 },
   { id: 'hasteGold', name: '빌린 풀무', reward: { haste: 2 }, pay: 'gold', price: 350 },
   { id: 'stone30', name: '깨진 강화석 자루', reward: { stone: 30 }, pay: 'dia', price: 90 },
@@ -71,11 +71,11 @@ export interface ExchangeDef {
 }
 
 export const EXCHANGE: readonly ExchangeDef[] = [
-  { id: 'e-pickup', name: '픽업 소환권', pay: 'essence', price: 40, limit: 5, reward: { pickup: 1 } },
+  { id: 'e-pickup', name: '픽업 소환권', pay: 'essence', price: 40, limit: 5, reward: { pickup: 1 }, need: 'pickup' },
   { id: 'e-ssr', name: 'SSR 조각 보따리', pay: 'essence', price: 150, limit: 3, shards: 'SSR' },
   { id: 'e-ur', name: 'UR 조각 보따리', pay: 'essence', price: 450, limit: 2, shards: 'UR' },
   { id: 'e-title', name: '칭호: 암시장의 큰손', pay: 'essence', price: 300, title: 'broker' },
-  { id: 'c-pickup', name: '픽업 소환권', pay: 'coin', price: 60, limit: 5, reward: { pickup: 1 } },
+  { id: 'c-pickup', name: '픽업 소환권', pay: 'coin', price: 60, limit: 5, reward: { pickup: 1 }, need: 'pickup' },
   { id: 'c-memory', name: '고대의 기억 10개', pay: 'coin', price: 70, limit: 5, reward: { memory: 10 } },
   { id: 'c-ssr', name: 'SSR 조각 보따리', pay: 'coin', price: 350, limit: 2, shards: 'SSR' },
   { id: 'c-title1', name: '칭호: 닳은 샅바', pay: 'coin', price: 300, title: 'glove' },

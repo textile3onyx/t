@@ -78,7 +78,7 @@ function Banner({ banner, onShow, onDetail }: { banner: BannerDef; onShow: Show;
   );
 }
 
-/** 단독 픽업 배너 두 개. 소환 레벨과 무관하게 늘 같은 확률이다. */
+/** UR 단독 픽업 배너. 소환 레벨이 PICKUP_LEVEL이 되면 열리고, 열린 뒤의 확률은 늘 같다. */
 export function PickupPanel({ onShow }: { onShow: Show }) {
   const pickup = useGame((s) => s.pickup);
   const [detail, setDetail] = useState<string | null>(null);
@@ -86,7 +86,6 @@ export function PickupPanel({ onShow }: { onShow: Show }) {
     <div className="space-y-2.5">
       <p className="flex items-center gap-1.5 text-[13px] text-bone-dim">
         <GameIcon name="pickup" size={17} />픽업 소환권 <b className="text-bone">{pickup.toLocaleString('en-US')}</b>
-        <span className="ml-auto">게이지는 배너마다 따로 쌓입니다</span>
       </p>
       {BANNERS.map((b) => <Banner key={b.id} banner={b} onShow={onShow} onDetail={setDetail} />)}
       <p className="text-[13px] leading-relaxed text-bone-mute">게이지가 차는 소환에서는 픽업 영웅이 반드시 나오고 0으로 돌아갑니다. 그 전에 픽업 영웅이 나와도 게이지는 줄지 않습니다. 교대해도 게이지는 이어집니다.</p>

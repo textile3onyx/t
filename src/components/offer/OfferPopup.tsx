@@ -27,7 +27,8 @@ function OfferCard({ id }: { id: string }) {
   const dia = useGame((s) => s.dia);
   const adsUsed = useGame((s) => s.adsUsed);
   const now = useNow();
-  const view = offerView(id);
+  const pickup = useGame((s) => s.unlocked.includes('pickup'));
+  const view = offerView(id, pickup);
   const offer = offers.find((o) => o.id === id);
   const live = offers.filter((o) => o.until > now);
   const at = live.findIndex((o) => o.id === id);

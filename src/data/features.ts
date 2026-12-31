@@ -1,10 +1,11 @@
 import type { Reward } from './rewards';
 import { stageLabel } from './stages';
+import { PICKUP_LEVEL } from './summon';
 
 export type TabId = 'forge' | 'party' | 'growth' | 'summon' | 'field' | 'shop';
 
 export type FeatureId =
-  | 'growth' | 'forge' | 'slot2' | 'summon' | 'shop' | 'menu' | 'slot3' | 'promotion' | 'tactic' | 'guild' | 'slot4' | 'dungeon' | 'slot5' | 'arena';
+  | 'growth' | 'forge' | 'slot2' | 'summon' | 'shop' | 'menu' | 'slot3' | 'promotion' | 'tactic' | 'guild' | 'slot4' | 'dungeon' | 'slot5' | 'arena' | 'pickup';
 
 export interface FeatureDef {
   id: FeatureId;
@@ -12,6 +13,8 @@ export interface FeatureDef {
   stage: number;
   /** 길잡이 임무를 여기까지 끝내도 열린다. 출격 슬롯에만 있다. */
   guide?: number;
+  /** 소환 레벨로 여는 기능. stage는 Infinity로 둔다. */
+  summon?: number;
   name: string;
   desc: string;
   tab?: TabId;
@@ -34,6 +37,7 @@ export const FEATURES: readonly FeatureDef[] = [
   { id: 'dungeon', stage: 20, name: '전장과 일일 던전', desc: '매일 열쇠 3개로 재화를 모읍니다.', tab: 'field' },
   { id: 'slot5', stage: 30, guide: 80, name: '5번 출격 슬롯', desc: '패거리의 마지막 자리까지 채웁니다.', tab: 'party' },
   { id: 'arena', stage: 31, name: '결투장', desc: '다른 패거리와 5:5로 겨룹니다.', tab: 'field' },
+  { id: 'pickup', stage: Infinity, summon: PICKUP_LEVEL, name: '픽업 소환', desc: '매주 바뀌는 신화 동료를 노립니다. 100회 안에 반드시 만납니다.', tab: 'summon' },
 ];
 
 export const FEATURE_IDS: readonly FeatureId[] = FEATURES.map((f) => f.id);
@@ -63,13 +67,17 @@ export function openSlots(unlocked: readonly FeatureId[]): number {
   return n;
 }
 
-/** 스테이지를 cleared까지, 길잡이 임무를 guide개 끝냈을 때 열려 있어야 하는 기능 */
-export function featuresAt(cleared: number, guide: number): FeatureId[] {
-  return FEATURES.filter((f) => cleared >= f.stage || (f.guide !== undefined && guide >= f.guide)).map((f) => f.id);
+/** 스테이지를 cleared까지, 길잡이 임무를 guide개 끝냈고 소환 레벨이 summon일 때 열려 있어야 하는 기능 */
+export function featuresAt(cleared: number, guide: number, summon: number): FeatureId[] {
+  return FEATURES.filter((f) => cleared >= f.stage || (f.guide !== undefined && guide >= f.guide) || (f.summon !== undefined && summon >= f.summon)).map((f) => f.id);
 }
 
 /** 잠긴 기능의 해금 조건 문구 */
 export function unlockText(def: FeatureDef): string {
+  if (def.summon) return `소환 레벨 ${def.summon} 달성`;
   const stage = `스테이지 ${stageLabel(def.stage)} 클리어`;
   return def.guide ? `${stage} 또는 길잡이 임무 #${def.guide} 달성` : stage;
 }
+
+/** 좁은 자리에 적는 해금 조건 */
+export const unlockMark = (def: FeatureDef): string => (def.summon ? `소환 Lv.${def.summon}` : stageLabel(def.stage));

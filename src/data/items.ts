@@ -1,6 +1,7 @@
 import { DUNGEONS } from './dungeons';
 import { RARITY } from './heroes';
 import { REWARD_NAME } from './rewards';
+import { PICKUP_LEVEL } from './summon';
 
 /** 화면에 아이콘으로 나오는 재화와 아이템 */
 export type ItemId =
@@ -32,7 +33,7 @@ export const ITEMS: Record<ItemId, ItemInfo> = {
   exp: { name: '경험치', color: '#8fd2f5', use: '가득 차면 내 레벨이 오르고 기본 능력치가 커집니다.', from: ['요괴 처치', '방치 보상'] },
   haste: { name: N.haste, color: '#ffe08a', use: '한 장이 화로 승급 시간을 5분 줄입니다.', from: ['일일던전', '활약도 보따리', '암시장', '문파'] },
   guildCoin: { name: N.guildCoin, color: '#2ce6d8', use: '문파 기술을 익히고 문파 상점에서 씁니다.', from: ['문파 출석', '기부', '토벌전'] },
-  pickup: { name: N.pickup, color: '#ff8a5c', use: '픽업 소환을 여의주 없이 한 번 합니다.', from: ['암시장', '교환소', '문파 상점', '특가'] },
+  pickup: { name: N.pickup, color: '#ff8a5c', use: `픽업 소환을 여의주 없이 한 번 합니다. 픽업 소환은 소환 레벨 ${PICKUP_LEVEL}에 열립니다.`, from: ['암시장', '교환소', '문파 상점', '특가'] },
   duel: { name: N.coin, color: '#f0a873', use: '상점의 교환소에서 씁니다.', from: ['결투장'] },
   essence: { name: N.essence, color: '#cdb6ff', use: '상점의 교환소에서 씁니다.', from: ['★5 동료의 남는 조각'] },
   mileage: { name: '소환 마일리지', color: '#c9b6ff', use: '모으면 원하는 등급의 동료를 확정으로 부릅니다.', from: ['상시 소환 1회에 1점'] },

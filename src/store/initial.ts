@@ -5,6 +5,7 @@ import { FEATURE_IDS, featuresAt, openSlots } from '../data/features';
 import { COOP_CHESTS, CREST_COLORS, CRESTS, GUILD_SKILL_MAX } from '../data/guild';
 import { HERO_MAP, LEADER_ID, MAX_STAR } from '../data/heroes';
 import { offerView } from '../data/offers';
+import { summonLevel } from '../data/summon';
 import { FRAME_MAP, nameError, TITLE_MAP } from '../data/profile';
 import { ACHIEVEMENTS, COUNTER_IDS, makeGuide, type CounterId, type Counts, type GuideQuest } from '../data/quests';
 import { RANKS } from '../data/ranks';
@@ -48,7 +49,7 @@ export function initialState(now = Date.now()): SaveState {
     autoForge: { on: false, gradeOn: true, grade: 2, cpOn: true, scope: 'slot' },
     growth: { atk: 0, hp: 0, def: 0, critRate: 0, critDmg: 0 },
     tactics: {},
-    summonCount: 0, pity: { ur: 0, ssr: 0 }, mileage: 0, summonClaimed: 0, rank: 0,
+    summonCount: 0, pity: { ur: 0 }, mileage: 0, summonClaimed: 0, rank: 0,
     relics: {},
     dungeons: { golem: { best: 0, keys: DAILY_KEYS }, brazier: { best: 0, keys: DAILY_KEYS }, ruins: { best: 0, keys: DAILY_KEYS } },
     arena: {
@@ -234,8 +235,9 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
   const stage = Math.max(1, Math.floor(num(s.stage, base.stage)));
   // v1은 모든 콘텐츠가 열려 있었다. 쓰던 기능을 다시 잠그지 않는다.
   const guideIndex = legacy ? 0 : Math.floor(num(record(s.guide).index, 0));
-  const earned = featuresAt(stage - 1, guideIndex);
-  const unlocked = legacy ? [...FEATURE_IDS] : FEATURE_IDS.filter((id) => earned.includes(id) || strings(s.unlocked).includes(id));
+  const earned = featuresAt(stage - 1, guideIndex, summonLevel(num(s.summonCount, 0)));
+  // 픽업만은 나중에 생긴 소환 레벨 조건을 그대로 따른다.
+  const unlocked = FEATURE_IDS.filter((id) => earned.includes(id) || (legacy ? id !== 'pickup' : strings(s.unlocked).includes(id)));
   // 옛 편성은 다섯 자리를 모두 읽어 둔다. 조건에 못 미친 자리는 다음 단계(settleLegacy)에서 내리고 알려 준다.
   const open = version < 3 ? SLOT_COUNT : openSlots(unlocked);
   const counters = legacy ? { summon: num(s.summonCount, 0), forge: num(s.boxesOpened, 0) } : restoreCounts(s.counters);
@@ -320,7 +322,8 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
     },
     tactics: numbers(s.tactics),
     summonCount: num(s.summonCount, 0),
-    pity: { ur: num(pity.ur, 0, 0, 99), ssr: num(pity.ssr, 0, 0, 79) },
+    // SSR 배너가 없어졌다. 그 게이지에 쌓은 횟수는 UR 게이지로 옮긴다.
+    pity: { ur: Math.min(99, num(pity.ur, 0) + num(pity.ssr, 0, 0, 79)) },
     mileage: num(s.mileage, 0),
     summonClaimed: num(s.summonClaimed, 0),
     rank,

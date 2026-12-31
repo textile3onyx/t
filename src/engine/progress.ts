@@ -74,9 +74,9 @@ export function giveTrophies(s: Pick<SaveState, 'relics' | 'memory'>, ids: reado
   return { relics, memory };
 }
 
-/** 스테이지와 길잡이 진행도로 새로 열리는 기능 */
-export function freshFeatures(s: Pick<SaveState, 'unlocked' | 'stage' | 'guide'>): FeatureId[] {
-  return featuresAt(s.stage - 1, s.guide.index).filter((id) => !s.unlocked.includes(id));
+/** 스테이지, 길잡이 진행도, 소환 레벨로 새로 열리는 기능 */
+export function freshFeatures(s: Pick<SaveState, 'unlocked' | 'stage' | 'guide' | 'summonCount'>): FeatureId[] {
+  return featuresAt(s.stage - 1, s.guide.index, summonLevel(s.summonCount)).filter((id) => !s.unlocked.includes(id));
 }
 
 // ── 길잡이 ─────────────────────────────────────────────────
@@ -216,7 +216,7 @@ export const ALERTS = {
     return isOpen(s, 'tactic') && tacticAlert(s);
   },
   summon: (s: SaveState) =>
-    s.ticket + Math.floor(s.dia / SUMMON_COST_DIA) >= 10 || summonBonusReady(s) || s.pickup >= 10 ||
+    s.ticket + Math.floor(s.dia / SUMMON_COST_DIA) >= 10 || summonBonusReady(s) || (isOpen(s, 'pickup') && s.pickup >= 10) ||
     Object.values(s.heroes).some((h) => h.star < MAX_STAR && h.shards >= (STAR_COST[h.star - 1] ?? Infinity)),
   field: (s: SaveState) => dungeonAlert(s) || (isOpen(s, 'arena') && arenaAlert(s)),
   shop: (s: SaveState) => !s.shop.free || monthlyReady(s),

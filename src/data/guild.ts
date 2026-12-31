@@ -1,4 +1,5 @@
 import { hashText, mulberry32, pick, shuffle, type Rng } from '../lib/math';
+import type { FeatureId } from './features';
 import type { Reward } from './rewards';
 
 export type CrestId = 'shield' | 'flame' | 'raven' | 'tower' | 'crown' | 'fang' | 'anvil' | 'star';
@@ -170,11 +171,12 @@ export interface GuildGood {
   reward?: Reward;
   shards?: 'UR';
   title?: string;
+  need?: FeatureId;
 }
 
 export const GUILD_SHOP: readonly GuildGood[] = [
   { id: 's-haste', name: '풀무질 부적 5장', price: 40, limit: 5, reward: { haste: 5 } },
-  { id: 's-pickup', name: '픽업 소환권', price: 120, limit: 5, reward: { pickup: 1 } },
+  { id: 's-pickup', name: '픽업 소환권', price: 120, limit: 5, reward: { pickup: 1 }, need: 'pickup' },
   { id: 's-box', name: '도깨비 보따리 8개', price: 70, limit: 5, reward: { box: 8 } },
   { id: 's-ur', name: 'UR 조각 10개', price: 900, limit: 1, shards: 'UR' },
   { id: 's-memory', name: '고대의 기억 10개', price: 160, limit: 2, reward: { memory: 10 } },

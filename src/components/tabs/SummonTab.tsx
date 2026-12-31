@@ -1,8 +1,8 @@
-import { BookHeart, CircleHelp } from 'lucide-react';
+import { BookHeart, CircleHelp, Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { HEROES, MAX_STAR, STAR_COST } from '@/data/heroes';
-import { SUMMON_COST_DIA, SUMMON_COUNTS, SUMMON_MAX, SUMMON_THRESHOLDS, summonLevel, summonRow } from '@/data/summon';
-import { openSheet } from '@/hooks/navigate';
+import { PICKUP_LEVEL, SUMMON_COST_DIA, SUMMON_COUNTS, SUMMON_MAX, SUMMON_THRESHOLDS, summonLevel, summonRow } from '@/data/summon';
+import { ensureOpen, openSheet } from '@/hooks/navigate';
 import { play } from '@/core/sound';
 import { useGame, type SummonResult } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
@@ -26,6 +26,7 @@ interface Shown {
 function NormalPanel({ onShow, onExtra }: { onShow: (list: SummonResult[], again: () => SummonResult[] | null, label: string) => void; onExtra: (list: SummonResult[] | null) => void }) {
   const count = useGame((s) => s.summonCount);
   const ticket = useGame((s) => s.ticket);
+  const pickupOpen = useGame((s) => s.unlocked.includes('pickup'));
   const [rates, setRates] = useState(false);
   const level = summonLevel(count);
   const from = SUMMON_THRESHOLDS[level - 1] ?? 0;
@@ -61,6 +62,12 @@ function NormalPanel({ onShow, onExtra }: { onShow: (list: SummonResult[], again
           <div className="mt-1 flex gap-2">
             {SUMMON_COUNTS.map((n) => <SummonButton key={n} count={n} tickets={ticket} icon="ticket" price={SUMMON_COST_DIA} primary={n === 30} tour={`summon-${n}`} onSummon={() => pull(n)} />)}
           </div>
+          {!pickupOpen && (
+            <p className="mt-2.5 flex items-center gap-1 text-[13px] text-bone-dim">
+              <Lock size={12} aria-hidden="true" />소환 레벨 {PICKUP_LEVEL}에 픽업 소환이 열립니다
+              <b className="ml-auto text-gold">앞으로 {Math.max(0, (SUMMON_THRESHOLDS[PICKUP_LEVEL - 1] ?? 0) - count).toLocaleString('en-US')}회</b>
+            </p>
+          )}
         </div>
       </section>
       <SummonBonus onResults={onExtra} />
@@ -70,7 +77,9 @@ function NormalPanel({ onShow, onExtra }: { onShow: (list: SummonResult[], again
 }
 
 export function SummonTab() {
-  const view = useUi((s) => s.summonView);
+  const open = useGame((s) => s.unlocked.includes('pickup'));
+  const wanted = useUi((s) => s.summonView);
+  const view = open ? wanted : 'normal';
   const pickup = useGame((s) => s.pickup);
   const ready = useGame((s) => Object.values(s.heroes).some((h) => h.star < MAX_STAR && h.shards >= (STAR_COST[h.star - 1] ?? Infinity)));
   const skipSummon = useGame((s) => s.settings.skipSummon);
@@ -90,9 +99,13 @@ export function SummonTab() {
         <Segmented
           label="소환 종류"
           value={view}
-          onChange={(v) => { play('tap'); useUi.setState({ summonView: v }); }}
+          onChange={(v) => {
+            if (v === 'pickup' && !ensureOpen('pickup')) return;
+            play('tap');
+            useUi.setState({ summonView: v });
+          }}
           options={[
-            { value: 'pickup', label: '픽업 소환', badge: pickup >= 10 && view !== 'pickup' },
+            { value: 'pickup', label: open ? '픽업 소환' : <span className="inline-flex items-center gap-1"><Lock size={12} aria-hidden="true" />픽업 소환 Lv.{PICKUP_LEVEL}</span>, badge: open && pickup >= 10 && view !== 'pickup' },
             { value: 'normal', label: '상시 소환' },
           ]}
         />

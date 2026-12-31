@@ -40,12 +40,14 @@ export const MILEAGE: readonly { rarity: Extract<Rarity, 'SR' | 'SSR' | 'UR'>; c
 ];
 
 // ── 픽업 소환 ───────────────────────────────────────────────
-export type BannerId = 'ur' | 'ssr';
+/** 픽업 소환이 열리는 소환 레벨. 상시 소환표에서 UR이 처음 나오는 레벨과 같다. */
+export const PICKUP_LEVEL = 4;
+
+export type BannerId = 'ur';
 
 export interface BannerDef {
   id: BannerId;
   name: string;
-  rarity: Extract<Rarity, 'SSR' | 'UR'>;
   /** 픽업 대상 확률(%) */
   rate: number;
   /** 나머지 확률(%). N·UC·R·SR·SSR·UR 순서이고 rate까지 더하면 100이다. */
@@ -56,15 +58,11 @@ export interface BannerDef {
   rotation: readonly string[];
 }
 
-/** 소환 레벨과 무관하게 처음부터 같은 확률이다. */
+/** 픽업은 UR만 연다. SSR은 상시 소환과 마일리지로 얻는다. 열린 뒤의 확률은 소환 레벨과 무관하게 고정이다. */
 export const BANNERS: readonly BannerDef[] = [
   {
-    id: 'ur', name: '신화의 부름', rarity: 'UR', rate: 0.6, row: [54, 32, 11.7, 1.5, 0.2, 0], pity: 100,
+    id: 'ur', name: '신화의 부름', rate: 0.6, row: [54, 32, 11.7, 1.5, 0.2, 0], pity: 100,
     rotation: ['elkarion', 'reivine', 'nasra', 'silvar', 'orpheon'],
-  },
-  {
-    id: 'ssr', name: '전설의 맹세', rarity: 'SSR', rate: 1.2, row: [53, 32, 12.2, 1.6, 0, 0], pity: 80,
-    rotation: ['torben', 'morkan', 'belisa', 'targon', 'isolde', 'arden'],
   },
 ];
 export const BANNER_MAP = Object.fromEntries(BANNERS.map((b) => [b.id, b])) as Record<BannerId, BannerDef>;

@@ -63,12 +63,14 @@ export interface OfferView {
   rate: number;
 }
 
-/** id는 `종류:단계` */
-export function offerView(id: string): OfferView | null {
+/** id는 `종류:단계`. 픽업 소환이 아직 잠겨 있으면 픽업 소환권 대신 같은 값의 소환권을 담는다. */
+export function offerView(id: string, pickup = true): OfferView | null {
   const [kind, level] = id.split(':');
   const def = OFFERS[kind as OfferKind];
   if (!def) return null;
-  const reward = mergeRewards([def.reward(Math.max(1, Number(level) || 1))]);
+  const base = def.reward(Math.max(1, Number(level) || 1));
+  const { pickup: passes = 0, ...rest } = base;
+  const reward = mergeRewards(pickup || !passes ? [base] : [rest, { ticket: Math.ceil((passes * (DIA_VALUE.pickup ?? 0)) / (DIA_VALUE.ticket ?? 1)) }]);
   const value = rewardValue(reward);
   const price = Math.max(1, Math.floor(value / def.ratio));
   // 값을 내림하므로 실제 효율은 언제나 표시한 값 이상이다.
