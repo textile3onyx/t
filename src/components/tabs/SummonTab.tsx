@@ -1,6 +1,7 @@
 import { BookHeart, CircleHelp, Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { HEROES, MAX_STAR, STAR_COST } from '@/data/heroes';
+import { getHero, HEROES } from '@/data/heroes';
+import { canPromote } from '@/data/stars';
 import { PICKUP_LEVEL, SUMMON_COST_DIA, SUMMON_COUNTS, SUMMON_MAX, SUMMON_THRESHOLDS, summonLevel, summonRow } from '@/data/summon';
 import { ensureOpen, openSheet } from '@/hooks/navigate';
 import { play } from '@/core/sound';
@@ -81,7 +82,7 @@ export function SummonTab() {
   const wanted = useUi((s) => s.summonView);
   const view = open ? wanted : 'normal';
   const pickup = useGame((s) => s.pickup);
-  const ready = useGame((s) => Object.values(s.heroes).some((h) => h.star < MAX_STAR && h.shards >= (STAR_COST[h.star - 1] ?? Infinity)));
+  const ready = useGame((s) => Object.entries(s.heroes).some(([id, h]) => canPromote(getHero(id).rarity, h)));
   const skipSummon = useGame((s) => s.settings.skipSummon);
   const setSettings = useGame((s) => s.setSettings);
   const [shown, setShown] = useState<Shown | null>(null);

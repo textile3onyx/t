@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { BOND_MAX, BOND_SCALE, BONDS, bondState, type BondDef } from '@/data/bonds';
 import { ELEMENTS } from '@/data/elements';
-import { COMPANIONS, getHero, HEROES, LEADER_ID, MAX_STAR, RARITIES, RARITY, STAR_COST } from '@/data/heroes';
+import { COMPANIONS, getHero, HEROES, LEADER_ID, RARITIES, RARITY } from '@/data/heroes';
+import { canPromote, MAX_STAR, STAR_COLORS, starColor, starCost } from '@/data/stars';
 import type { ModKey, Mods } from '@/data/mods';
 import { bondMods, collectionMods } from '@/engine/stats';
 import { useHeroName } from '@/hooks/useHeroName';
@@ -30,9 +31,9 @@ function HeroGrid({ onDetail }: { onDetail: (id: string) => void }) {
       <div className="mt-2 grid grid-cols-4 gap-2">
         {SORTED.map((h) => {
           const st = heroes[h.id];
-          const cost = st ? (STAR_COST[st.star - 1] ?? 0) : 0;
+          const cost = st ? starCost(h.rarity, st.star) : 0;
           const maxed = (st?.star ?? 0) >= MAX_STAR;
-          const ready = st !== undefined && !maxed && st.shards >= cost;
+          const ready = st !== undefined && canPromote(h.rarity, st);
           return (
             <button
               key={h.id}
@@ -86,7 +87,7 @@ function BondCard({ bond, onDetail }: { bond: BondDef; onDetail: (id: string) =>
               <button type="button" onClick={() => { play('tap'); onDetail(id); }} className="flex w-full flex-col items-center gap-0.5" aria-label={`${getHero(id).name} ${h ? `${h.star}성` : '미보유'}`}>
                 <HeroPortrait id={id} locked={!h} className="size-[46px]" />
                 <span className={`max-w-full truncate text-xs font-semibold ${h ? '' : 'text-bone-mute'}`}>{getHero(id).name}</span>
-                <span className={`text-xs leading-none font-bold ${h ? 'text-gold' : 'text-bone-mute'}`}>{h ? `★${h.star}` : '없음'}</span>
+                <span className={`text-xs leading-none font-bold ${h ? '' : 'text-bone-mute'}`} style={h ? { color: STAR_COLORS[starColor(h.star)]?.color } : undefined}>{h ? `★${h.star}` : '없음'}</span>
               </button>
             </li>
           );

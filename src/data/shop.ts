@@ -64,7 +64,7 @@ export interface ExchangeDef {
   /** 주간 한도. 칭호는 한 번만 살 수 있어 한도가 없다. */
   limit?: number;
   reward?: Reward;
-  /** ★5가 아닌 보유 영웅 하나의 조각 10개 */
+  /** ★20이 아닌 보유 영웅 하나의 조각 10개 */
   shards?: 'SSR' | 'UR';
   title?: string;
   need?: FeatureId;

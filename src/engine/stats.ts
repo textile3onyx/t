@@ -3,13 +3,14 @@ import { CLASSES, PASSIVE } from '../data/classes';
 import { ELEMENTS, ELEMENT_IDS, RAINBOW_SYNERGY, type ElementId } from '../data/elements';
 import { enhanceMult, PART_IDS, subMods } from '../data/equipment';
 import { growthBonus, growthValue } from '../data/growth';
-import { getHero, HERO_MAP, ownedValue, RARITY, STAR_POWER, starIndex, type HeroDef } from '../data/heroes';
+import { getHero, HERO_MAP, ownedValue, RARITY, type HeroDef } from '../data/heroes';
 import { addMods, scaleMods, type ModKey, type Mods } from '../data/mods';
 import { guildSkill } from '../data/guild';
 import { TITLE_MAP } from '../data/profile';
 import { rankOf } from '../data/ranks';
 import { relicMods } from '../data/relics';
 import { lookKey, SKIN_PARTS, skinMods, skinOf } from '../data/skins';
+import { STAR_POWER, starIndex, starMods } from '../data/stars';
 import { TACTICS } from '../data/tactics';
 import { clamp, safe } from '../lib/math';
 import type { Preset, PresetId, SaveState, SlotGear } from '../store/types';
@@ -215,7 +216,7 @@ export function computeParty(src: StatSource, presetId: PresetId): Party {
     const star = src.heroes[hero.id]?.star ?? 1;
     const cell = preset.cells[slot] ?? slot;
     const gear = gearStats(src.gear[slot]);
-    const mods = addMods(shared, gear.mods, columnDef(cell).mods);
+    const mods = addMods(shared, gear.mods, columnDef(cell).mods, starMods(hero.cls, star));
     if (hero.cls === 'swordsman') mods.counterRate = (mods.counterRate ?? 0) + PASSIVE.counterRate;
     if (hero.cls === 'guardian') mods.dmgReduce = (mods.dmgReduce ?? 0) + PASSIVE.guardianReduce;
     const stats = buildStats(

@@ -1,5 +1,6 @@
 import { CLASSES } from '../data/classes';
-import { getHero, LEADER_ID, RARITY, STAR_POWER, starIndex } from '../data/heroes';
+import { getHero, LEADER_ID, RARITY } from '../data/heroes';
+import { STAR_POWER, starIndex } from '../data/stars';
 import type { Preset, SaveState } from '../store/types';
 
 export type PresetError = 'leader' | 'full';

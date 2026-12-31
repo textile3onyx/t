@@ -1,9 +1,10 @@
 import { CLASSES, PASSIVE } from '../data/classes';
 import { COMPANIONS, heroName, rarityRank, type HeroDef } from '../data/heroes';
 import { getBoss, getMonster, type MonsterDef } from '../data/monsters';
-import type { Mods } from '../data/mods';
+import { addMods } from '../data/mods';
 import { rankOf, TRIAL } from '../data/ranks';
 import { BOSS_TIER, bossTier, enemyScale, ENEMY, themeOf, type EnemyScale } from '../data/stages';
+import { starMods } from '../data/stars';
 import { mulberry32, pick, powSafe, safe, shuffle, type Rng } from '../lib/math';
 import type { UnitInit } from './battle';
 import { columnDef } from './formation';
@@ -178,9 +179,9 @@ export function arenaUnits(foe: ArenaFoe): { units: UnitInit[]; cp: number } {
   const flat = peerFlat(foe.power);
   let cp = 0;
   const units = foe.heroes.map(({ hero, cell, star }): UnitInit => {
-    const mods: Mods = { ...columnDef(cell).mods };
-    if (hero.cls === 'swordsman') mods.counterRate = PASSIVE.counterRate;
-    if (hero.cls === 'guardian') mods.dmgReduce = PASSIVE.guardianReduce;
+    const mods = addMods(columnDef(cell).mods, starMods(hero.cls, star));
+    if (hero.cls === 'swordsman') mods.counterRate = (mods.counterRate ?? 0) + PASSIVE.counterRate;
+    if (hero.cls === 'guardian') mods.dmgReduce = (mods.dmgReduce ?? 0) + PASSIVE.guardianReduce;
     const stats = buildStats(hero, star, { ...flat, critRate: 0.05, critDmg: 0.2 }, mods);
     cp += combatPower(stats);
     return {

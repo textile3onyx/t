@@ -1,8 +1,9 @@
 import { Check, Crown, Lock } from 'lucide-react';
 import { FEATURE_MAP, unlockMark } from '@/data/features';
-import { MAX_STAR, RARITY, SHARDS_PER_DUPLICATE } from '@/data/heroes';
+import { RARITY } from '@/data/heroes';
 import { TITLE_MAP } from '@/data/profile';
 import { EXCHANGE, type ExchangeDef } from '@/data/shop';
+import { MAX_STAR, SHARDS_PER_DUPLICATE } from '@/data/stars';
 import { play } from '@/core/sound';
 import { showGain } from '@/hooks/navigate';
 import { useHeroName } from '@/hooks/useHeroName';
@@ -14,7 +15,7 @@ import { GameIcon } from '../ui/GameIcon';
 import { useRewardItems } from '../ui/rewardView';
 
 const PAY = {
-  essence: { icon: 'essence', name: '영웅의 정수', how: '★5 영웅에게 남은 조각을 바꾸면 얻습니다.' },
+  essence: { icon: 'essence', name: '영웅의 정수', how: '영웅을 ★6부터 승급할 때마다 얻습니다. ★20에 남은 조각도 바꿀 수 있습니다.' },
   coin: { icon: 'duel', name: '결투 주화', how: '결투를 하거나 매일 등급 보상을 받으면 얻습니다.' },
 } as const;
 

@@ -1,6 +1,6 @@
 import { Star } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { MAX_STAR } from '@/data/heroes';
+import { STAR_COLORS, STARS_PER_COLOR, starColor, starIndex } from '@/data/stars';
 import { formatNumber, formatPercent } from '@/lib/format';
 import { useGame } from '@/store/gameStore';
 
@@ -39,12 +39,16 @@ export function Bar({ value, color, className = 'h-2', label }: { value: number;
   );
 }
 
+/** 별 다섯 칸. 새 색의 별이 앞에서부터 이전 색을 덮는다. 0이면 빈칸만 그린다. */
 export function Stars({ star, size = 11 }: { star: number; size?: number }) {
+  const color = starColor(star);
+  const lit = star < 1 ? 0 : (starIndex(star) % STARS_PER_COLOR) + 1;
   return (
     <span className="inline-flex" role="img" aria-label={`${star}성`}>
-      {Array.from({ length: MAX_STAR }, (_, i) => (
-        <Star key={i} size={size} strokeWidth={1.6} className={i < star ? 'fill-gold text-[#8a5a10]' : 'fill-black/40 text-black/50'} />
-      ))}
+      {Array.from({ length: STARS_PER_COLOR }, (_, i) => {
+        const c = STAR_COLORS[i < lit ? color : color - 1];
+        return <Star key={i} size={size} strokeWidth={1.6} fill={c?.color} color={c?.edge} className={c ? '' : 'fill-black/40 text-black/50'} />;
+      })}
     </span>
   );
 }

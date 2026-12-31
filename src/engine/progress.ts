@@ -5,7 +5,8 @@ import { DUNGEON_IDS } from '../data/dungeons';
 import { ANVIL_EXP, ANVIL_MAX, anvilUpgradeGold } from '../data/equipment';
 import { featuresAt, openSlots, type FeatureId } from '../data/features';
 import { GROWTH } from '../data/growth';
-import { HEROES, MAX_STAR, STAR_COST } from '../data/heroes';
+import { getHero, HEROES } from '../data/heroes';
+import { canPromote } from '../data/stars';
 import {
   ACHIEVEMENTS, achievementTarget, CHEST_POINTS, DAILY_CHESTS, DAILY_QUESTS, isStateKind, PASS_LENGTH, passStep, WEEKLY_CHESTS, WEEKLY_QUESTS,
   type AchievementDef, type CounterId, type Counts, type GuideContext, type GuideQuest, type QuestDef,
@@ -217,7 +218,7 @@ export const ALERTS = {
   },
   summon: (s: SaveState) =>
     s.ticket + Math.floor(s.dia / SUMMON_COST_DIA) >= 10 || summonBonusReady(s) || (isOpen(s, 'pickup') && s.pickup >= 10) ||
-    Object.values(s.heroes).some((h) => h.star < MAX_STAR && h.shards >= (STAR_COST[h.star - 1] ?? Infinity)),
+    Object.entries(s.heroes).some(([id, h]) => canPromote(getHero(id).rarity, h)),
   field: (s: SaveState) => dungeonAlert(s) || (isOpen(s, 'arena') && arenaAlert(s)),
   shop: (s: SaveState) => !s.shop.free || monthlyReady(s),
   guild: (s: SaveState) => isOpen(s, 'guild') && guildAlert(s),

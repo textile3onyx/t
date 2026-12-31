@@ -10,8 +10,9 @@ import {
 import { FEATURE_IDS, FEATURES, openSlots } from '../data/features';
 import { GROWTH, type GrowthId } from '../data/growth';
 import {
-  COMPANIONS, HERO_MAP, LEADER_ID, MAX_STAR, SHARDS_PER_DUPLICATE, STAR_COST, SUMMON_POOL, SURPLUS_ESSENCE, type HeroDef,
+  COMPANIONS, HERO_MAP, LEADER_ID, SUMMON_POOL, type HeroDef,
 } from '../data/heroes';
+import { canPromote, MAX_STAR, SHARDS_PER_DUPLICATE, starCost, starEssence, SURPLUS_ESSENCE } from '../data/stars';
 import {
   ATTEND_REWARD, COOP_CHESTS, DONATE, GUILD_FOUND_DIA, GUILD_SHOP, GUILD_SKILL_MAX, guildSkill, guildSkillCost, GUILDS, HELP, raidReward, RAID,
   type CrestId, type GuildSkillId,
@@ -223,7 +224,7 @@ function anvilExp(s: SaveState, gain: number): number {
   return gainAnvilExp(s.anvilLevel + (s.anvilEnd > 0 ? 1 : 0), s.anvilExp, gain);
 }
 
-/** 영웅 하나를 얻는다. 중복이면 조각이 되고, ★5의 조각은 교환소에서 정수로 바꾼다. heroes를 직접 고친다. */
+/** 영웅 하나를 얻는다. 중복이면 조각이 되고, ★20의 조각은 교환소에서 정수로 바꾼다. heroes를 직접 고친다. */
 function gainHero(heroes: SaveState['heroes'], hero: HeroDef): SummonResult {
   const owned = heroes[hero.id];
   if (!owned) {
@@ -262,7 +263,7 @@ function unlockAt(s: SaveState): Partial<SaveState> {
   return { ...grant(s, gift), unlocked: [...s.unlocked, ...fresh], celebrate: [...s.celebrate, ...fresh] };
 }
 
-/** ★5 영웅에게 남은 조각을 모두 바꾸면 받는 정수 */
+/** ★20 영웅에게 남은 조각을 모두 바꾸면 받는 정수 */
 export function surplusEssence(heroes: SaveState['heroes']): number {
   let sum = 0;
   for (const [id, h] of Object.entries(heroes)) {
@@ -272,7 +273,7 @@ export function surplusEssence(heroes: SaveState['heroes']): number {
   return sum;
 }
 
-/** 조각 보따리가 고를 수 있는 영웅: 가지고 있고 아직 ★5가 아닌 해당 등급 */
+/** 조각 보따리가 고를 수 있는 영웅: 가지고 있고 아직 ★20이 아닌 해당 등급 */
 export function shardTargets(heroes: SaveState['heroes'], rarity: 'SSR' | 'UR'): HeroDef[] {
   return COMPANIONS.filter((h) => h.rarity === rarity && (heroes[h.id]?.star ?? MAX_STAR) < MAX_STAR);
 }
@@ -601,10 +602,13 @@ export const useGame = create<GameState>()(
         promote: (heroId) => {
           const s = get();
           const hero = s.heroes[heroId];
-          if (!hero || hero.star >= MAX_STAR) return false;
-          const cost = STAR_COST[hero.star - 1] ?? Infinity;
-          if (hero.shards < cost) return false;
-          set({ heroes: { ...s.heroes, [heroId]: { star: hero.star + 1, shards: hero.shards - cost } }, ...bump(s, { star: 1 }) });
+          const def = HERO_MAP.get(heroId);
+          if (!hero || !def || !canPromote(def.rarity, hero)) return false;
+          set({
+            heroes: { ...s.heroes, [heroId]: { star: hero.star + 1, shards: hero.shards - starCost(def.rarity, hero.star) } },
+            essence: s.essence + (def.leader ? 0 : starEssence(def.rarity, hero.star)),
+            ...bump(s, { star: 1 }),
+          });
           return true;
         },
 

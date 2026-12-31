@@ -1,6 +1,7 @@
 import type { ClassId } from './classes';
 import type { ElementId } from './elements';
 import type { ModKey } from './mods';
+import { STAR_OWNED, starIndex } from './stars';
 
 export type Rarity = 'N' | 'UC' | 'R' | 'SR' | 'SSR' | 'UR';
 
@@ -483,21 +484,6 @@ export const COMPANIONS: readonly HeroDef[] = HEROES.filter((h) => !h.leader);
 export const SUMMON_POOL = Object.fromEntries(
   RARITIES.map((r) => [r, COMPANIONS.filter((h) => h.rarity === r)]),
 ) as Record<Rarity, HeroDef[]>;
-
-export const MAX_STAR = 5;
-/** ★n → ★n+1에 드는 조각 */
-export const STAR_COST: readonly number[] = [20, 50, 100, 200];
-/** 출격 능력치 배율. ★5 R(1.75)이 ★1 UR(1.9)을 넘지 않게 잡았다. */
-export const STAR_POWER: readonly number[] = [1, 1.15, 1.32, 1.52, 1.75];
-/** 보유 효과 배율 */
-export const STAR_OWNED: readonly number[] = [1, 1.8, 2.8, 4.2, 6.5];
-export const SHARDS_PER_DUPLICATE = 10;
-/** ★5 이후에 쌓인 조각 10개를 교환소에서 바꿔 주는 영웅의 정수 */
-export const SURPLUS_ESSENCE: Record<Rarity, number> = { N: 1, UC: 2, R: 5, SR: 15, SSR: 60, UR: 250 };
-
-export function starIndex(star: number): number {
-  return Math.min(MAX_STAR, Math.max(1, Math.floor(star))) - 1;
-}
 
 export function ownedValue(hero: HeroDef, star: number): number {
   const base = RARITY[hero.rarity].owned * (hero.owned === 'critDmg' ? 2 : 1);
