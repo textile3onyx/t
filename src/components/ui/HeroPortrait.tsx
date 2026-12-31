@@ -3,6 +3,7 @@ import { ELEMENTS } from '@/data/elements';
 import { getHero, LEADER_ID, RARITY } from '@/data/heroes';
 import { leaderLook } from '@/engine/stats';
 import type { PoseId } from '@/render/heroSprite';
+import { onSheet } from '@/render/spriteAssets';
 import { drawFrame, heroFrame, heroPicture } from '@/render/sprites';
 import { useGame } from '@/store/gameStore';
 
@@ -56,6 +57,8 @@ export function HeroArt({ id, className, full = false, look }: { id: string; cla
     draw();
     const watch = new ResizeObserver(draw);
     watch.observe(canvas);
+    // 전설·신화 동료의 그림은 첫 화면보다 늦게 온다. 도착하면 그 그림으로 다시 그린다.
+    const off = onSheet(draw);
     const still = !full || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer = still ? 0 : window.setInterval(() => {
       n += 1;
@@ -63,6 +66,7 @@ export function HeroArt({ id, className, full = false, look }: { id: string; cla
     }, 260);
     return () => {
       watch.disconnect();
+      off();
       window.clearInterval(timer);
     };
   }, [id, full, worn]);

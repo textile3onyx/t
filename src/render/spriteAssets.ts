@@ -101,7 +101,7 @@ export function sliceAndCleanCell(
 // ── 시트와 칸 이름 ──────────────────────────────────────────────
 export type SheetId =
   | 'bg_night' | 'heroes_sheet' | 'monsters_sheet' | 'smear_vfx' | 'forge_props' | 'gear_icons'
-  | 'allies_sheet' | 'item_icons' | 'bosses_sheet' | 'yokai_wild' | 'yokai_haunt'
+  | 'allies_sheet' | 'item_icons' | 'bosses_sheet' | 'yokai_wild' | 'yokai_haunt' | 'allies_ur' | 'allies_ssr'
   | 'bg_frost' | 'bg_fungal' | 'bg_cathedral' | 'bg_abyss';
 
 /** 실제 파일 이름(확장자 포함). vite.config.ts가 빌드할 때 public/sprites/를 읽어 채운다. */
@@ -122,6 +122,7 @@ interface CellSpec {
 const quad = (sheet: SheetId, col: number, row: number, flipX = false): CellSpec => ({ sheet, cols: 2, rows: 2, col, row, flipX });
 const icon = (col: number, row: number): CellSpec => ({ sheet: 'gear_icons', cols: 3, rows: 2, col, row });
 const item = (col: number, row: number): CellSpec => ({ sheet: 'item_icons', cols: 4, rows: 4, col, row });
+const legend = (col: number, row: number): CellSpec => ({ sheet: 'allies_ssr', cols: 3, rows: 2, col, row });
 
 export const CELLS = {
   dokkaebi: quad('heroes_sheet', 0, 0),
@@ -153,6 +154,18 @@ export const CELLS = {
   sansam: quad('allies_sheet', 1, 0),
   bulgasari: quad('allies_sheet', 0, 1),
   sindansu: quad('allies_sheet', 1, 1),
+  // 신화 동료: 해오, 벽라, 아라, 묵현
+  haeo: quad('allies_ur', 0, 0),
+  byeokra: quad('allies_ur', 1, 0),
+  ara: quad('allies_ur', 0, 1),
+  mukhyeon: quad('allies_ur', 1, 1),
+  // 전설 동료: 금강, 묵갑, 월하 / 적두, 뇌공, 설화
+  geumgang: legend(0, 0),
+  mukgap: legend(1, 0),
+  wolha: legend(2, 0),
+  jeokdu: legend(0, 1),
+  noegong: legend(1, 1),
+  seolhwa: legend(2, 1),
   // 제 그림이 있는 보스
   imugi: quad('bosses_sheet', 0, 0),
   dangsan: quad('bosses_sheet', 1, 0),
@@ -232,6 +245,13 @@ export function sceneImage(theme: ThemeId): HTMLImageElement | null {
 }
 
 const fetching = new Map<SheetId, Promise<void>>();
+const arrivals = new Set<() => void>();
+
+/** 시트가 한 장 도착할 때마다 부른다. 한 번 그리고 마는 초상화가 늦게 온 그림으로 다시 그리는 데 쓴다. 돌려주는 함수로 끊는다. */
+export function onSheet(tell: () => void): () => void {
+  arrivals.add(tell);
+  return () => void arrivals.delete(tell);
+}
 
 /** 시트 한 장을 받는다. 저장소에 없거나 실패하면 그 시트만 빠지고, 그 자리는 대신할 그림이 맡는다. */
 function fetchSheet(id: SheetId): Promise<void> {
@@ -241,7 +261,10 @@ function fetchSheet(id: SheetId): Promise<void> {
   if (!job) {
     const img = new Image();
     img.src = `${import.meta.env.BASE_URL}sprites/${encodeURIComponent(file)}`;
-    job = img.decode().then(() => void images.set(id, img), () => console.warn(`스프라이트 시트를 불러오지 못했습니다: ${file}`));
+    job = img.decode().then(() => {
+      images.set(id, img);
+      for (const tell of arrivals) tell();
+    }, () => console.warn(`스프라이트 시트를 불러오지 못했습니다: ${file}`));
     fetching.set(id, job);
   }
   return job;
@@ -249,8 +272,8 @@ function fetchSheet(id: SheetId): Promise<void> {
 
 /** 첫 화면이 그리는 시트. 창과 목록이 한 번 그리고 마는 그림(동료·아이콘)은 모두 여기에 든다. */
 const FIRST: readonly SheetId[] = ['bg_night', 'heroes_sheet', 'monsters_sheet', 'smear_vfx', 'forge_props', 'gear_icons', 'allies_sheet', 'item_icons'];
-/** 전투 화면만 쓰는 시트. 함께 받기 시작하되 기다리지 않고, 도착하기 전에는 옛 그림이 대신 선다. */
-const LATER: readonly SheetId[] = ['bosses_sheet', 'yokai_wild', 'yokai_haunt'];
+/** 첫 화면에 없어도 되는 시트(전투의 요괴, 한참 뒤에야 얻는 전설·신화 동료). 함께 받기 시작하되 기다리지 않고, 도착하기 전에는 옛 그림이 대신 선다. */
+const LATER: readonly SheetId[] = ['bosses_sheet', 'yokai_wild', 'yokai_haunt', 'allies_ur', 'allies_ssr'];
 
 let loading: Promise<void> | null = null;
 

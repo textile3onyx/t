@@ -12,7 +12,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC, DST = ROOT / 'art/sprites', ROOT / 'public/sprites'
 SHEETS = ['heroes_sheet', 'monsters_sheet', 'smear_vfx', 'forge_props', 'gear_icons']
 # 칸을 넘나들거나 옅은 막이 낀 채로 받은 시트. 그림을 덩어리째 찾아 제 칸 한가운데로 옮겨 담는다. (열, 행)
-GRIDS = {'bosses_sheet': (2, 2), 'yokai_wild': (2, 2), 'yokai_haunt': (2, 2), 'allies_sheet': (2, 2), 'item_icons': (4, 4)}
+GRIDS = {
+    'bosses_sheet': (2, 2), 'yokai_wild': (2, 2), 'yokai_haunt': (2, 2), 'allies_sheet': (2, 2), 'item_icons': (4, 4),
+    'allies_ur': (2, 2), 'allies_ssr': (3, 2),
+}
 # 지역 배경. bg_night와 같은 구도(하늘·건물, 그 아래 돌마당 한 줄)여야 한다.
 SCENES = ['bg_frost', 'bg_fungal', 'bg_cathedral', 'bg_abyss']
 # 이보다 작은 덩어리는 생성 도구가 남긴 티끌로 보고 버린다(픽셀 수).

@@ -143,6 +143,16 @@ const HERO_ART: Partial<Record<string, { cell: CellId; scale: number }>> = {
   doto: { cell: 'sansam', scale: 0.92 },
   bronte: { cell: 'bulgasari', scale: 1 },
   silvar: { cell: 'sindansu', scale: 1.04 },
+  elkarion: { cell: 'haeo', scale: 1 },
+  reivine: { cell: 'byeokra', scale: 1.05 },
+  nasra: { cell: 'ara', scale: 1.04 },
+  orpheon: { cell: 'mukhyeon', scale: 1.04 },
+  arden: { cell: 'geumgang', scale: 1.08 },
+  morkan: { cell: 'mukgap', scale: 1.06 },
+  belisa: { cell: 'wolha', scale: 1 },
+  targon: { cell: 'jeokdu', scale: 1.1 },
+  torben: { cell: 'noegong', scale: 1.1 },
+  isolde: { cell: 'seolhwa', scale: 1.02 },
 };
 
 /** 그 동료만의 그림. 시트가 없으면 null */
@@ -158,7 +168,8 @@ export function heroPicture(id: string, worn: string | undefined, h: number): HT
   const src = sprite(heroCell(id));
   if (!src) return null;
   const size = Math.max(1, Math.round(h));
-  return tinted(`p:${id}:${worn ?? ''}:${size}`, () => {
+  // 늦게 도착한 제 그림으로 바뀔 수 있으므로 열쇠에 칸 이름을 넣는다.
+  return tinted(`p:${id}:${heroCell(id)}:${worn ?? ''}:${size}`, () => {
     const look = lookOf(id, worn);
     // 내 캐릭터는 무기·탈·도포의 색을 부위마다 따로 입고, 동료는 타고난 옷 색을 옅게 입는다.
     if (id === LEADER_ID) return fitHeight(worn ? dyeLeader(src, worn, look) : src, size);
@@ -186,7 +197,7 @@ export function heroFigure(id: string, pose: PoseId, zoom: number, px: number): 
   const tall = TALL * 1.4 * (f.tall / stand) * zoom;
   const img = heroPicture(id, undefined, tall * px)!;
   const k = tall / img.height;
-  return { ...f, key: `big:${id}`, img, white: img, x: img.width / 2, y: img.height, tall, wide: img.width * k, k };
+  return { ...f, key: `big:${id}:${heroCell(id)}`, img, white: img, x: img.width / 2, y: img.height, tall, wide: img.width * k, k };
 }
 
 /** 실루엣에서 빛나는 두 눈. 발밑 가운데에서 잰 [왼눈 x, 오른눈 x, 높이] (키에 대한 비율) */
@@ -212,6 +223,17 @@ const ART_EYES: Partial<Record<CellId, readonly [number, number, number]>> = {
   // 옆얼굴이라 눈이 하나만 보인다. 두 점을 붙여 한 눈으로 그린다.
   bulgasari: [0.11, 0.14, 0.795],
   sindansu: [0.004, 0.086, 0.655],
+  // 비스듬한 옆얼굴 넷은 한쪽 눈만 보인다.
+  haeo: [0.01, 0.04, 0.696],
+  byeokra: [-0.015, 0.012, 0.7],
+  ara: [-0.025, 0.003, 0.725],
+  mukhyeon: [-0.044, -0.016, 0.782],
+  geumgang: [0.077, 0.163, 0.69],
+  mukgap: [0.037, 0.102, 0.682],
+  wolha: [0.035, 0.112, 0.691],
+  jeokdu: [0.061, 0.151, 0.704],
+  noegong: [0.002, 0.095, 0.563],
+  seolhwa: [0.071, 0.146, 0.732],
 };
 
 /** 프레임을 발밑 (x, y)에 찍는다. img는 원본·실루엣·잔상처럼 같은 크기의 그림이면 무엇이든 된다. */
@@ -244,7 +266,7 @@ export const TALL = 22;
 export function heroFrame(id: string, worn: string | undefined, pose: PoseId): Frame {
   if (sprite(heroCell(id))) {
     const tall = stand * (id === LEADER_ID ? 1.05 : (RARITY_SCALE[RARITIES.indexOf(getHero(id).rarity)] ?? 1) * (ownArt(id)?.scale ?? 1));
-    return sheetFrame(`h:${id}:${worn ?? ''}`, pose, tall, (h) => heroPicture(id, worn, h)!);
+    return sheetFrame(`h:${id}:${heroCell(id)}:${worn ?? ''}`, pose, tall, (h) => heroPicture(id, worn, h)!);
   }
   return keep(`h:${id}:${worn ?? ''}:${pose}`, () => ({
     sheet: drawHero(lookOf(id, worn), pose, motionOf(getHero(id).cls)), x: HERO_BOX.x, y: HERO_BOX.y, tall: TALL, wide: 18,
