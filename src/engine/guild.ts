@@ -1,4 +1,5 @@
 import {
+  guildHelpers, HELP, type Helper,
   ATTEND_POINTS, COOP_CHESTS, DONATE, GUILD_SKILL_IDS, GUILD_SKILL_MAX, guildMembers, guildSkillCost, GUILDS, memberDay, RAID,
   type GuildMember, type MemberDay,
 } from '../data/guild';
@@ -96,6 +97,23 @@ export function guildLevel(g: GuildState, now = Date.now()): number {
   const days = Math.max(0, (now - g.joined) / 86400000);
   return base + Math.floor(Math.sqrt((g.points + days * 260) / 600));
 }
+
+// ── 모루 승급 지원 ───────────────────────────────────────────
+/** 지금 승급에 도우러 오는 단원들. 부탁하지 않았거나 이미 끝난 승급이면 비어 있다. */
+export function helpersOf(s: Pick<SaveState, 'guild' | 'anvilLevel' | 'anvilEnd'>): Helper[] {
+  const { id, name, help } = s.guild;
+  if (!id || !help || help.anvil !== s.anvilLevel || s.anvilEnd <= 0) return [];
+  return guildHelpers(`${id}:${name}`, guildZeal(s.guild), help.at);
+}
+
+/** 다시 부탁할 수 있을 때까지 남은 시간(ms). 새 승급을 시작하면 바로 부탁할 수 있다. */
+export function helpWait(s: Pick<SaveState, 'guild' | 'anvilLevel'>, now = Date.now()): number {
+  const { help } = s.guild;
+  return help && help.anvil === s.anvilLevel ? Math.max(0, help.at + HELP.cooldown - now) : 0;
+}
+
+/** 오늘 직접 싸운 기록이 있으면 남은 토벌을 그 피해로 끝낼 수 있다. */
+export const raidSweepable = (g: GuildState): boolean => g.id !== null && g.today.tries > 0 && g.today.tries < RAID.tries && g.today.best > 0;
 
 // ── 할 일 ──────────────────────────────────────────────────
 export function guildChestsReady(g: GuildState, now = Date.now()): number {

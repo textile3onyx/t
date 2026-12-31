@@ -2,7 +2,7 @@ import { mergeRewards, type Reward, type RewardKey } from './rewards';
 
 /** 특가의 정가. 상점에서 같은 물건을 살 때 드는 레드 다이아로 환산한다(1개당). */
 export const DIA_VALUE: Partial<Record<RewardKey, number>> = {
-  kills: 0.15, dia: 1, ticket: 100, box: 12, stone: 3, scroll: 7.5, haste: 13, pickup: 150, relicTicket: 200, key: 150, memory: 20, pickSR: 3000,
+  kills: 0.15, dia: 1, ticket: 100, box: 12, stone: 3, scroll: 7.5, haste: 13, pickup: 150, key: 150, memory: 20, pickSR: 3000,
 };
 
 export function rewardValue(r: Reward): number {
@@ -11,14 +11,14 @@ export function rewardValue(r: Reward): number {
   return Math.round(sum);
 }
 
-export type OfferKind = 'chapter' | 'firstSR' | 'firstSSR' | 'firstUR' | 'anvil4' | 'anvil7' | 'anvil10' | 'stuck' | 'rank' | 'guild';
+export type OfferKind = 'chapter' | 'firstSSR' | 'firstUR' | 'anvil5';
 
 export interface OfferDef {
   kind: OfferKind;
   name: string;
   line: string;
   color: string;
-  /** level은 챕터 번호나 계급 번호. 나머지는 1 */
+  /** level은 챕터 번호. 나머지는 1 */
   reward: (level: number) => Reward;
   /** 정가 ÷ 판매가 */
   ratio: number;
@@ -26,15 +26,11 @@ export interface OfferDef {
 
 const up = (n: number, level: number, step: number, max: number) => Math.min(max, Math.round(n + (level - 1) * step));
 
-/** 조건을 처음 채운 순간 한 번 뜨고 두 시간 뒤에 사라진다. */
+/** 조건을 처음 채운 순간 전투 화면 옆 아이콘에 불이 들어오고 두 시간 뒤에 사라진다. 창은 스스로 뜨지 않는다. */
 export const OFFERS: Record<OfferKind, OfferDef> = {
   chapter: {
     kind: 'chapter', name: '토벌대장의 전리품', line: '챕터 보스가 지키던 수레가 통째로 남았습니다.', color: '#ffb347', ratio: 8,
     reward: (c) => ({ pickup: up(3, c, 1, 8), box: up(15, c, 5, 50), haste: up(6, c, 2, 20) }),
-  },
-  firstSR: {
-    kind: 'firstSR', name: '영웅의 첫 봉급', line: '이름난 용병이 합류했습니다. 먹이고 입힐 물자가 필요합니다.', color: '#b583ea', ratio: 10,
-    reward: () => ({ ticket: 6, stone: 40, box: 15 }),
   },
   firstSSR: {
     kind: 'firstSSR', name: '전설을 맞는 연회', line: '전설이 문을 두드린 날에만 여는 창고입니다.', color: '#f0b849', ratio: 10,
@@ -42,31 +38,11 @@ export const OFFERS: Record<OfferKind, OfferDef> = {
   },
   firstUR: {
     kind: 'firstUR', name: '신화의 봉헌물', line: '왕국 전체가 소식을 듣고 보내온 공물입니다.', color: '#ff5d5d', ratio: 12,
-    reward: () => ({ pickup: 15, relicTicket: 5, box: 60, haste: 20 }),
+    reward: () => ({ pickup: 15, memory: 50, box: 60, haste: 20 }),
   },
-  anvil4: {
-    kind: 'anvil4', name: '뜨거운 모루 보급', line: '영웅 등급이 열렸습니다. 불이 식기 전에 두드리세요.', color: '#ff8a4a', ratio: 9,
-    reward: () => ({ box: 35, haste: 10, stone: 30 }),
-  },
-  anvil7: {
-    kind: 'anvil7', name: '장인의 밤샘 작업', line: '전설 등급을 노리는 대장장이에게 풀무와 상자를 보냅니다.', color: '#ff8a4a', ratio: 10,
-    reward: () => ({ box: 60, haste: 24, stone: 60 }),
-  },
-  anvil10: {
-    kind: 'anvil10', name: '신화를 두드리는 자', line: '신화 등급에 손이 닿았습니다. 마지막 망치질까지 책임집니다.', color: '#ff5d5d', ratio: 12,
-    reward: () => ({ box: 120, haste: 48, stone: 120 }),
-  },
-  stuck: {
-    kind: 'stuck', name: '벽 앞의 지원 보급', line: '세 번 연달아 쓰러졌습니다. 후방에서 물자를 보냈습니다.', color: '#7fd0ff', ratio: 8,
-    reward: () => ({ kills: 150, box: 12, stone: 20 }),
-  },
-  rank: {
-    kind: 'rank', name: '서임 축하 하사품', line: '새 계급에 어울리는 장비를 갖추라는 하사품입니다.', color: '#a9e88a', ratio: 9,
-    reward: (r) => ({ box: up(20, r, 5, 50), stone: up(30, r, 15, 120), ticket: up(3, r, 1, 8) }),
-  },
-  guild: {
-    kind: 'guild', name: '입단 환영 꾸러미', line: '새 단원에게만 열어 주는 기사단 창고입니다.', color: '#79d6c4', ratio: 9,
-    reward: () => ({ box: 20, haste: 8, ticket: 4 }),
+  anvil5: {
+    kind: 'anvil5', name: '장인의 밤샘 작업', line: '여기부터는 몇 시간씩 걸립니다. 풀무와 상자를 넉넉히 보냅니다.', color: '#ff8a4a', ratio: 10,
+    reward: () => ({ box: 45, haste: 18, stone: 50 }),
   },
 };
 
@@ -77,8 +53,6 @@ export const OFFER_MAX = 4;
 /** 하루에 쓸 수 있는 무료 광고 시청 티켓 */
 export const AD_TICKETS = 2;
 export const AD_SECONDS = 3;
-/** 보스에게 연달아 이만큼 지면 지원 보급이 뜬다. 하루 한 번 */
-export const STUCK_LOSSES = 3;
 
 export interface OfferView {
   def: OfferDef;

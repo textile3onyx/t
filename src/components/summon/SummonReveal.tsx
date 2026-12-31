@@ -2,14 +2,17 @@ import { ChevronsRight } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ELEMENTS } from '@/data/elements';
+import { CUTSCENES } from '@/data/cutscenes';
 import { getHero, RARITIES, RARITY, rarityRank, type Rarity } from '@/data/heroes';
 import { play, type Sfx } from '@/core/sound';
+import { runStage } from '@/render/pixelStage';
 import { planCharge, SummonCircle } from '@/render/summonCircle';
 import { useGame, type SummonResult } from '@/store/gameStore';
 import { BragButton } from '../ui/BragButton';
 import { Button } from '../ui/Button';
 import { HeroArt } from '../ui/HeroPortrait';
 import { useDialog } from '../ui/useDialog';
+import { CutsceneScreen } from './Cutscene';
 
 const SR = rarityRank('SR');
 const SSR = rarityRank('SSR');
@@ -30,37 +33,23 @@ function Charge({ best, onDone }: { best: number; onDone: () => void }) {
     done.current = onDone;
   });
   useEffect(() => {
-    const canvas = ref.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+    if (!ref.current) return;
     const circle = new SummonCircle(planCharge(chargeTier(best)), window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     play('summon');
     let rises = 0;
-    let raf = 0;
-    let last = performance.now();
-    const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return runStage(ref.current, 3, (ctx, w, h, dt) => {
       const event = circle.frame(ctx, w, h, dt);
       // 빛이 승격할 때마다 차징음이 한 단계씩 높아진다.
       if (event === 'rise') play(CHARGE[Math.min(rises++, CHARGE.length - 1)] ?? 'charge1');
       else if (event === 'burst') play(winSound(best));
       else if (event === 'done') {
         done.current();
-        return;
+        return false;
       }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+      return circle.offset;
+    });
   }, [best]);
-  return <canvas ref={ref} className="absolute inset-0 size-full" aria-hidden="true" />;
+  return <canvas ref={ref} className="absolute inset-0 size-full" style={{ imageRendering: 'pixelated' }} aria-hidden="true" />;
 }
 
 function Card({ result, open, onOpen, small, order }: { result: SummonResult; open: boolean; onOpen: () => void; small: boolean; order: number }) {
@@ -105,7 +94,7 @@ function Card({ result, open, onOpen, small, order }: { result: SummonResult; op
           className="flip-face flip-front overflow-hidden rounded-lg"
           style={{ background: `radial-gradient(circle at 50% 35%, ${el.color}88, transparent 65%), linear-gradient(180deg, ${el.deep}, ${r.deep})`, boxShadow: `inset 0 0 0 2px ${r.color}${rank >= SR ? `, 0 0 12px ${r.color}88` : ''}` }}
         >
-          {open && <HeroArt id={result.heroId} className="absolute inset-x-[4%] top-[4%] w-[92%]" />}
+          {open && <HeroArt id={result.heroId} className="absolute inset-x-[4%] top-[4%] aspect-square w-[92%]" />}
           <span className="absolute inset-x-0 bottom-0 bg-black/70 py-0.5 text-center">
             <span className={`block truncate px-0.5 leading-tight font-bold ${small ? 'text-[11px]' : 'text-[13px]'}`}>{hero.name}</span>
             <span className={`block leading-tight font-semibold ${small ? 'text-[11px]' : 'text-xs'} ${result.sure ? 'text-gold' : result.isNew ? 'text-patina' : 'text-bone-dim'}`}>
@@ -139,11 +128,16 @@ function Spotlight({ result, onClose }: { result: SummonResult; onClose: () => v
   );
 }
 
-/** 전체 화면 소환 연출: 소환진 차징 → 뒷면 카드 → 뒤집기 → 결과 */
+/** 전체 화면 소환 연출: 소환진 차징 → 처음 만난 고등급의 등장 장면 → 뒷면 카드 → 뒤집기 → 결과 */
 export function SummonReveal({ results, onClose, onAgain, againLabel }: { results: SummonResult[]; onClose: () => void; onAgain?: (() => void) | undefined; againLabel: string }) {
   const skipAlways = useGame((s) => s.settings.skipSummon);
   const setSettings = useGame((s) => s.setSettings);
+  // 처음 만난 고등급은 자동 스킵을 켜도 한 번은 등장 장면을 보여 준다. 설정에서 끌 수 있다.
+  const scenesOn = useGame((s) => s.settings.cutscene);
+  const [scenes, setScenes] = useState<readonly string[]>(() => (scenesOn ? results.filter((r) => r.isNew && CUTSCENES[r.heroId]).map((r) => r.heroId) : []));
+  const [staged] = useState(() => new Set(scenes));
   const [phase, setPhase] = useState<'charge' | 'cards'>(skipAlways ? 'cards' : 'charge');
+  const scene = phase === 'cards' ? scenes[0] : undefined;
   const [opened, setOpened] = useState<ReadonlySet<number>>(() => new Set(skipAlways ? results.keys() : []));
   const [auto, setAuto] = useState(false);
   const [spot, setSpot] = useState<SummonResult | null>(null);
@@ -157,8 +151,8 @@ export function SummonReveal({ results, onClose, onAgain, againLabel }: { result
     if (!r) return;
     setOpened((prev) => (prev.has(i) ? prev : new Set(prev).add(i)));
     play(rankOfResult(r) >= SR ? winSound(rankOfResult(r)) : 'flip');
-    if (isHighlight(r)) setSpot(r);
-  }, [results]);
+    if (isHighlight(r) && !staged.has(r.heroId)) setSpot(r);
+  }, [results, staged]);
 
   // 한 번에 뒤집기: 차례로 넘기다가 높은 등급에서 잠시 멈춘다.
   useEffect(() => {
@@ -176,17 +170,22 @@ export function SummonReveal({ results, onClose, onAgain, againLabel }: { result
   }, [spot]);
 
   const skip = useCallback(() => {
+    // 장면 도중에는 그 장면만 넘긴다.
+    if (scene) {
+      setScenes((list) => list.slice(1));
+      return;
+    }
     setPhase('cards');
     setSpot(null);
     setOpened(new Set(results.keys()));
-  }, [results]);
+  }, [results, scene]);
 
   useEffect(() => {
-    if (skipAlways) play(winSound(best));
+    if (skipAlways && staged.size === 0) play(winSound(best));
     // 처음 열릴 때 한 번만 울린다.
   }, []);
 
-  const { panel } = useDialog(done && !spot ? onClose : skip, true);
+  const { panel } = useDialog(done && !spot && !scene ? onClose : skip, true);
   const root = document.getElementById('overlay-root');
   if (!root) return null;
   const top = getHero(results.find((r) => rankOfResult(r) === best)?.heroId ?? '');
@@ -195,7 +194,7 @@ export function SummonReveal({ results, onClose, onAgain, againLabel }: { result
   const cols = results.length === 1 ? 'max-w-[190px] grid-cols-1' : many ? 'grid-cols-6 gap-1.5' : 'max-w-[360px] grid-cols-4 gap-3 [&>*:nth-child(9)]:col-start-2';
   return createPortal(
     <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label="소환 결과" className="pointer-events-auto absolute inset-0 flex animate-fade flex-col overflow-hidden bg-soot-950 outline-none">
-      {phase === 'charge' ? (
+      {scene ? <CutsceneScreen key={scene} id={scene} onEnd={skip} /> : phase === 'charge' ? (
         <>
           <Charge best={best} onDone={() => setPhase('cards')} />
           <p className="pointer-events-none absolute inset-x-0 bottom-[16%] text-center font-display text-lg font-bold text-bone/85">불씨가 응답하고 있습니다</p>
@@ -228,7 +227,7 @@ export function SummonReveal({ results, onClose, onAgain, againLabel }: { result
         </>
       )}
       {spot && <Spotlight key={spot.heroId + String(opened.size)} result={spot} onClose={() => setSpot(null)} />}
-      {(!done || spot) && (
+      {!scene && (!done || spot) && (
         <button type="button" onClick={skip} className="absolute top-[calc(0.75rem+env(safe-area-inset-top,0px))] right-3 z-20 flex h-11 items-center gap-0.5 rounded-full bg-soot-950/80 pr-3 pl-4 text-sm font-extrabold text-bone shadow-[inset_0_0_0_1px_rgba(255,236,214,0.35)]">
           SKIP <ChevronsRight size={18} aria-hidden="true" />
         </button>

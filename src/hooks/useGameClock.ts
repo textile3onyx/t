@@ -2,11 +2,13 @@ import { useEffect } from 'react';
 import { configureSound, play } from '@/core/sound';
 import { bondLevels, BONDS } from '@/data/bonds';
 import { FRAME_MAP, TITLE_MAP } from '@/data/profile';
+import { RELIC_MAP } from '@/data/relics';
 import { cpTierIndex } from '@/data/tiers';
 import { partyOf } from '@/engine/stats';
 import { buffOn, offlineReward, useGame } from '@/store/gameStore';
 import { flushSave } from '@/store/storage';
 import { useUi } from '@/store/uiStore';
+import { helpNews } from './useWorldChat';
 
 const HEARTBEAT = 10_000;
 
@@ -20,6 +22,11 @@ export function useGameClock(): void {
   // 모루 승급은 어느 탭에 있든 시간이 되면 끝난다.
   useEffect(() => {
     const check = () => {
+      const help = useGame.getState().takeHelp();
+      if (help) {
+        helpNews(help.helpers, help.seconds);
+        play('pop');
+      }
       const level = useGame.getState().finishAnvil();
       if (level === null) return;
       play('unlock');
@@ -30,10 +37,11 @@ export function useGameClock(): void {
     return () => clearInterval(timer);
   }, []);
 
-  // 새로 이어진 인연, 새로 얻은 칭호, 끝난 버프를 알린다. 소환 연출 중에는 결과를 흘리지 않게 미룬다.
+  // 새로 이어진 인연, 새로 얻은 칭호와 트로피 유물, 끝난 버프를 알린다. 소환 연출 중에는 결과를 흘리지 않게 미룬다.
   useEffect(() => {
     let heroes = useGame.getState().heroes;
     let levels = bondLevels(heroes);
+    let relics = useGame.getState().relics;
     const check = () => {
       const s = useGame.getState();
       const ui = useUi.getState();
@@ -52,6 +60,14 @@ export function useGameClock(): void {
           ui.toast(`인연 '${b.name}' Lv.${lv} 달성`, 'good');
         });
         levels = now;
+      }
+      if (s.relics !== relics && !ui.result) {
+        for (const id of Object.keys(s.relics)) {
+          if (relics[id]) continue;
+          play('levelup');
+          ui.toast(`트로피 유물 '${RELIC_MAP.get(id)?.name ?? ''}' 획득`, 'good');
+        }
+        relics = s.relics;
       }
       // 휘장은 가장 높이 오른 단계를 지킨다. 옛 세이브의 첫 판정은 조용히 넘어간다.
       const tier = cpTierIndex(partyOf(s, 'stage').cp);

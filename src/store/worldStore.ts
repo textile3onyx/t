@@ -17,8 +17,6 @@ export interface ChatMessage {
 export interface BroadcastItem {
   id: number;
   text: string;
-  /** 내 소식은 더 화려하게 흐른다 */
-  mine: boolean;
 }
 
 interface WorldState {
@@ -27,7 +25,7 @@ interface WorldState {
   /** 방금 알린 내 소식. 자랑하기가 무엇을 자랑하는지 정한다 */
   recent: { kind: NewsKind; what: string } | null;
   say: (m: Omit<ChatMessage, 'id' | 'at'>) => void;
-  broadcast: (text: string, mine: boolean) => void;
+  broadcast: (text: string) => void;
   shiftBroadcast: () => void;
 }
 
@@ -40,14 +38,6 @@ export const useWorld = create<WorldState>()((set) => ({
   broadcasts: [],
   recent: null,
   say: (m) => set((s) => ({ messages: [...s.messages, { ...m, id: ++id, at: Date.now() }].slice(-KEEP) })),
-  // 내 소식이 먼저 흐르고, 밀린 남의 소식은 한 줄만 남긴다.
-  broadcast: (text, mine) =>
-    set((s) => {
-      const item = { id: ++id, text, mine };
-      const [now, ...rest] = s.broadcasts;
-      if (!now) return { broadcasts: [item] };
-      const queue = mine ? [...rest.filter((b) => b.mine), item, ...rest.filter((b) => !b.mine)] : [...rest, item];
-      return { broadcasts: [now, ...queue].slice(0, 4) };
-    }),
+  broadcast: (text) => set((s) => ({ broadcasts: [...s.broadcasts, { id: ++id, text }].slice(0, 3) })),
   shiftBroadcast: () => set((s) => ({ broadcasts: s.broadcasts.slice(1) })),
 }));

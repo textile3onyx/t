@@ -1,9 +1,8 @@
-import { pickWeighted, pick, type Rng } from '../lib/math';
+import type { DungeonId } from '../store/types';
 import type { ModKey, Mods } from './mods';
 
 export type RelicFamily = 'figurine' | 'ancient';
 export type RelicGrade = 'R' | 'SR' | 'SSR' | 'UR';
-export const RELIC_GRADES: readonly RelicGrade[] = ['R', 'SR', 'SSR', 'UR'];
 export const FAMILY_NAME: Record<RelicFamily, string> = { figurine: '어처구니', ancient: '고대의 유물' };
 
 export interface RelicDef {
@@ -70,17 +69,39 @@ export function relicCost(level: number): number {
   return Math.ceil(5 + level * 4 + level * level * 0.6);
 }
 
-// ── 유물 소환 ───────────────────────────────────────────────
-/** 등급별 확률(%). R·SR·SSR·UR 순서이고 합은 100이다. */
-export const RELIC_ROW: readonly number[] = [72, 23.2, 4.3, 0.5];
-export const RELIC_COST_DIA = 200;
-export const RELIC_COUNTS = [1, 10] as const;
-/** 10회를 한 번에 뽑으면 마지막 한 개는 SR 이상이다. */
-const RELIC_GUARANTEE: readonly number[] = [0, 82.8, 15.4, 1.8];
-/** 최대 레벨 유물이 또 나오면 받는 고대의 기억 */
+/** 이미 가진 유물이 트로피로 또 나오면 대신 받는 고대의 기억 */
 export const RELIC_OVERFLOW: Record<RelicGrade, number> = { R: 8, SR: 15, SSR: 40, UR: 120 };
 
-export function rollRelic(rng: Rng = Math.random, guaranteed = false): RelicDef {
-  const grade = RELIC_GRADES[pickWeighted(guaranteed ? RELIC_GUARANTEE : RELIC_ROW, rng)] ?? 'R';
-  return pick(RELICS.filter((r) => r.grade === grade), rng);
-}
+// ── 트로피 ─────────────────────────────────────────────────
+/** 유물은 뽑지 않는다. 챕터 보스 최초 토벌과 던전 단계 최초 클리어에 하나씩 걸려 있다. */
+export type TrophySource = { kind: 'chapter'; chapter: number } | { kind: 'dungeon'; dungeon: DungeonId; level: number };
+
+const chapter = (n: number): TrophySource => ({ kind: 'chapter', chapter: n });
+const floor = (dungeon: DungeonId, level: number): TrophySource => ({ kind: 'dungeon', dungeon, level });
+
+export const TROPHIES: Readonly<Record<string, TrophySource>> = {
+  r2: chapter(1), r4: chapter(2), f2: chapter(3), r1: chapter(4), n3: chapter(5), f1: chapter(7), f6: chapter(10),
+  n1: floor('golem', 3), r5: floor('golem', 8), r3: floor('golem', 15),
+  n2: floor('brazier', 3), r6: floor('brazier', 8), f5: floor('brazier', 15), n5: floor('brazier', 25),
+  f4: floor('ruins', 3), f3: floor('ruins', 8), n4: floor('ruins', 15),
+};
+
+/** 어디서 얻는지. `던전 이름`은 화면이 넣는다. */
+export const trophySource = (id: string, dungeonName: (d: DungeonId) => string): string => {
+  const t = TROPHIES[id];
+  if (!t) return '';
+  return t.kind === 'chapter' ? `${t.chapter}-10 보스 최초 토벌` : `${dungeonName(t.dungeon)} ${t.level}단계 최초 클리어`;
+};
+
+/** 이 챕터의 보스에게 걸린 트로피 */
+export const chapterTrophy = (n: number): string | undefined =>
+  Object.keys(TROPHIES).find((id) => { const t = TROPHIES[id]; return t?.kind === 'chapter' && t.chapter === n; });
+
+/** 던전 최고 기록이 from에서 to로 오를 때 얻는 트로피. 단계를 건너뛰어 깨도 빠뜨리지 않는다. */
+export const dungeonTrophies = (dungeon: DungeonId, from: number, to: number): string[] =>
+  Object.keys(TROPHIES).filter((id) => { const t = TROPHIES[id]; return t?.kind === 'dungeon' && t.dungeon === dungeon && t.level > from && t.level <= to; });
+
+/** 다음에 노릴 던전 트로피 */
+export const nextDungeonTrophy = (dungeon: DungeonId, best: number): { id: string; level: number } | undefined =>
+  Object.entries(TROPHIES).flatMap(([id, t]) => (t.kind === 'dungeon' && t.dungeon === dungeon && t.level > best ? [{ id, level: t.level }] : []))
+    .sort((a, b) => a.level - b.level)[0];

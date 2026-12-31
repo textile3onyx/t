@@ -6,10 +6,10 @@ import type { DungeonId } from './types';
 
 export type { TabId };
 
-export type BattleMode = 'stage' | 'boss' | 'dungeon' | 'arena' | 'adventure' | 'trial' | 'raid';
+export type BattleMode = 'stage' | 'boss' | 'dungeon' | 'arena' | 'trial' | 'raid';
 
 /** 화면 전체에서 여는 팝업. 한 번에 하나만 뜬다. */
-export type SheetId = 'quest' | 'achievement' | 'pass' | 'attend' | 'rank' | 'settings' | 'profile' | 'codex' | 'skins' | 'guild';
+export type SheetId = 'quest' | 'achievement' | 'benefit' | 'rank' | 'settings' | 'profile' | 'codex' | 'skins' | 'guild';
 
 /** 전투 화면의 진행 상황. 저장하지 않는다. */
 export interface Hud {
@@ -67,14 +67,18 @@ export interface UiState {
   sheet: SheetId | null;
   /** 방금 받은 보상 묶음 */
   gained: { id: number; title: string; reward: Reward } | null;
-  fieldView: 'adventure' | 'daily' | 'arena';
-  summonView: 'pickup' | 'normal' | 'relic';
+  fieldView: 'daily' | 'arena';
+  summonView: 'pickup' | 'normal';
   shopView: 'deals' | 'exchange' | 'buffs' | 'packs';
   growthView: 'gold' | 'tactic';
+  guildView: 'attend' | 'raid' | 'skill' | 'shop';
+  benefitView: 'attend' | 'pass';
   anvilOpen: boolean;
   /** 단조 탭의 슬롯 강화 창 */
   enhanceOpen: boolean;
   powerSave: boolean;
+  /** 전투 화면의 접이식 옵션이 펼쳐져 있는지 */
+  optionsOpen: boolean;
   meterOn: boolean;
   meter: MeterRow[];
   /** 채팅 서랍이 열려 있는지와 보고 있는 갈래 */
@@ -109,9 +113,12 @@ export const useUi = create<UiState>()((set) => ({
   summonView: 'normal',
   shopView: 'deals',
   growthView: 'gold',
+  guildView: 'attend',
+  benefitView: 'attend',
   anvilOpen: false,
   enhanceOpen: false,
   powerSave: false,
+  optionsOpen: false,
   meterOn: false,
   meter: [],
   chat: null,

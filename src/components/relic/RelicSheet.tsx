@@ -1,5 +1,7 @@
-import { RARITY } from '@/data/heroes';
-import { FAMILY_NAME, RELIC_GRADES, RELIC_MAX, relicCost, relicMods, RELICS, type RelicDef } from '@/data/relics';
+import { Trophy } from 'lucide-react';
+import { DUNGEONS } from '@/data/dungeons';
+import { RARITIES, RARITY } from '@/data/heroes';
+import { FAMILY_NAME, RELIC_MAX, relicCost, relicMods, RELICS, trophySource, type RelicDef } from '@/data/relics';
 import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import type { PresetId } from '@/store/types';
@@ -10,7 +12,7 @@ import { modsText } from '../hero/heroBits';
 import { RELIC_ICON } from '../ui/iconMaps';
 
 /** 높은 등급부터 */
-const SORTED = [...RELICS].sort((a, b) => RELIC_GRADES.indexOf(b.grade) - RELIC_GRADES.indexOf(a.grade));
+const SORTED = [...RELICS].sort((a, b) => RARITIES.indexOf(b.grade) - RARITIES.indexOf(a.grade));
 
 export function RelicBadge({ relic, className = 'size-11', dim }: { relic: RelicDef; className?: string; dim?: boolean }) {
   const Icon = RELIC_ICON[relic.icon];
@@ -36,6 +38,7 @@ function RelicRow({ relic, action }: { relic: RelicDef; action: React.ReactNode 
           <span className="ml-1.5 text-xs text-bone-mute">{level > 0 ? `Lv.${level}` : '미보유'}</span>
         </p>
         <p className="mt-0.5 text-[13px] leading-snug text-bone-dim">{modsText(relicMods(relic.id, Math.max(1, level)))}</p>
+        {level === 0 && <p className="mt-0.5 flex items-center gap-1 text-xs text-gold"><Trophy size={12} aria-hidden="true" />{trophySource(relic.id, (d) => DUNGEONS[d].name)}</p>}
       </div>
       {action}
     </li>
@@ -50,7 +53,7 @@ export function RelicPicker({ preset, index, onClose }: { preset: PresetId; inde
   const list = SORTED.filter((r) => owned[r.id]);
   return (
     <Sheet title={`유물 ${index + 1}번 칸`} onClose={onClose}>
-      {list.length === 0 && <p className="mb-2 rounded-lg bg-soot-800 px-3 py-2 text-[13px] text-bone-dim">아직 유물이 없습니다. 소환 탭의 유물 소환이나 모험의 문지기에게서 얻습니다.</p>}
+      {list.length === 0 && <p className="mb-2 rounded-lg bg-soot-800 px-3 py-2 text-[13px] text-bone-dim">아직 유물이 없습니다. 챕터 보스(X-10)를 처음 토벌하거나 일일던전의 정해진 단계를 처음 깨면 트로피로 얻습니다.</p>}
       <ul>
         {list.map((r) => {
           const on = equipped[index] === r.id;
@@ -122,7 +125,7 @@ export function RelicVault({ onClose }: { onClose: () => void }) {
           </ul>
         </section>
       ))}
-      <p className="mt-3 text-[13px] text-bone-mute">장착은 편성 탭에서 덱마다 따로 합니다. 같은 유물을 또 얻으면 레벨이 1 오릅니다.</p>
+      <p className="mt-3 text-[13px] text-bone-mute">유물은 챕터 보스와 일일던전의 최초 클리어 트로피입니다. 장착은 덱마다 따로 하고, 고대의 기억으로 레벨을 올립니다.</p>
     </Sheet>
   );
 }

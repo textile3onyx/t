@@ -1,47 +1,21 @@
-import { Shield, FastForward, Swords, Hourglass } from 'lucide-react';
+import { ChevronsRight, FastForward, Hourglass, Shield, Swords, Trophy } from 'lucide-react';
 import { DAILY_KEYS, DUNGEON_IDS, DUNGEONS } from '@/data/dungeons';
+import { nextDungeonTrophy, RELIC_MAP } from '@/data/relics';
 import { launchDungeon, rewardLines } from '@/engine/launch';
 import { partyOf } from '@/engine/stats';
 import { useBusy } from '@/hooks/useBusy';
 import { play } from '@/core/sound';
+import type { Grid } from '@/render/pixel';
+import { dungeonGrid } from '@/render/props';
 import { useGame } from '@/store/gameStore';
 import type { DungeonId } from '@/store/types';
 import { useUi } from '@/store/uiStore';
 import { Button } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';
+import { PixelArt } from '../ui/PixelArt';
 import { Num, useFormat } from '../ui/bits';
 
-function DungeonArt({ id, color }: { id: DungeonId; color: string }) {
-  return (
-    <svg viewBox="0 0 72 72" className="size-[72px] shrink-0 rounded-xl bg-soot-950" aria-hidden="true">
-      <circle cx="36" cy="34" r="30" fill={color} opacity="0.16" />
-      {id === 'golem' && (
-        <g stroke="#1a1018" strokeWidth="1.500">
-          {[0, 1, 2].map((row) => [0, 1, 2, 3].map((c) => <rect key={`${row}${c}`} x={6 + c * 16 - (row % 2) * 8} y={36 + row * 11} width="15" height="10" rx="1.500" fill={row % 2 ? '#a77a2c' : '#c99a3e'} />))}
-          <path d="M24 34V20l12-8 12 8v14Z" fill="#e8b64a" />
-          <path d="M29 24h5v3h-5Zm9 0h5v3h-5Z" fill="#5b1d10" stroke="none" />
-        </g>
-      )}
-      {id === 'brazier' && (
-        <g stroke="#1a1018" strokeWidth="1.500" strokeLinejoin="round">
-          <path d="M36 8c5 10 15 14 13 27-1 7-6 11-13 11s-12-4-13-11c-1-7 4-10 6-15 1 4 3 6 5 6 2-5-2-11 2-18Z" fill="#ff7a3a" />
-          <path d="M36 26c3 5 7 7 6 13-1 4-3 6-6 6s-6-2-6-6c0-3 2-4 3-7 1 2 1 3 2 3 1-2-1-5 1-9Z" fill="#ffe0a0" stroke="none" />
-          <path d="M14 42h44l-7 14H21Z" fill="#5d5060" />
-          <path d="M26 56h20l4 8H22Z" fill="#40343f" />
-        </g>
-      )}
-      {id === 'ruins' && (
-        <g stroke="#1a1018" strokeWidth="1.500" strokeLinejoin="round">
-          <path d="M10 60h52v5H10Z" fill="#5a7263" />
-          <path d="M14 26h9v34h-9Zm35 8h9v26h-9Z" fill="#87a892" />
-          <path d="M31 18h10v42H31Z" fill="#a5c7b0" />
-          <path d="M11 20h15v6H11Zm17-8h16v6H28Z" fill="#c4dfcb" />
-          <path d="M8 60c6-9 10-6 12-12M62 60c-5-8-9-5-12-14" fill="none" stroke="#5fae7c" strokeWidth="3" />
-        </g>
-      )}
-    </svg>
-  );
-}
+const ART = Object.fromEntries(DUNGEON_IDS.map((id) => [id, dungeonGrid(id)])) as Record<DungeonId, Grid>;
 
 function DungeonCard({ id }: { id: DungeonId }) {
   const def = DUNGEONS[id];
@@ -52,10 +26,12 @@ function DungeonCard({ id }: { id: DungeonId }) {
   const f = useFormat();
   const level = best + 1;
   const lines = rewardLines(def.reward(level)).map((l) => `${l.label} ${l.value}`).join(' · ');
+  const next = nextDungeonTrophy(id, best);
+  const trophy = next && RELIC_MAP.get(next.id);
   return (
     <li className="rounded-2xl bg-soot-850 p-3">
       <div className="flex gap-3">
-        <DungeonArt id={id} color={def.color} />
+        <PixelArt art={ART[id]} cover className="size-[72px] shrink-0 rounded-xl" />
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-[17px] leading-tight font-bold" style={{ color: def.color }}>{def.name}</h3>
           <p className="mt-1 text-[13px] text-bone-dim">최고 {best > 0 ? `${best}단계` : '기록 없음'} · 보상 {def.rewardName}</p>
@@ -90,7 +66,36 @@ function DungeonCard({ id }: { id: DungeonId }) {
         </Button>
       </div>
       <p className="mt-2 text-xs text-bone-mute">{level}단계 보상: {lines}</p>
+      {next && trophy && (
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-bone-dim">
+          <Trophy size={13} className="shrink-0 text-gold" aria-hidden="true" />{next.level}단계를 처음 깨면 유물 <b style={{ color: trophy.color }}>{trophy.name}</b>
+        </p>
+      )}
     </li>
+  );
+}
+
+/** 세 던전의 남은 열쇠를 각자의 최고 단계로 한 번에 쓴다. */
+function SweepAll() {
+  const runs = useGame((s) => DUNGEON_IDS.reduce((sum, id) => sum + (s.dungeons[id].best > 0 ? s.dungeons[id].keys : 0), 0));
+  const sweepAll = useGame((s) => s.sweepAll);
+  const toast = useUi((s) => s.toast);
+  return (
+    <Button
+      variant={runs > 0 ? 'primary' : 'secondary'}
+      className="mt-2 w-full"
+      sfx={null}
+      disabled={runs < 1}
+      onClick={() => {
+        const got = sweepAll();
+        if (!got) return play('error');
+        play('coin');
+        toast(`전체 소탕 ${got.runs}회: ${rewardLines(got.reward).map((l) => `${l.label} ${l.value}`).join(', ')}`, 'good');
+      }}
+    >
+      <ChevronsRight size={18} aria-hidden="true" />전체 일괄 소탕
+      <span className="flex items-center gap-1 text-[13px]"><GameIcon name="key" size={15} />{runs}</span>
+    </Button>
   );
 }
 
@@ -103,6 +108,7 @@ export function DungeonList() {
         <p className="text-[13px] leading-snug text-bone-dim">보스·던전덱(CP <b className="text-bone"><Num value={cp} /></b>)이 자동으로 출격합니다. 지면 열쇠를 쓰지 않습니다.</p>
         <Button size="sm" className="shrink-0" onClick={() => setTab('party')}>편성</Button>
       </div>
+      <SweepAll />
       <ul className="mt-2 space-y-2">
         {DUNGEON_IDS.map((id) => <DungeonCard key={id} id={id} />)}
       </ul>

@@ -109,6 +109,37 @@ export function raidReward(place: number): Reward {
   return { guildCoin: 20 + Math.max(0, 21 - place) * 2, kills: 60 };
 }
 
+// ── 모루 승급 지원 ───────────────────────────────────────────
+/** 단원 한 명이 도울 때마다 승급 전체 시간의 1%(최소 10초)가 줄어든다. 같은 승급에는 8시간마다 다시 부탁할 수 있다. */
+export const HELP = { cut: 0.01, min: 10, cooldown: 8 * 3600_000, most: 10 } as const;
+
+export interface Helper {
+  name: string;
+  /** 부탁한 뒤 도우러 오기까지(ms) */
+  after: number;
+  line: string;
+}
+
+const HELP_LINES = [
+  '망치 한 번 보탭니다', '풀무 밟아 드렸어요', '제가 숯 넣고 갑니다', '모루 식기 전에 두드렸습니다', '도왔어요 저도 다음에 부탁드려요',
+  '한 대 쳤습니다 깡!', '이 정도는 금방이죠', '지나가다 거들었습니다', '집게 잡아 드렸어요', '물 떠 왔습니다',
+];
+
+/** 부탁한 시각이 같으면 언제나 같은 단원이 같은 순서로 온다. 새로 고쳐도 이어진다. */
+export function guildHelpers(guildId: string, zeal: number, at: number): Helper[] {
+  const rng: Rng = mulberry32(hashText(`${guildId}:help:${at}`));
+  const lines = shuffle(HELP_LINES, rng);
+  let after = 2500 + rng() * 2500;
+  return shuffle(guildMembers(guildId, zeal), rng)
+    .filter((m) => rng() < m.zeal * 0.65)
+    .slice(0, HELP.most)
+    .map((m, i) => {
+      const helper: Helper = { name: m.name, after, line: lines[i % lines.length] ?? '' };
+      after += 5000 + rng() * 35_000;
+      return helper;
+    });
+}
+
 // ── 기술 ───────────────────────────────────────────────────
 export type GuildSkillId = 'boss' | 'gold' | 'forge';
 export const GUILD_SKILL_IDS: readonly GuildSkillId[] = ['boss', 'gold', 'forge'];
@@ -142,11 +173,11 @@ export interface GuildGood {
 }
 
 export const GUILD_SHOP: readonly GuildGood[] = [
-  { id: 's-haste', name: '단조 가속권 3장', price: 40, limit: 5, reward: { haste: 3 } },
+  { id: 's-haste', name: '단조 가속권 5장', price: 40, limit: 5, reward: { haste: 5 } },
   { id: 's-pickup', name: '픽업 소환권', price: 120, limit: 5, reward: { pickup: 1 } },
   { id: 's-box', name: '단조 상자 8개', price: 70, limit: 5, reward: { box: 8 } },
   { id: 's-ur', name: 'UR 조각 10개', price: 900, limit: 1, shards: 'UR' },
-  { id: 's-relic', name: '유물 소환권', price: 160, limit: 2, reward: { relicTicket: 1 } },
+  { id: 's-memory', name: '고대의 기억 10개', price: 160, limit: 2, reward: { memory: 10 } },
   { id: 's-oath', name: '칭호: 방패를 겹친 자', price: 600, title: 'oathguard' },
   { id: 's-dragon', name: '칭호: 고대룡의 숙적', price: 1800, title: 'dragonbane' },
 ];

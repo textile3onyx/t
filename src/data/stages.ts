@@ -70,7 +70,7 @@ export interface EnemyScale {
   def: number;
 }
 
-/** 스테이지 환산 난이도 s(실수 가능)에서의 일반 몬스터 기준 능력치. 던전·모험·결투장도 이 곡선을 쓴다. */
+/** 스테이지 환산 난이도 s(실수 가능)에서의 일반 몬스터 기준 능력치. 던전·결투장·토벌전도 이 곡선을 쓴다. */
 export function enemyScale(s: number): EnemyScale {
   const n = Math.max(1, s);
   const curve = (c: { base: number; early: number; late: number }) =>
@@ -106,11 +106,14 @@ export const DROP = {
   stone: 0.05,
   bossGold: 12,
   boss: {
-    normal: { box: 2, ticket: 0, dia: 10, scroll: 2, stone: 3, leaderShards: 1 },
-    mid: { box: 5, ticket: 2, dia: 40, scroll: 5, stone: 8, leaderShards: 2 },
-    chapter: { box: 12, ticket: 5, dia: 150, scroll: 12, stone: 20, leaderShards: 4 },
-  } satisfies Record<BossTier, { box: number; ticket: number; dia: number; scroll: number; stone: number; leaderShards: number }>,
+    normal: { box: 2, ticket: 0, dia: 10, scroll: 2, stone: 3, memory: 0, leaderShards: 1 },
+    mid: { box: 5, ticket: 2, dia: 40, scroll: 5, stone: 8, memory: 4, leaderShards: 2 },
+    chapter: { box: 12, ticket: 5, dia: 150, scroll: 12, stone: 20, memory: 12, leaderShards: 4 },
+  } satisfies Record<BossTier, { box: number; ticket: number; dia: number; scroll: number; stone: number; memory: number; leaderShards: number }>,
 } as const;
+
+/** 챕터 보스를 처음 쓰러뜨렸을 때 더 얹어 주는 레드 다이아 */
+export const chapterFirstDia = (chapter: number): number => Math.min(600, 100 + 50 * chapter);
 
 /** 방치 보상 지급률 */
 export const OFFLINE = {

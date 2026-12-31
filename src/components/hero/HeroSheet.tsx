@@ -1,12 +1,15 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Clapperboard } from 'lucide-react';
+import { useState } from 'react';
 import { BONDS } from '@/data/bonds';
 import { CLASSES } from '@/data/classes';
+import { CUTSCENES } from '@/data/cutscenes';
 import { ELEMENTS } from '@/data/elements';
 import { describeSkill, getHero, MAX_STAR, ownedValue, RARITY, STAR_COST, STAR_POWER } from '@/data/heroes';
 import { formatPercent } from '@/lib/format';
 import { play } from '@/core/sound';
 import { useHeroName } from '@/hooks/useHeroName';
 import { useGame } from '@/store/gameStore';
+import { CutsceneReplay } from '../summon/Cutscene';
 import { Button } from '../ui/Button';
 import { HeroArt } from '../ui/HeroPortrait';
 import { Sheet } from '../ui/Sheet';
@@ -18,6 +21,7 @@ export function HeroSheet({ id, onClose }: { id: string; onClose: () => void }) 
   const state = useGame((s) => s.heroes[id]);
   const promote = useGame((s) => s.promote);
   const nameOf = useHeroName();
+  const [replay, setReplay] = useState(false);
   const bonds = BONDS.filter((b) => b.heroes.includes(id));
   const el = ELEMENTS[hero.element];
   const cls = CLASSES[hero.cls];
@@ -67,6 +71,13 @@ export function HeroSheet({ id, onClose }: { id: string; onClose: () => void }) 
           )}
         </div>
       </div>
+
+      {state && CUTSCENES[id] && (
+        <Button className="mt-2 w-full" onClick={() => setReplay(true)}>
+          <Clapperboard size={17} className="text-gold" aria-hidden="true" />등장 연출 다시보기
+        </Button>
+      )}
+      {replay && <CutsceneReplay id={id} onClose={() => setReplay(false)} />}
 
       <section className="mt-3 rounded-xl bg-soot-800 p-3">
         <h3 className="text-sm font-bold">보유 효과</h3>

@@ -1,5 +1,5 @@
 /**
- * 모든 성장 요소(장비 옵션·병법·도감·유물·시너지·열 버프·모험 스킬)는 같은 키의 합산 표로 환산된다.
+ * 모든 성장 요소(장비 옵션·병법·도감·유물·시너지·열 버프·칭호)는 같은 키의 합산 표로 환산된다.
  * 새 효과를 추가할 때는 여기에 키를 더하고 stats.ts 또는 battle.ts에서 한 번만 해석한다.
  */
 export const MOD_KEYS = [
@@ -8,8 +8,7 @@ export const MOD_KEYS = [
   'basicDmg', 'skillDmg', 'counterRate', 'counterDmg', 'dotDmg', 'bossDmg',
   'dmgReduce', 'lifesteal', 'atkSpeed', 'cdr', 'healPower', 'shieldPower', 'statusResist',
   // 파티 단위로 발동하는 트리거
-  'chainChance', 'chainCoef', 'daggers', 'critBleed', 'counterHeal', 'shieldAtk', 'startShield',
-  'execute', 'extraHit', 'skillBurn', 'revive', 'judgment', 'lostHpAtk',
+  'chainChance', 'chainCoef', 'shieldAtk', 'startShield', 'extraHit', 'skillBurn', 'revive', 'judgment',
 ] as const;
 
 export type ModKey = (typeof MOD_KEYS)[number];
@@ -36,17 +35,12 @@ export const MOD_LABEL: Record<ModKey, string> = {
   statusResist: '상태이상 저항',
   chainChance: '연쇄 번개 확률',
   chainCoef: '연쇄 번개 피해',
-  daggers: '턴 시작 단검',
-  critBleed: '치명타 출혈 중첩',
-  counterHeal: '받아치기 회복',
   shieldAtk: '보호막 보유 시 공격력',
   startShield: '전투 시작 보호막',
-  execute: '빈사 적 피해',
   extraHit: '추가 타격 확률',
   skillBurn: '스킬 화상',
   revive: '부활 횟수',
   judgment: '심판 피해',
-  lostHpAtk: '잃은 체력 비례 공격력',
 };
 
 export const EMPTY_MODS: Mods = {};

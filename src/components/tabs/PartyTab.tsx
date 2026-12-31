@@ -1,9 +1,9 @@
-import { ArrowLeftRight, BookHeart, Copy, Info, Lock, LogOut, Pin, Plus, WandSparkles } from 'lucide-react';
+import { ArrowLeftRight, BookHeart, Copy, Info, Lock, LogOut, Pin, Plus, Trophy, WandSparkles } from 'lucide-react';
 import { useState } from 'react';
 import { ELEMENTS } from '@/data/elements';
 import { openSlots, slotFeature } from '@/data/features';
 import { HEROES, LEADER_ID, RARITIES, RARITY } from '@/data/heroes';
-import { RELIC_MAP, RELIC_SLOTS, relicMods } from '@/data/relics';
+import { RELIC_MAP, RELIC_SLOTS, relicMods, RELICS } from '@/data/relics';
 import { stageLabel } from '@/data/stages';
 import { aggroShares, columnDef, COLUMNS, rowOf } from '@/engine/formation';
 import { slotAtCell, type PresetResult } from '@/engine/presetOps';
@@ -16,8 +16,9 @@ import { PRESET_IDS, PRESET_NAME, SLOT_COUNT, type PresetId } from '@/store/type
 import { useUi } from '@/store/uiStore';
 import { ClassMark, modsText } from '../hero/heroBits';
 import { HeroSheet } from '../hero/HeroSheet';
-import { RelicBadge, RelicPicker } from '../relic/RelicSheet';
+import { RelicBadge, RelicPicker, RelicVault } from '../relic/RelicSheet';
 import { Button } from '../ui/Button';
+import { GameIcon } from '../ui/GameIcon';
 import { HeroPortrait } from '../ui/HeroPortrait';
 import { LockedSlot } from '../ui/LockedSlot';
 import { Num, Segmented, Stars } from '../ui/bits';
@@ -33,6 +34,9 @@ export function PartyTab() {
   const [view, setView] = useState<'heroes' | 'slots' | 'relics'>('heroes');
   const [detail, setDetail] = useState<string | null>(null);
   const [relicSlot, setRelicSlot] = useState<number | null>(null);
+  const [vault, setVault] = useState(false);
+  const memory = useGame((s) => s.memory);
+  const trophies = useGame((s) => Object.keys(s.relics).length);
   const preset = useGame((s) => s.presets[presetId]);
   const party = useGame((s) => partyOf(s, presetId));
   const g = useGame.getState;
@@ -236,10 +240,15 @@ export function PartyTab() {
                 </button>
               );
             })}
+            <Button className="w-full" onClick={() => setVault(true)}>
+              <Trophy size={16} className="text-gold" aria-hidden="true" />유물 보관함·강화 {trophies}/{RELICS.length}
+              <span className="flex items-center gap-1 text-[13px]"><GameIcon name="memory" size={15} />{memory.toLocaleString('en-US')}</span>
+            </Button>
           </div>
         )}
       </div>
 
+      {vault && <RelicVault onClose={() => setVault(false)} />}
       {detail && <HeroSheet id={detail} onClose={() => setDetail(null)} />}
       {relicSlot !== null && <RelicPicker preset={presetId} index={relicSlot} onClose={() => setRelicSlot(null)} />}
     </div>

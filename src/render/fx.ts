@@ -1,4 +1,5 @@
-import { alpha } from '../lib/color';
+import { Grid, ink, pixelBuffer, toCanvas, type Ink } from './pixel';
+import { crescent, SIGIL_PHASES, sigil, SMEAR_PHASES, spark, SPARK_PHASES, wedge, type Stamp } from './smear';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -36,6 +37,7 @@ export class Pool<T extends { on: boolean }> {
   }
 }
 
+/** 도트 파편. 좌표와 속도는 모두 도트 단위 */
 export interface Particle {
   on: boolean;
   x: number;
@@ -45,76 +47,50 @@ export interface Particle {
   g: number;
   t: number;
   dur: number;
+  /** 한 변의 도트 수. 사라지기 직전에 1이 된다 */
   r: number;
   color: string;
-  square: boolean;
 }
 
-export const newParticle = (): Particle => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, g: 0, t: 0, dur: 1, r: 1, color: '#fff', square: false });
+export const newParticle = (): Particle => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, g: 0, t: 0, dur: 1, r: 1, color: '#fff' });
 
-/** 무기가 지나간 자리의 초승달 검기 */
-export interface Slash {
+// ── 스미어와 타격 ───────────────────────────────────────────
+export type SmearKind = 'crescent' | 'wedge' | 'sigil' | 'spark';
+
+export interface Smear {
   on: boolean;
+  kind: SmearKind;
   x: number;
   y: number;
   r: number;
-  angle: number;
+  color: string;
+  tilt: number;
+  up: boolean;
+  /** 왼쪽을 향하면 -1 */
+  flip: 1 | -1;
   /** 음수면 아직 기다리는 중 */
   t: number;
   dur: number;
-  color: string;
-  flip: number;
 }
 
-export const newSlash = (): Slash => ({ on: false, x: 0, y: 0, r: 20, angle: 0, t: 0, dur: 0.2, color: '#fff', flip: 1 });
+export const newSmear = (): Smear => ({ on: false, kind: 'crescent', x: 0, y: 0, r: 12, color: '#ffffff', tilt: 0, up: false, flip: 1, t: 0, dur: 0.2 });
 
-export function drawSlash(ctx: Ctx, s: Slash): void {
-  const p = s.t / s.dur;
-  const head = 1 - (1 - p) ** 3;
-  ctx.save();
-  ctx.translate(s.x, s.y);
-  ctx.rotate(s.angle);
-  ctx.scale(s.flip, 0.72);
-  // 칼끝이 먼저 지나가고 꼬리가 뒤따라 사라진다.
-  const a0 = -1.7 + 2.9 * Math.max(0, head * 1.25 - 0.42);
-  const a1 = -1.7 + 3.1 * head;
-  ctx.globalCompositeOperation = 'lighter';
-  for (const [w, c, a] of [[1, s.color, 0.55], [0.55, '#ffffff', 0.85]] as const) {
-    ctx.fillStyle = alpha(c, a * (1 - p * p));
-    ctx.beginPath();
-    ctx.arc(0, 0, s.r, a0, a1);
-    ctx.arc(-s.r * 0.16 * w, 0, s.r * (1 - 0.24 * w), a1, a0, true);
-    ctx.fill();
-  }
-  ctx.restore();
-}
+const PHASES: Record<SmearKind, number> = { crescent: SMEAR_PHASES, wedge: SMEAR_PHASES, sigil: SIGIL_PHASES, spark: SPARK_PHASES };
 
-/** 화염 폭발 하나 */
-export interface Boom {
-  on: boolean;
-  x: number;
-  y: number;
-  r: number;
-  t: number;
-  dur: number;
-}
-
-export const newBoom = (): Boom => ({ on: false, x: 0, y: 0, r: 20, t: 0, dur: 0.3 });
-
-export function drawBoom(ctx: Ctx, b: Boom): void {
-  const p = b.t / b.dur;
-  const r = b.r * (0.35 + 0.65 * (1 - (1 - p) ** 2));
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = alpha('#ff5a1f', 0.42 * (1 - p));
-  ctx.beginPath();
-  ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = alpha('#ffd27a', 0.6 * (1 - p) ** 2);
-  ctx.beginPath();
-  ctx.arc(b.x, b.y, r * 0.55, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+export function drawSmear(ctx: Ctx, s: Smear): void {
+  const phase = Math.min(PHASES[s.kind] - 1, Math.floor((s.t / s.dur) * PHASES[s.kind]));
+  const st: Stamp = s.kind === 'crescent' ? crescent(s.r, s.color, phase, s.tilt, s.up)
+    : s.kind === 'wedge' ? wedge(s.r, s.color, phase)
+      : s.kind === 'sigil' ? sigil(s.r, s.color, phase) : spark(s.r, s.color, phase);
+  const x = Math.round(s.x);
+  const y = Math.round(s.y);
+  if (s.flip < 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(-1, 1);
+    ctx.drawImage(st.img, -st.x, -st.y);
+    ctx.restore();
+  } else ctx.drawImage(st.img, x - st.x, y - st.y);
 }
 
 // ── 재화 자석 ───────────────────────────────────────────────
@@ -150,7 +126,7 @@ export function moveLoot(l: Loot, dt: number, tx: number, ty: number): boolean {
   l.t += dt;
   l.spin += dt * 11;
   if (l.t < l.wait) {
-    l.vy += 900 * dt;
+    l.vy += 450 * dt;
     l.x += l.vx * dt;
     l.y += l.vy * dt;
     if (l.y > l.floor) {
@@ -172,57 +148,59 @@ export function moveLoot(l: Loot, dt: number, tx: number, ty: number): boolean {
   return p >= 1;
 }
 
+const LOOT_PAL: Record<string, Ink> = {
+  k: ink('#3a1a08'), g: ink('#f2b533'), G: ink('#ffe58a'), d: ink('#b8741a'), w: ink('#fffbe0'),
+  r: ink('#f0304a'), R: ink('#ff8a96'), m: ink('#8e1430'), b: ink('#58b4ee'), B: ink('#c4ecff'), n: ink('#24608e'),
+  c: ink('#8a5426'), C: ink('#b87a3c'), s: ink('#5a3216'),
+};
+
+const LOOT_ART: Record<LootKind, readonly (readonly string[])[]> = {
+  gold: [
+    ['..kkk..', '.kGGGk.', 'kGwggdk', 'kGgGgdk', 'kGgGgdk', 'kgggddk', '.kddddk', '..kkk..'].map((r) => r.slice(0, 7)),
+    ['..kkk..', '..kGgk.', '.kGwdk.', '.kGgdk.', '.kGgdk.', '.kGgdk.', '..kgdk.', '..kkk..'].map((r) => r.slice(0, 7)),
+    ['...k...', '..kGk..', '..kGk..', '..kGk..', '..kgk..', '..kgk..', '..kdk..', '...k...'],
+    ['..kkk..', '.kgGk..', '.kdwGk.', '.kdgGk.', '.kdgGk.', '.kdgGk.', '.kdgk..', '..kkk..'],
+  ],
+  gem: [
+    ['..kkk..', '.kRwRk.', 'kRwRrrk', 'krRrrmk', '.krrmk.', '..krk..', '...k...'],
+    ['..kkk..', '.kRRwk.', 'kRRwrrk', 'krrRrmk', '.krrmk.', '..krk..', '...k...'],
+  ],
+  shard: [
+    ['..kk.', '.kBwk', '.kBbk', 'kBbbk', 'kBbnk', 'kbbnk', '.kbnk', '..kk.'],
+    ['..kk.', '.kwBk', '.kBbk', 'kwbbk', 'kBbnk', 'kbbnk', '.kbnk', '..kk.'],
+  ],
+  box: [
+    ['..kkkkkkk..', '.kCCCCCCCk.', 'kCcccgcccsk', 'kCcccgcccsk', 'kkkkkGkkkkk', 'kCccgwgccsk', 'kCcccgcccsk', 'kccccccccsk', 'kssssssssssk'.slice(0, 11), '.kkkkkkkkk.'],
+  ],
+};
+
+const lootArt = new Map<LootKind, HTMLCanvasElement[]>();
+function lootFrames(kind: LootKind): HTMLCanvasElement[] {
+  const hit = lootArt.get(kind);
+  if (hit) return hit;
+  const made = LOOT_ART[kind].map((rows) => {
+    const g = new Grid(rows[0]?.length ?? 7, rows.length);
+    g.stamp(0, 0, rows, LOOT_PAL);
+    return toCanvas(g);
+  });
+  lootArt.set(kind, made);
+  return made;
+}
+
+const TAIL: Record<LootKind, string> = { gold: '#ffd873', gem: '#ff6a7a', shard: '#a9dcff', box: '#e8b64a' };
+
 export function drawLoot(ctx: Ctx, l: Loot): void {
-  ctx.save();
-  ctx.translate(l.x, l.y);
+  const all = lootFrames(l.kind);
+  const img = all[Math.floor(l.spin) % all.length];
+  if (!img) return;
+  const x = Math.round(l.x);
+  const y = Math.round(l.y);
   if (l.fly > 0) {
-    // 날아가는 동안 짧은 빛 꼬리
-    ctx.fillStyle = alpha(l.kind === 'gold' ? '#ffd873' : l.kind === 'gem' ? '#ff6a7a' : '#a9dcff', 0.35);
-    ctx.beginPath();
-    ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
-    ctx.fill();
+    // 날아가는 동안 뒤로 끊기는 빛 꼬리
+    ctx.fillStyle = TAIL[l.kind];
+    for (let i = 1; i <= 3; i++) ctx.fillRect(Math.round(l.x + (l.sx - l.x) * i * 0.07), Math.round(l.y + (l.sy - l.y) * i * 0.07), i === 3 ? 1 : 2, i === 3 ? 1 : 2);
   }
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = 'rgba(40,18,8,0.9)';
-  switch (l.kind) {
-    case 'gold': {
-      const k = Math.max(0.18, Math.abs(Math.cos(l.spin)));
-      ctx.scale(k, 1);
-      ctx.fillStyle = '#f2b533';
-      ctx.beginPath();
-      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ffe9a0';
-      ctx.fillRect(-1.2, -2.4, 2.4, 4.8);
-      break;
-    }
-    case 'gem':
-    case 'shard':
-      ctx.rotate(Math.sin(l.spin * 0.5) * 0.6);
-      ctx.fillStyle = l.kind === 'gem' ? '#ff3d55' : '#6fc6f2';
-      ctx.beginPath();
-      ctx.moveTo(0, -5.5);
-      ctx.lineTo(4.2, -0.6);
-      ctx.lineTo(0, 5.5);
-      ctx.lineTo(-4.2, -0.6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
-      ctx.fillRect(-1.4, -3, 1.6, 2.6);
-      break;
-    case 'box':
-      ctx.rotate(l.fly > 0 ? l.fly * 2 : 0);
-      ctx.fillStyle = '#8a5426';
-      ctx.fillRect(-6.5, -5, 13, 10);
-      ctx.strokeRect(-6.5, -5, 13, 10);
-      ctx.fillStyle = '#e8b64a';
-      ctx.fillRect(-6.5, -1.4, 13, 2);
-      ctx.fillRect(-1.6, -2.6, 3.2, 4.4);
-      break;
-  }
-  ctx.restore();
+  ctx.drawImage(img, x - (img.width >> 1), y - img.height + 2);
 }
 
 // ── 축하 폭죽 ───────────────────────────────────────────────
@@ -242,34 +220,37 @@ interface Paper {
 
 const GOLDS = ['#ffe9a0', '#ffc94a', '#f0a030', '#fff6d8', '#ff7a4a', '#ffd873'];
 
-/** 캔버스를 금빛 색종이와 폭죽으로 채운다. 돌려준 함수를 부르면 멈춘다. */
+/** 캔버스를 금빛 색종이와 폭죽 도트로 채운다. 돌려준 함수를 부르면 멈춘다. */
 export function playConfetti(canvas: HTMLCanvasElement, calm: boolean): () => void {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return () => undefined;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  canvas.width = Math.round(w * dpr);
-  canvas.height = Math.round(h * dpr);
-  const pool = new Pool<Paper>(calm ? 40 : 220, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, spin: 0, vs: 0, t: 0, dur: 1, w: 4, color: '#fff' }));
+  const screen = canvas.getContext('2d');
+  if (!screen) return () => undefined;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const px = Math.max(2, Math.round(dpr * 2));
+  const w = Math.ceil((canvas.clientWidth * dpr) / px);
+  const h = Math.ceil((canvas.clientHeight * dpr) / px);
+  canvas.width = Math.round(canvas.clientWidth * dpr);
+  canvas.height = Math.round(canvas.clientHeight * dpr);
+  screen.imageSmoothingEnabled = false;
+  const { canvas: small, ctx } = pixelBuffer(w, h);
+  const pool = new Pool<Paper>(calm ? 40 : 220, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, spin: 0, vs: 0, t: 0, dur: 1, w: 2, color: '#fff' }));
   const launch = (x: number, y: number, count: number, speed: number, angle: number, spread: number) => {
     for (let i = 0; i < count; i++) {
       const p = pool.take();
       const a = angle + (Math.random() - 0.5) * spread;
       const s = speed * (0.45 + Math.random() * 0.75);
       p.x = x; p.y = y; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s;
-      p.spin = Math.random() * 6; p.vs = (Math.random() - 0.5) * 16; p.t = 0; p.dur = 1.6 + Math.random() * 1.5;
-      p.w = 3 + Math.random() * 4; p.color = GOLDS[Math.floor(Math.random() * GOLDS.length)] ?? '#ffe9a0';
+      p.spin = Math.random() * 6; p.vs = 5 + Math.random() * 9; p.t = 0; p.dur = 1.6 + Math.random() * 1.5;
+      p.w = 2 + Math.floor(Math.random() * 2); p.color = GOLDS[Math.floor(Math.random() * GOLDS.length)] ?? '#ffe9a0';
     }
   };
   // 양쪽 아래에서 쏘아 올리고, 이어서 공중에서 세 번 터진다.
   const shots: [number, () => void][] = calm
-    ? [[0, () => launch(w / 2, h * 0.3, 40, 160, -Math.PI / 2, 3)]]
+    ? [[0, () => launch(w / 2, h * 0.3, 40, 80, -Math.PI / 2, 3)]]
     : [
-      [0, () => { launch(0, h * 0.75, 45, 620, -1.05, 0.7); launch(w, h * 0.75, 45, 620, -2.09, 0.7); }],
-      [0.35, () => launch(w * 0.28, h * 0.22, 40, 260, 0, Math.PI * 2)],
-      [0.7, () => launch(w * 0.74, h * 0.18, 40, 260, 0, Math.PI * 2)],
-      [1.15, () => launch(w * 0.5, h * 0.14, 50, 300, 0, Math.PI * 2)],
+      [0, () => { launch(0, h * 0.75, 45, 310, -1.05, 0.7); launch(w, h * 0.75, 45, 310, -2.09, 0.7); }],
+      [0.35, () => launch(w * 0.28, h * 0.22, 40, 130, 0, Math.PI * 2)],
+      [0.7, () => launch(w * 0.74, h * 0.18, 40, 130, 0, Math.PI * 2)],
+      [1.15, () => launch(w * 0.5, h * 0.14, 50, 150, 0, Math.PI * 2)],
     ];
   let raf = 0;
   let last = performance.now();
@@ -279,34 +260,30 @@ export function playConfetti(canvas: HTMLCanvasElement, calm: boolean): () => vo
     last = now;
     time += dt;
     while (shots[0] && shots[0][0] <= time) shots.shift()?.[1]();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     let live = 0;
     for (const p of pool.items) {
       if (!p.on) continue;
       p.t += dt;
-      if (p.t >= p.dur || p.y > h + 20) {
+      if (p.t >= p.dur || p.y > h + 10) {
         p.on = false;
         continue;
       }
       live += 1;
       p.vx *= 1 - 1.7 * dt;
-      p.vy = p.vy * (1 - 1.7 * dt) + 330 * dt;
-      p.x += p.vx * dt + Math.sin(p.spin) * 0.5;
+      p.vy = p.vy * (1 - 1.7 * dt) + 165 * dt;
+      p.x += p.vx * dt + Math.sin(p.spin) * 0.25;
       p.y += p.vy * dt;
       p.spin += p.vs * dt;
-      ctx.globalAlpha = Math.min(1, (p.dur - p.t) * 2);
+      // 투명도 대신 깜빡이다 사라진다. 뒤집히는 색종이는 높이 1과 2를 오간다.
+      if (p.dur - p.t < 0.4 && Math.floor(p.t * 20) % 2) continue;
       ctx.fillStyle = p.color;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.spin);
-      ctx.scale(1, Math.abs(Math.cos(p.spin * 1.3)) * 0.8 + 0.2);
-      ctx.fillRect(-p.w / 2, -p.w * 0.3, p.w, p.w * 0.6);
-      ctx.restore();
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.w, Math.sin(p.spin) > 0 ? 2 : 1);
     }
-    ctx.globalAlpha = 1;
+    screen.clearRect(0, 0, canvas.width, canvas.height);
+    screen.drawImage(small, 0, 0, w * px, h * px);
     if (live > 0 || shots.length > 0) raf = requestAnimationFrame(loop);
-    else ctx.clearRect(0, 0, w, h);
+    else screen.clearRect(0, 0, canvas.width, canvas.height);
   };
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);

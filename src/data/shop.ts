@@ -29,7 +29,7 @@ export const DEALS: readonly DealDef[] = [
   { id: 'hasteGold', name: '빌린 풀무', reward: { haste: 2 }, pay: 'gold', price: 350 },
   { id: 'stone30', name: '깨진 강화석 자루', reward: { stone: 30 }, pay: 'dia', price: 90 },
   { id: 'stoneGold', name: '강화석 부스러기', reward: { stone: 12 }, pay: 'gold', price: 400 },
-  { id: 'relic1', name: '흙 묻은 유물 상자', reward: { relicTicket: 1 }, pay: 'dia', price: 200 },
+  { id: 'memory10', name: '흙 묻은 기억 상자', reward: { memory: 10 }, pay: 'dia', price: 200 },
   { id: 'scroll20', name: '밀수한 병법서', reward: { scroll: 20 }, pay: 'dia', price: 150, need: 'tactic' },
   { id: 'key1', name: '복제한 던전 열쇠', reward: { key: 1 }, pay: 'dia', price: 150, need: 'dungeon' },
 ];
@@ -76,7 +76,7 @@ export const EXCHANGE: readonly ExchangeDef[] = [
   { id: 'e-ur', name: 'UR 조각 상자', pay: 'essence', price: 450, limit: 2, shards: 'UR' },
   { id: 'e-title', name: '칭호: 암시장의 큰손', pay: 'essence', price: 300, title: 'broker' },
   { id: 'c-pickup', name: '픽업 소환권', pay: 'coin', price: 60, limit: 5, reward: { pickup: 1 } },
-  { id: 'c-relic', name: '유물 소환권', pay: 'coin', price: 70, limit: 5, reward: { relicTicket: 1 } },
+  { id: 'c-memory', name: '고대의 기억 10개', pay: 'coin', price: 70, limit: 5, reward: { memory: 10 } },
   { id: 'c-ssr', name: 'SSR 조각 상자', pay: 'coin', price: 350, limit: 2, shards: 'SSR' },
   { id: 'c-title1', name: '칭호: 피 묻은 장갑', pay: 'coin', price: 300, title: 'glove' },
   { id: 'c-title2', name: '칭호: 꺼진 왕국의 후계자', pay: 'coin', price: 1500, title: 'heir' },
@@ -115,5 +115,5 @@ export const PACKAGES: readonly PackageDef[] = [
   { id: 'gold2', name: '방치 골드 2시간분', desc: '지금 스테이지의 방치 수익을 바로 받습니다.', dia: 120, limit: 3, hours: 2 },
   { id: 'gold6', name: '방치 골드 6시간분', desc: '지금 스테이지의 방치 수익을 바로 받습니다.', dia: 320, limit: 2, hours: 6 },
   { id: 'smith', name: '대장장이 묶음', desc: '단조 상자 40, 강화석 40, 가속권 8', dia: 500, limit: 1, reward: { box: 40, stone: 40, haste: 8 } },
-  { id: 'digger', name: '발굴단 묶음', desc: '유물 소환권 4, 고대의 기억 12', dia: 700, limit: 1, reward: { relicTicket: 4, memory: 12 } },
+  { id: 'digger', name: '발굴단 묶음', desc: '고대의 기억 52', dia: 700, limit: 1, reward: { memory: 52 } },
 ];

@@ -1,4 +1,4 @@
-import { Check, Coins, Flag, HandCoins, Swords } from 'lucide-react';
+import { Check, Coins, FastForward, Flag, HandCoins, Swords } from 'lucide-react';
 import { useState } from 'react';
 import {
   ATTEND_REWARD, COOP_CHESTS, CREST_COLORS, CRESTS, DONATE, GUILD_FOUND_DIA, GUILD_NAME_MAX, GUILD_NAME_MIN, GUILD_SHOP, GUILD_SKILL_IDS, GUILD_SKILL_MAX, GUILD_SKILLS,
@@ -7,7 +7,7 @@ import {
 import { getHero } from '@/data/heroes';
 import { TITLE_MAP } from '@/data/profile';
 import { killGold } from '@/data/stages';
-import { guildChestsReady, guildLevel, guildPoints, guildRoster, guildSkillReady, raidBoard } from '@/engine/guild';
+import { guildChestsReady, guildLevel, guildPoints, guildRoster, guildSkillReady, raidBoard, raidSweepable } from '@/engine/guild';
 import { launchRaid } from '@/engine/launch';
 import { showGain } from '@/hooks/navigate';
 import { useBusy } from '@/hooks/useBusy';
@@ -106,12 +106,10 @@ function FoundForm({ onBack }: { onBack: () => void }) {
 }
 
 // ── 기사단 본관 ────────────────────────────────────────────
-type View = 'attend' | 'raid' | 'skill' | 'shop';
-
 function GuildHall() {
   const guild = useGame((s) => s.guild);
   const now = useNow(true, 5000);
-  const [view, setView] = useState<View>('attend');
+  const view = useUi((s) => s.guildView);
   const level = guildLevel(guild, now);
   const t = guild.today;
   return (
@@ -126,7 +124,7 @@ function GuildHall() {
       </div>
       <Segmented
         className="mt-2.5" label="기사단 메뉴" value={view}
-        onChange={(v) => { play('tap'); setView(v); }}
+        onChange={(v) => { play('tap'); useUi.setState({ guildView: v }); }}
         options={[
           { value: 'attend', label: '출석·기부', badge: !t.attended || guildChestsReady(guild, now) > 0 },
           { value: 'raid', label: '토벌전', badge: t.tries < RAID.tries },
@@ -234,8 +232,18 @@ function RaidView({ now }: { now: number }) {
         <p className="mt-1 max-w-[270px] text-[13px] leading-snug text-[#e6cfc2]">방어력이 없어 공격력이 그대로 점수가 됩니다. 주기적인 숨결은 보호막으로 버티세요. 보스·던전덱으로 나갑니다.</p>
         <div className="mt-3 flex items-end justify-between gap-3">
           <p className="text-[13px] leading-tight text-[#e6cfc2]">내 순위 <b className="ml-1 font-display text-[26px] leading-none text-gold">{place}위</b><br />최고 피해 <b className="text-bone"><Num value={guild.today.best || guild.best} /></b></p>
-          <Button size="lg" variant="primary" disabled={left < 1 || busy} onClick={() => { close(); launchRaid(); }}><Swords size={17} aria-hidden="true" />{left < 1 ? '오늘 도전 완료' : busy ? '전투 중' : `토벌 출격 ${left}/${RAID.tries}`}</Button>
+          <Button size="lg" variant="primary" className="shrink-0" disabled={left < 1 || busy} onClick={() => { close(); launchRaid(); }}><Swords size={17} aria-hidden="true" />{left < 1 ? '오늘 도전 완료' : busy ? '전투 중' : `토벌 출격 ${left}/${RAID.tries}`}</Button>
         </div>
+        <Button
+          className="mt-2 w-full" sfx={null} disabled={!raidSweepable(guild)}
+          onClick={() => {
+            const got = useGame.getState().raidSweep();
+            showGain(got?.reward ?? null, `토벌 소탕 ${got?.runs ?? 0}회 · 기사단 ${got?.place ?? place}위`);
+          }}
+        >
+          <FastForward size={16} aria-hidden="true" />
+          {left < 1 ? '오늘 토벌을 모두 마쳤습니다' : guild.today.tries === 0 ? '한 번 직접 싸우면 즉시 소탕이 열립니다' : <>즉시 소탕 {left}회 <span className="text-xs text-bone-dim">피해 <Num value={guild.today.best} /> 기준</span></>}
+        </Button>
       </section>
       {place > 1 && above && mine && mine.damage > 0 && (
         <p className="mt-2 rounded-lg bg-soot-800 px-3 py-2 text-[13px] text-bone-dim"><b className="text-bone">{above.name}</b>까지 피해 <b className="text-ember"><Num value={above.damage - mine.damage} /></b> 남았습니다.</p>

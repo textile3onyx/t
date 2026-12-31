@@ -2,7 +2,6 @@ import { RAID } from '@/data/guild';
 import { FastForward, Flag, SkipForward, Skull, Timer } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Broadcast } from '../chat/Broadcast';
-import { OfferIcon } from '../offer/OfferIcon';
 import { useFormat } from '../ui/bits';
 import { DamageMeterPanel } from './DamageMeterPanel';
 import { FeverGauge } from './FeverGauge';
@@ -52,7 +51,7 @@ function StageHud() {
         </p>
         <div className="mt-2 flex w-[132px] gap-[3px]" role="progressbar" aria-label="웨이브" aria-valuenow={waves} aria-valuemin={0} aria-valuemax={need}>
           {Array.from({ length: need }, (_, i) => (
-            <span key={i} className={`h-1.5 flex-1 rounded-full ${i < waves ? 'bg-ember' : 'bg-black/60'}`} />
+            <span key={i} className={`h-1.5 flex-1 ${i < waves ? 'bg-ember shadow-[inset_0_-2px_0_rgba(120,30,0,0.5)]' : 'bg-black/60'}`} />
           ))}
         </div>
       </div>
@@ -131,7 +130,6 @@ export function BattleStage() {
       <Broadcast />
       <DamageMeterPanel />
       <SideMenu />
-      <OfferIcon />
       <QuickToggles />
       <FeverGauge />
     </section>

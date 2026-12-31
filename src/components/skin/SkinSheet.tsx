@@ -60,7 +60,7 @@ export function SkinSheet() {
     >
       <div className="flex gap-3">
         <div className="relative h-[156px] w-[136px] shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(circle_at_50%_45%,#c86a3a66,transparent_66%),linear-gradient(180deg,#38202c,#140e15)]">
-          <HeroArt id={LEADER_ID} full look={look} className="absolute inset-x-0 bottom-0 w-full" />
+          <HeroArt id={LEADER_ID} full look={look} className="absolute inset-x-0 bottom-0 aspect-square w-full" />
           {picked && !mine && <span className="absolute top-1.5 left-1.5 rounded bg-soot-950/80 px-1.5 py-0.5 text-[11px] font-bold text-bone-dim">미리보기</span>}
         </div>
         <div className="flex min-w-0 flex-1 flex-col">

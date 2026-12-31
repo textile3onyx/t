@@ -66,8 +66,7 @@ export const CAPS: Partial<Record<ModKey, number>> = {
 };
 
 const TEAM_KEYS: ReadonlySet<ModKey> = new Set<ModKey>([
-  'chainChance', 'chainCoef', 'daggers', 'critBleed', 'counterHeal', 'shieldAtk', 'startShield',
-  'execute', 'extraHit', 'skillBurn', 'revive', 'judgment', 'lostHpAtk',
+  'chainChance', 'chainCoef', 'shieldAtk', 'startShield', 'extraHit', 'skillBurn', 'revive', 'judgment',
 ]);
 
 export function presetHeroes(preset: Preset): HeroDef[] {
@@ -186,7 +185,7 @@ export function combatPower(s: UnitStats): number {
   return safe(s.atk * crit * offense * 8 + (s.hp * 0.7 + s.def * 9) * defense);
 }
 
-export function computeParty(src: StatSource, presetId: PresetId, runMods?: Mods): Party {
+export function computeParty(src: StatSource, presetId: PresetId): Party {
   const preset = src.presets[presetId];
   const synergies = activeSynergies(presetHeroes(preset));
   const shared = addMods(
@@ -198,7 +197,6 @@ export function computeParty(src: StatSource, presetId: PresetId, runMods?: Mods
     tacticMods(src.tactics),
     presetRelicMods(preset, src.relics),
     ...synergies.map((s) => s.mods),
-    runMods,
   );
   const lvMult = 1 + BASE.perLevel * (Math.max(1, src.userLevel) - 1);
   const grow = {

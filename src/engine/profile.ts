@@ -24,9 +24,8 @@ function needValue(s: SaveState, kind: Exclude<Need['kind'], 'free' | 'buy'>): n
       return s.skins.length;
     case 'relic':
       return Object.keys(s.relics).length;
-    case 'trip':
-      // 장을 넘겼다면 60일을 돌파한 적이 있다.
-      return s.adventure.chapter > 1 ? 60 : s.adventure.bestDay;
+    case 'dungeon':
+      return s.counters.dungeon ?? 0;
   }
 }
 

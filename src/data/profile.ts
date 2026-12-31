@@ -26,7 +26,7 @@ export function randomName(rng: Rng = Math.random): string {
 /** 칭호와 테두리를 얻는 조건. 판정은 engine/profile.ts에서 한다. */
 export type Need =
   | { kind: 'free' }
-  | { kind: 'rank' | 'stage' | 'tier' | 'summon' | 'kill' | 'forge' | 'bond' | 'relic' | 'trip' | 'skin'; value: number }
+  | { kind: 'rank' | 'stage' | 'tier' | 'summon' | 'kill' | 'forge' | 'bond' | 'relic' | 'dungeon' | 'skin'; value: number }
   | { kind: 'buy' };
 
 export interface TitleDef {
@@ -47,8 +47,8 @@ export const TITLES: readonly TitleDef[] = [
   { id: 'smith', name: '천 번 두드린 자', how: '모루 단조 1,000회', need: { kind: 'forge', value: 1000 }, mods: { defPct: 0.03 }, color: '#ffcf7a' },
   { id: 'caller', name: '이름을 부르는 자', how: '동료 소환 500회', need: { kind: 'summon', value: 500 }, mods: { atkPct: 0.02 }, color: '#c79bff' },
   { id: 'weaver', name: '인연을 엮는 자', how: '인연 5개 달성', need: { kind: 'bond', value: 5 }, mods: { hpPct: 0.02, defPct: 0.02 }, color: '#8ff0dc' },
-  { id: 'returner', name: '예순 날의 생환자', how: '모험 60일 돌파', need: { kind: 'trip', value: 60 }, mods: { atkPct: 0.03 }, color: '#a9e88a' },
-  { id: 'curator', name: '폐허의 수집가', how: '유물 12종 수집', need: { kind: 'relic', value: 12 }, mods: { bossDmg: 0.03 }, color: '#e9d8a6' },
+  { id: 'returner', name: '예순 번 돌아온 자', how: '일일 던전 60회 클리어', need: { kind: 'dungeon', value: 60 }, mods: { atkPct: 0.03 }, color: '#a9e88a' },
+  { id: 'curator', name: '폐허의 수집가', how: '트로피 유물 12종 수집', need: { kind: 'relic', value: 12 }, mods: { bossDmg: 0.03 }, color: '#e9d8a6' },
   { id: 'gate', name: '성벽을 지킨 자', how: '계급 성벽 수호자 달성', need: { kind: 'rank', value: 4 }, mods: { defPct: 0.05 }, color: '#c79bff' },
   { id: 'arena', name: '투기장의 이름', how: '결투장 골드 달성', need: { kind: 'tier', value: 2 }, mods: { bossDmg: 0.03 }, color: '#f0c05a' },
   { id: 'champion', name: '무패의 소문', how: '결투장 챌린저 달성', need: { kind: 'tier', value: 6 }, mods: { atkPct: 0.05 }, color: '#ff6a6a' },

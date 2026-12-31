@@ -87,6 +87,10 @@ export function SettingsSheet() {
           <span><span className="font-bold">소환 연출 자동 스킵</span><span className="block text-[13px] text-bone-mute">결과 화면으로 바로 넘어갑니다</span></span>
           <Toggle on={settings.skipSummon} onChange={(skipSummon) => set({ skipSummon })} label="소환 연출 자동 스킵" />
         </div>
+        <div className="flex items-center justify-between gap-3">
+          <span><span className="font-bold">최초 획득 등장 장면</span><span className="block text-[13px] text-bone-mute">처음 얻은 UR·SSR 영웅의 전용 장면을 봅니다</span></span>
+          <Toggle on={settings.cutscene} onChange={(cutscene) => set({ cutscene })} label="최초 획득 등장 장면" />
+        </div>
         <p className="mt-1.5 font-bold">데미지 텍스트</p>
         <Segmented
           className="mt-1.5 mb-1.5"

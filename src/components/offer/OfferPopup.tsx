@@ -5,7 +5,6 @@ import { play } from '@/core/sound';
 import { ADS, AD_SECONDS, AD_TICKETS, offerView } from '@/data/offers';
 import { showGain } from '@/hooks/navigate';
 import { useNow } from '@/hooks/useNow';
-import { useQuiet } from '@/hooks/useQuiet';
 import { countdown } from '@/lib/time';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
@@ -15,21 +14,10 @@ import { Num } from '../ui/bits';
 import { RewardTiles } from '../ui/rewardView';
 import { Popup } from '../ui/Sheet';
 
-/** 조건을 채운 순간 한 번 저절로 뜨고, 닫은 뒤에는 전투 화면의 아이콘으로 다시 연다. */
+/** 전투 화면의 특가 아이콘을 눌렀을 때만 연다. 저절로 뜨지 않는다. */
 export function OfferPopup() {
   const open = useUi((s) => s.offer);
   const ad = useUi((s) => s.ad);
-  const quiet = useQuiet();
-  const fresh = useGame((s) => (s.celebrate.length === 0 && s.fame.pending.length === 0 ? s.offers.find((o) => !o.seen && o.until > Date.now())?.id : undefined));
-  useEffect(() => {
-    if (!fresh || !quiet || open || ad) return;
-    // 앞선 창이 닫히자마자 겹쳐 뜨지 않게 숨을 고른다.
-    const timer = setTimeout(() => {
-      play('unlock');
-      useUi.setState({ offer: fresh });
-    }, 900);
-    return () => clearTimeout(timer);
-  }, [fresh, quiet, open, ad]);
   if (ad) return <AdOverlay key={ad} id={ad} />;
   return open ? <OfferCard key={open} id={open} /> : null;
 }

@@ -1,19 +1,19 @@
 import { arenaPower, ARENA_TIME, FOE_OFFSETS, tierOf } from '../data/arena';
 import { DUNGEONS, type DungeonReward } from '../data/dungeons';
 import { RAID } from '../data/guild';
-import { rankOf, TRIAL } from '../data/ranks';
+import { rankFirstDia, rankOf, TRIAL } from '../data/ranks';
 import { REWARD_NAME, rewardEntries } from '../data/rewards';
-import { killGold, THEMES, themeOf, type ThemeId } from '../data/stages';
+import { RELIC_MAP } from '../data/relics';
+import { killGold, themeOf, type ThemeId } from '../data/stages';
 import { formatNumber } from '../lib/format';
 import { useGame } from '../store/gameStore';
 import type { ArenaState, DungeonId } from '../store/types';
 import { useUi } from '../store/uiStore';
-import { adventureFoes, runMods, type AdventureRun } from './adventure';
 import { battleController } from './battleController';
 import { arenaFoe, arenaUnits, partyUnits, trialBoss, type ArenaFoe } from './encounterBuilder';
 import { raidConfig, raidScore } from './guild';
 import { trialReady } from './progress';
-import { computeParty, partyOf } from './stats';
+import { partyOf } from './stats';
 
 const DUNGEON_THEME: Record<DungeonId, ThemeId> = { golem: 'cathedral', brazier: 'ash', ruins: 'fungal' };
 
@@ -24,6 +24,7 @@ export function rewardLines(r: DungeonReward): { label: string; value: string }[
   if (r.stone) lines.push({ label: '강화석', value: formatNumber(r.stone) });
   if (r.box) lines.push({ label: '단조 상자', value: formatNumber(r.box) });
   if (r.haste) lines.push({ label: '단조 가속권', value: formatNumber(r.haste) });
+  if (r.memory) lines.push({ label: '고대의 기억', value: formatNumber(r.memory) });
   return lines;
 }
 
@@ -43,7 +44,11 @@ export function launchDungeon(id: DungeonId, level: number): boolean {
     config: { allies: partyUnits(party), allyTeam: party.teamMods, ...built },
     onEnd: (won) => {
       const title = `${def.name} ${level}단계`;
-      const lines = won ? rewardLines(useGame.getState().dungeonCleared(id, level)) : [];
+      const lines: { label: string; value: string }[] = [];
+      if (won) {
+        const { reward, trophies } = useGame.getState().dungeonCleared(id, level);
+        lines.push(...rewardLines(reward), ...trophies.map((t) => ({ label: '트로피', value: RELIC_MAP.get(t)?.name ?? '' })));
+      }
       useUi.setState({ result: { mode: 'dungeon', won, title, lines, dungeon: id } });
     },
   });
@@ -65,9 +70,14 @@ export function launchTrial(): boolean {
     theme: themeOf(s.stage).id,
     config: { allies: partyUnits(solo), allyTeam: party.teamMods, waves: [trialBoss(next)], timeLimit: TRIAL.time },
     onEnd: (won) => {
+      const first = next > useGame.getState().firsts.rank;
       if (won) useGame.getState().trialCleared();
       const lines = won
-        ? [{ label: '계급', value: `${rankOf(next - 1).name} → ${def.name}` }, { label: '내 캐릭터 능력치', value: `×${def.mult}` }]
+        ? [
+            { label: '계급', value: `${rankOf(next - 1).name} → ${def.name}` },
+            { label: '내 캐릭터 능력치', value: `×${def.mult}` },
+            ...(first ? [{ label: '레드 다이아', value: `+${rankFirstDia(next)}` }] : []),
+          ]
         : [];
       useUi.setState({ result: { mode: 'trial', won, title: `${def.name} 승급 시험`, lines } });
     },
@@ -121,7 +131,7 @@ export function launchRaid(): boolean {
     foeName: RAID.name,
     theme: 'ash',
     config: raidConfig(s),
-    onEnd: (_won, _hp, battle) => {
+    onEnd: (_won, battle) => {
       const damage = raidScore(battle);
       const { place, before, reward } = useGame.getState().raidDone(damage);
       const lines = [
@@ -131,22 +141,5 @@ export function launchRaid(): boolean {
       ];
       useUi.setState({ result: { mode: 'raid', won: true, title: '토벌전 결과', lines, raid: { place, before } } });
     },
-  });
-}
-
-/** 모험의 대기 중인 전투를 연다. 스테이지덱에 이번 모험의 기술과 축복을 더해 싸운다. */
-export function launchAdventure(run: AdventureRun): boolean {
-  if (run.pending?.type !== 'battle') return false;
-  const foes = adventureFoes(run, run.pending.kind, Math.random);
-  const party = computeParty(useGame.getState(), 'stage', runMods(run));
-  const theme = THEMES[Math.floor((run.day - 1) / 12) % THEMES.length] ?? THEMES[0];
-  return battleController.startSpecial({
-    mode: 'adventure',
-    title: foes.title,
-    sub: run.pending.kind === 'boss' ? `Day ${run.day} 문지기` : `Day ${run.day}`,
-    foeName: foes.title,
-    theme: theme?.id ?? 'ash',
-    config: { allies: partyUnits(party, run.hp), allyTeam: party.teamMods, waves: [foes.units], timeLimit: foes.time },
-    onEnd: (won, hp) => useGame.getState().adventureBattleEnd(won, hp),
   });
 }

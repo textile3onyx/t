@@ -9,7 +9,7 @@ import type { UnitInit } from './battle';
 import { columnDef } from './formation';
 import { buildStats, combatPower, type Party } from './stats';
 
-export function partyUnits(party: Party, hpRatio = 1): UnitInit[] {
+export function partyUnits(party: Party): UnitInit[] {
   return party.members.map((m) => ({
     key: m.hero.id,
     sprite: { type: 'hero', id: m.hero.id, ...(m.hero.leader ? { look: party.look } : {}) },
@@ -26,7 +26,6 @@ export function partyUnits(party: Party, hpRatio = 1): UnitInit[] {
     interval: CLASSES[m.hero.cls].interval,
     skill: m.hero.skill,
     mods: m.stats.mods,
-    hpRatio,
   }));
 }
 

@@ -7,7 +7,7 @@ import { Button } from '../ui/Button';
 import { Confetti } from '../ui/Confetti';
 import { Sheet } from '../ui/Sheet';
 
-const LOSE_TIP = { dungeon: '기믹에 맞는 직업을 보스·던전덱에 넣고 다시 도전하세요. 열쇠는 그대로입니다.', arena: '결투장덱의 진형과 유물을 바꿔 보세요.', adventure: '', trial: '1번 슬롯 장비와 골드 단련을 올린 뒤 다시 도전하세요. 도전 횟수 제한은 없습니다.', raid: '' } as const;
+const LOSE_TIP = { dungeon: '기믹에 맞는 직업을 보스·던전덱에 넣고 다시 도전하세요. 열쇠는 그대로입니다.', arena: '결투장덱의 진형과 유물을 바꿔 보세요.', trial: '1번 슬롯 장비와 골드 단련을 올린 뒤 다시 도전하세요. 도전 횟수 제한은 없습니다.', raid: '' } as const;
 
 export function BattleResultSheet() {
   const result = useUi((s) => s.result);
@@ -48,7 +48,7 @@ function ResultBody({ result }: { result: BattleResult }) {
           ))}
         </dl>
       )}
-      {result.won && result.mode !== 'adventure' && <BragButton line={result.raid ? `토벌전 ${result.raid.place}위 찍었습니다!` : `${result.title} 이겼습니다!`} className="mt-3 w-full" />}
+      {result.won && <BragButton line={result.raid ? `토벌전 ${result.raid.place}위 찍었습니다!` : `${result.title} 이겼습니다!`} className="mt-3 w-full" />}
       {!result.won && <p className="mt-3 text-center text-sm text-bone-dim">{LOSE_TIP[result.mode]}</p>}
     </Sheet>
   );

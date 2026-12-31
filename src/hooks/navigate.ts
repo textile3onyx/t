@@ -31,7 +31,7 @@ export function lockedToast(slot: number): void {
 
 /** 팝업을 여는 데 필요한 기능. 프로필과 설정은 처음부터 열린다. */
 const SHEET_FEATURE: Partial<Record<SheetId, FeatureId>> = {
-  quest: 'menu', achievement: 'menu', pass: 'menu', attend: 'menu', rank: 'promotion', codex: 'summon', skins: 'forge', guild: 'guild',
+  quest: 'menu', achievement: 'menu', benefit: 'menu', rank: 'promotion', codex: 'summon', skins: 'forge', guild: 'guild',
 };
 
 export function openSheet(sheet: SheetId): boolean {
@@ -72,14 +72,18 @@ export function goTo(go: GuideGo): void {
     case 'dungeon':
       if (openTab('field')) useUi.setState({ fieldView: 'daily' });
       return;
-    case 'adventure':
     case 'arena':
-      if (ensureOpen(go) && openTab('field')) useUi.setState({ fieldView: go });
+      if (ensureOpen('arena') && openTab('field')) useUi.setState({ fieldView: 'arena' });
+      return;
+    case 'raid':
+      if (openSheet('guild')) useUi.setState({ guildView: 'raid' });
       return;
     case 'shop':
       if (openTab('shop')) useUi.setState({ shopView: 'deals' });
       return;
     case 'attend':
+      if (openSheet('benefit')) useUi.setState({ benefitView: 'attend' });
+      return;
     case 'quest':
     case 'rank':
       openSheet(go);

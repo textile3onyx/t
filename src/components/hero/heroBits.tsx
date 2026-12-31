@@ -40,7 +40,7 @@ export function TypeLine({ id }: { id: string }) {
 }
 
 /** 횟수로 읽는 효과는 정수로, 나머지는 퍼센트로 쓴다. */
-const COUNT_KEYS: ReadonlySet<ModKey> = new Set<ModKey>(['daggers', 'critBleed', 'revive']);
+const COUNT_KEYS: ReadonlySet<ModKey> = new Set<ModKey>(['revive']);
 
 export function modText(key: ModKey, value: number): string {
   return `${MOD_LABEL[key]} +${COUNT_KEYS.has(key) ? value : formatPercent(value)}`;

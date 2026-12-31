@@ -11,6 +11,7 @@ import { Button } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';
 import { Sheet } from '../ui/Sheet';
 import { Bar, Delta, Num } from '../ui/bits';
+import { HelpButton } from './HelpButton';
 
 const show = (n: number) => (n === 0 ? '-' : `${n}%`);
 
@@ -49,6 +50,7 @@ function Upgrade() {
             <span className="flex items-center gap-1 text-xs font-semibold"><GameIcon name="dia" size={13} /><Num value={cost} /></span>
           </Button>
         </div>
+        <HelpButton />
       </section>
     );
   }

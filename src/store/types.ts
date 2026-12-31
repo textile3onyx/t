@@ -3,11 +3,11 @@ import type { FeatureId } from '../data/features';
 import type { GrowthId } from '../data/growth';
 import type { CrestId, GuildSkillLevels } from '../data/guild';
 import type { Counts, GuideQuest } from '../data/quests';
+import type { Reward } from '../data/rewards';
 import type { BuffId } from '../data/shop';
 import type { Worn } from '../data/skins';
 import type { BannerId } from '../data/summon';
 import type { UnitMode } from '../lib/format';
-import type { AdventureRun } from '../engine/adventure';
 
 export type PresetId = 'stage' | 'boss' | 'arena';
 export const PRESET_IDS: readonly PresetId[] = ['stage', 'boss', 'arena'];
@@ -80,6 +80,8 @@ export interface Settings {
   damageText: DamageTextMode;
   /** 소환 연출을 건너뛰고 바로 결과를 연다 */
   skipSummon: boolean;
+  /** 처음 얻은 고등급 영웅의 등장 컷신. 자동 스킵과 따로 끈다 */
+  cutscene: boolean;
   /** 잿불 폭주가 가득 차면 스스로 터진다. 끄면 눌러서 터뜨린다 */
   autoFever: boolean;
 }
@@ -125,14 +127,21 @@ export interface ActiveOffer {
   /** `종류:단계` */
   id: string;
   until: number;
-  /** 팝업을 한 번 봤는지 */
+  /** 창을 한 번 열어 봤는지. 보기 전까지 아이콘이 타오른다 */
   seen: boolean;
 }
 
-/** 명예의 전당에 새길 기록. 축하 창에서 보상을 받으면 사라진다. */
-export interface FameRecord {
-  kind: 'chapter' | 'rank';
-  level: number;
+/** 구버전 세이브를 옮긴 결과. 접속하면 한 번 보여 준다. */
+export interface Notice {
+  /** 조정 전후의 스테이지 */
+  from: number;
+  to: number;
+  /** 잠긴 자리에서 내린 동료 */
+  benched: string[];
+  /** 사라진 콘텐츠의 재화를 바꿔 준 것 */
+  paid: Reward | null;
+  /** 지난 기록으로 소급해 받은 트로피 유물 */
+  trophies: string[];
 }
 
 export interface GuildState {
@@ -153,6 +162,8 @@ export interface GuildState {
   skills: GuildSkillLevels;
   /** 이번 주 상점 구매 횟수 */
   shop: Record<string, number>;
+  /** 모루 승급 지원 부탁: 부탁한 때의 모루 레벨과 시각, 지금까지 도운 단원 수 */
+  help: { anvil: number; at: number; done: number } | null;
 }
 
 /** LocalStorage에 저장되는 전체 상태 */
@@ -168,9 +179,8 @@ export interface SaveState {
   memory: number;
   /** 모루 승급 가속권 */
   haste: number;
-  /** 픽업·유물 소환권 */
+  /** 픽업 소환권 */
   pickup: number;
-  relicTicket: number;
   /** 결투 주화와 영웅의 정수. 교환소에서 쓴다. */
   coin: number;
   essence: number;
@@ -208,7 +218,6 @@ export interface SaveState {
   rank: number;
   relics: Record<string, number>;
 
-  adventure: { chapter: number; bestDay: number; run: AdventureRun | null };
   dungeons: Record<DungeonId, DungeonState>;
   arena: ArenaState;
 
@@ -226,8 +235,7 @@ export interface SaveState {
   /** 받은 스테이지 패스 칸 수 */
   pass: number;
   attendance: { count: number; last: string; supply: string };
-  /** 구버전 세이브를 옮긴 뒤 한 번 보여 주는 안내. 조정 전후의 스테이지와 자리에서 내린 동료 */
-  notice: { from: number; to: number; benched: string[] } | null;
+  notice: Notice | null;
 
   profile: Profile;
   /** 얻은 장비 외형과 형상변환으로 고른 외형(없으면 실제 장비) */
@@ -235,15 +243,13 @@ export interface SaveState {
   worn: Worn;
   /** 확인한 전투력 휘장 단계. -1이면 아직 재지 않았다 */
   cpTier: number;
-  /** 최초 토벌한 챕터와 승급 기록, 아직 축하하지 않은 기록 */
-  fame: { chapter: number; rank: number; pending: FameRecord[] };
+  /** 최초 보상을 받은 가장 높은 챕터와 계급 */
+  firsts: { chapter: number; rank: number };
   offers: ActiveOffer[];
-  /** 이미 뜬 특가 */
+  /** 이미 열린 특가 */
   offerLog: string[];
   /** 오늘 쓴 광고 티켓 수 */
   adsUsed: number;
-  /** 보스에게 연달아 진 횟수 */
-  losses: number;
   /** 채팅 자랑 보상을 마지막으로 받은 날 */
   bragDay: string;
   guild: GuildState;

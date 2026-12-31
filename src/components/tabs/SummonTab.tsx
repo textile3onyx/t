@@ -8,7 +8,6 @@ import { useGame, type SummonResult } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
 import { PickupPanel } from '../summon/PickupPanel';
 import { RateSheet } from '../summon/RateSheet';
-import { RelicPanel } from '../summon/RelicPanel';
 import { notEnough, RateRow, SummonButton } from '../summon/shared';
 import { SummonBonus } from '../summon/SummonBonus';
 import { SkipCheck, SummonReveal } from '../summon/SummonReveal';
@@ -73,7 +72,6 @@ function NormalPanel({ onShow, onExtra }: { onShow: (list: SummonResult[], again
 export function SummonTab() {
   const view = useUi((s) => s.summonView);
   const pickup = useGame((s) => s.pickup);
-  const relicTicket = useGame((s) => s.relicTicket);
   const ready = useGame((s) => Object.values(s.heroes).some((h) => h.star < MAX_STAR && h.shards >= (STAR_COST[h.star - 1] ?? Infinity)));
   const skipSummon = useGame((s) => s.settings.skipSummon);
   const setSettings = useGame((s) => s.setSettings);
@@ -95,8 +93,7 @@ export function SummonTab() {
           onChange={(v) => { play('tap'); useUi.setState({ summonView: v }); }}
           options={[
             { value: 'pickup', label: '픽업 소환', badge: pickup >= 10 && view !== 'pickup' },
-            { value: 'normal', label: '상시 동료' },
-            { value: 'relic', label: '유물 소환', badge: relicTicket > 0 && view !== 'relic' },
+            { value: 'normal', label: '상시 소환' },
           ]}
         />
         <div className="mt-1 flex items-center justify-between">
@@ -110,7 +107,6 @@ export function SummonTab() {
       <div key={view} className="scroll-y min-h-0 flex-1 animate-fade px-3 pt-1 pb-4">
         {view === 'pickup' && <PickupPanel onShow={show} />}
         {view === 'normal' && <NormalPanel onShow={show} onExtra={(list) => (list ? show(list, null, '') : play('error'))} />}
-        {view === 'relic' && <RelicPanel />}
       </div>
       {shown && (
         <SummonReveal

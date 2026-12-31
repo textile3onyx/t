@@ -12,7 +12,7 @@ export type TourUntil =
   | { type: 'revealClosed' }
   | { type: 'party'; count: number }
   | { type: 'free' }
-  | { type: 'sheet'; sheet: 'quest' | 'attend' | 'profile' };
+  | { type: 'sheet'; sheet: 'quest' | 'benefit' | 'profile' };
 
 export interface TourStep {
   /** 강조할 요소의 data-tour 값. 없으면 화면 전체를 어둡게 하고 말풍선만 띄운다. */
@@ -88,7 +88,7 @@ export const TUTORIALS: readonly Tutorial[] = [
     id: 'menu', after: 'menu',
     steps: [
       { target: 'side-quest', text: '매일 할 일이 여기에 모입니다. 빨간 점은 받을 보상이 있다는 뜻입니다.', until: { type: 'tap' } },
-      { target: 'side-attend', text: '출석 보상과 무료 보급도 잊지 마세요. 눌러서 열어 보세요.', until: { type: 'sheet', sheet: 'attend' } },
+      { target: 'side-benefit', text: '출석, 무료 보급, 스테이지 패스는 혜택에 모여 있습니다. 눌러서 열어 보세요.', until: { type: 'sheet', sheet: 'benefit' } },
     ],
   },
   {
@@ -102,10 +102,6 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     id: 'dungeon', after: 'dungeon',
     steps: [{ target: 'nav-field', text: '전장 탭이 열렸습니다. 던전마다 열쇠를 매일 3개씩 줍니다. 한 번 깬 단계는 소탕으로 바로 끝낼 수 있습니다.', until: { type: 'tap' } }],
-  },
-  {
-    id: 'adventure', after: 'adventure',
-    steps: [{ target: 'nav-field', text: '전장 탭에 모험이 열렸습니다. 모험에서 얻은 유물은 덱마다 장착할 수 있습니다.', until: { type: 'tap' } }],
   },
   {
     id: 'arena', after: 'arena',

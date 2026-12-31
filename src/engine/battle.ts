@@ -4,7 +4,7 @@ import { FEVER } from '../data/fever';
 import type { SkillDef, SkillEffect, SkillVfx, StatusKind } from '../data/heroes';
 import type { MonsterShape } from '../data/monsters';
 import type { ModKey, Mods } from '../data/mods';
-import { clamp, pick, pickWeighted, safe, shuffle, type Rng } from '../lib/math';
+import { pick, pickWeighted, safe, shuffle, type Rng } from '../lib/math';
 import { columnDef, rowOf } from './formation';
 import { capped } from './stats';
 
@@ -35,8 +35,6 @@ export interface UnitInit {
   interval: number;
   skill: SkillDef | null;
   mods: Mods;
-  /** 시작 체력 비율 */
-  hpRatio?: number;
 }
 
 export interface Status {
@@ -80,7 +78,6 @@ export type BattleEvent =
   | { t: 'heal'; dst: number; amount: number }
   | { t: 'shield'; dst: number }
   | { t: 'chain'; path: number[] }
-  | { t: 'dagger'; src: number; dst: number }
   | { t: 'judgment'; dst: number[] }
   | { t: 'inferno'; dst: number[] }
   | { t: 'splash'; dst: number }
@@ -205,7 +202,7 @@ function makeUnit(b: Battle, init: UnitInit, side: Side): Unit {
     side,
     init,
     maxHp: hp,
-    hp: Math.max(1, hp * clamp(init.hpRatio ?? 1, 0.01, 1)),
+    hp,
     shield: 0,
     alive: true,
     attackIn: 0.3 + b.rng() * 0.7,
@@ -313,12 +310,11 @@ export function applyStatus(b: Battle, dst: Unit, src: Unit, e: SkillEffect, sta
   }
 }
 
-/** 강화·보호막·잃은 체력 효과까지 반영한 현재 공격력 */
+/** 강화와 보호막 효과까지 반영한 현재 공격력 */
 function attackOf(b: Battle, u: Unit): number {
   const tm = team(b, u.side);
   let mult = 1 + statusSum(u, 'atkUp') - Math.min(0.6, statusSum(u, 'atkDown'));
   if (u.shield > 0) mult += tm.shieldAtk ?? 0;
-  mult += (1 - u.hp / u.maxHp) * (tm.lostHpAtk ?? 0);
   return safe(u.init.atk * mult);
 }
 
@@ -326,7 +322,6 @@ function attackOf(b: Battle, u: Unit): number {
 function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageKind, aoe: boolean, skill?: SkillDef): number {
   if (!dst.alive || b.over) return 0;
   const sm = src.init.mods;
-  const tm = team(b, src.side);
 
   // 황금 골렘: 보호막이 남아 있는 동안은 위력과 무관하게 1타로만 계산한다.
   if (dst.guard && dst.guard.openLeft <= 0) {
@@ -354,7 +349,6 @@ function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageK
   else if (kind === 'skill') mult *= 1 + (sm.skillDmg ?? 0);
   else if (kind === 'counter') mult *= 1 + (sm.counterDmg ?? 0);
   if (dst.init.boss) mult *= 1 + (sm.bossDmg ?? 0);
-  if (dst.hp / dst.maxHp <= 0.35) mult *= 1 + (tm.execute ?? 0);
   if (skill?.execute && dst.hp / dst.maxHp <= skill.execute.under) mult *= 1 + skill.execute.bonus;
   mult *= 1 + Math.min(0.6, statusSum(dst, 'mark'));
   mult *= elementMultiplier(src.init.element, dst.init.element);
@@ -376,9 +370,6 @@ function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageK
 
   const steal = mod(src, 'lifesteal') + (skill?.drain ?? 0);
   if (steal > 0 && src.alive) healUnit(b, src, amount * steal, true);
-  if (crit && dst.alive && (tm.critBleed ?? 0) > 0) {
-    applyStatus(b, dst, src, { kind: 'bleed', chance: 1, dur: PASSIVE.bleedDur, val: PASSIVE.bleedCoef }, tm.critBleed);
-  }
   const thorns = statusSum(dst, 'thorns');
   if (thorns > 0 && src.alive && (kind === 'basic' || kind === 'skill')) {
     // 성벽이 남은 골렘에게는 반사도 1타로만 들어간다.
@@ -473,8 +464,6 @@ function tryCounter(b: Battle, attacker: Unit, victim: Unit): void {
   b.events.push({ t: 'text', dst: victim.uid, text: '받아치기!', tone: 'counter' });
   b.events.push({ t: 'attack', src: victim.uid, dst: [attacker.uid], style: 'melee' });
   dealDamage(b, victim, attacker, PASSIVE.counterCoef, 'counter', false);
-  const heal = team(b, victim.side).counterHeal ?? 0;
-  if (heal > 0) healUnit(b, victim, victim.maxHp * heal * (1 + mod(victim, 'healPower')));
 }
 
 function chooseByAggro(b: Battle, all: Unit[]): Unit {
@@ -664,13 +653,6 @@ function startTurn(b: Battle): void {
     const mates = living(b, side);
     const strongest = mates.reduce<Unit | null>((a, u) => (!a || u.init.atk > a.init.atk ? u : a), null);
     if (!strongest) continue;
-    for (let i = 0; i < Math.floor(tm.daggers ?? 0); i++) {
-      const foes = living(b, side === 0 ? 1 : 0);
-      if (foes.length === 0) break;
-      const foe = pick(foes, b.rng);
-      b.events.push({ t: 'dagger', src: strongest.uid, dst: foe.uid });
-      dealDamage(b, strongest, foe, 0.45, 'proc', false);
-    }
     if ((tm.judgment ?? 0) > 0 && b.turn % 5 === 0) {
       const foes = living(b, side === 0 ? 1 : 0);
       b.events.push({ t: 'judgment', dst: foes.map((f) => f.uid) });

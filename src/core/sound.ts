@@ -11,6 +11,7 @@ export type Sfx =
   // 폭주·보스 처치·폭죽·휘장·채팅
   | 'fever' | 'slain' | 'firework' | 'tier' | 'pop'
   // 소환: 차징은 등급이 오를수록 음이 올라가고, 당첨은 화음이 두꺼워진다
+  | 'entrance' | 'unveil' | 'unveilUR' | 'type'
   | 'summon' | 'charge1' | 'charge2' | 'charge3' | 'charge4' | 'jackpotSR' | 'jackpotSSR' | 'jackpotUR';
 
 let ctx: AudioContext | null = null;
@@ -191,6 +192,30 @@ const RECIPES: Record<Sfx, () => void> = {
   charge4: () => { tone(55, 0.9, { type: 'sawtooth', to: 220, gain: 0.2, attack: 0.2 }); chord([494, 622, 740], 0.05, 0.5, 0.11, { to: 1480, attack: 0.1 }); RECIPES.thunder(); noise(0.6, 300, { gain: 0.3, delay: 0.18 }); },
   jackpotSR: () => chord([523, 659, 784, 1046], 0.06, 0.4, 0.13),
   jackpotSSR: () => { chord([392, 494, 587, 784, 988], 0.07, 0.7, 0.14); brass(784, 0.7, 0.18, 0.34); clang(1568, 0.8, 0.07, 0.36); },
+  // 등장 장면: 어둠을 가르는 섬광 → 일격과 함께 터지는 팡파르
+  entrance: () => {
+    noise(0.55, 500, { filter: 'bandpass', to: 5200, gain: 0.3, attack: 0.12 });
+    tone(1400, 0.5, { type: 'sawtooth', to: 180, gain: 0.08, delay: 0.08 });
+    tone(55, 1.2, { type: 'sine', to: 98, gain: 0.26, attack: 0.5, delay: 0.3 });
+    [0.62, 0.84, 1.0, 1.12].forEach((d, i) => noise(0.12, 170, { gain: 0.16 + i * 0.04, delay: d }));
+  },
+  unveil: () => {
+    noise(0.5, 300, { gain: 0.36 });
+    clang(740, 0.9, 0.16);
+    [330, 415, 494].forEach((n, i) => brass(n, 0.16, 0.2, 0.1 + i * 0.12));
+    brass(659, 1.0, 0.25, 0.48);
+    chord([659, 831, 988], 0.05, 0.9, 0.08, { delay: 0.5 });
+  },
+  unveilUR: () => {
+    noise(0.8, 220, { gain: 0.42 });
+    clang(587, 1.3, 0.18);
+    clang(1174, 1.5, 0.1, 0.05);
+    [220, 294, 370, 440, 587].forEach((n, i) => brass(n, 0.15, 0.2, 0.08 + i * 0.1));
+    brass(740, 1.4, 0.26, 0.6);
+    brass(370, 1.4, 0.16, 0.6);
+    chord([740, 880, 1174, 1480, 1760], 0.06, 1.3, 0.08, { delay: 0.64 });
+  },
+  type: () => tone(620, 0.03, { type: 'square', gain: 0.018 }),
   jackpotUR: () => {
     noise(0.7, 240, { gain: 0.34 });
     [294, 370, 440, 587].forEach((n, i) => brass(n, 0.18, 0.2, i * 0.11));

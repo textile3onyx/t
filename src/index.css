@@ -1,7 +1,16 @@
 /* 스캔 범위를 src로 한정한다. 저장소 루트의 다른 파일에서 클래스가 섞여 들어오지 않게 한다. */
 @import 'tailwindcss' source('.');
 
+/* Canvas 글자와 등장 장면에 쓰는 도트 글꼴. 12px의 정수배에서만 또렷하다. (OFL 1.1, assets/fonts/Galmuri-LICENSE.txt) */
+@font-face {
+  font-family: Galmuri11;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./assets/fonts/Galmuri11-Bold.woff2') format('woff2');
+}
+
 @theme {
+  --font-pixel: Galmuri11, 'Pretendard Variable', monospace;
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   --font-display: 'Hahmlet Variable', 'Nanum Myeongjo', serif;
 
@@ -108,25 +117,9 @@
   55% { transform: scale(1.12) rotate(4deg); opacity: 1; }
   100% { transform: none; }
 }
-@keyframes hammer {
-  0% { transform: rotate(-8deg); }
-  38% { transform: rotate(-58deg); }
-  62% { transform: rotate(24deg); }
-  74% { transform: rotate(10deg); }
-  100% { transform: rotate(-8deg); }
-}
-@keyframes struck {
-  0%, 55% { transform: none; }
-  64% { transform: translateY(3px) scale(1.02, 0.97); }
-  100% { transform: none; }
-}
 @keyframes heat {
   0%, 100% { opacity: 0.55; }
   50% { opacity: 0.95; }
-}
-@keyframes marquee {
-  0%, 12% { transform: translateX(0); }
-  88%, 100% { transform: translateX(min(0px, calc(var(--room) - 100%))); }
 }
 @keyframes broadcast {
   0% { opacity: 0; transform: scaleX(0.4); }
@@ -150,10 +143,6 @@
   0% { opacity: 0; transform: scale(0.3); }
   35% { opacity: 1; }
   100% { opacity: 0; transform: scale(1.5); }
-}
-@keyframes spark {
-  0% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
 }
 @keyframes rise {
   0% { opacity: 0; transform: translateY(0) scale(0.7); }
@@ -259,10 +248,6 @@
 
 .broadcast {
   animation: broadcast var(--span) ease-out both;
-}
-.broadcast .marquee {
-  --room: min(calc(100vw - 150px), 280px);
-  animation: marquee var(--span) linear both;
 }
 .fever-hot {
   background: linear-gradient(90deg, #ff4a1a, #ffd36a 35%, #ff7a22 60%, #fff0c0 80%, #ff4a1a) 0 0 / 200% 100%;

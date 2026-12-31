@@ -1,4 +1,4 @@
-import { Gift } from 'lucide-react';
+import { Zap } from 'lucide-react';
 import { play } from '@/core/sound';
 import { offerView } from '@/data/offers';
 import { useNow } from '@/hooks/useNow';
@@ -6,15 +6,15 @@ import { countdown } from '@/lib/time';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
 
-/** 전투 화면 왼쪽 위 하늘에 떠 있는 특가 아이콘. DPS 창이 열리면 그림만 남는다. 가장 먼저 끝나는 특가의 남은 시간을 보여 준다. */
+/** 왼쪽 아이콘 열 맨 아래의 특가. 아직 열어 보지 않은 특가가 있으면 불이 들어온다. 창은 눌러야만 뜬다. */
 export function OfferIcon() {
   const offers = useGame((s) => s.offers);
-  const special = useUi((s) => s.hud.mode !== 'stage' && s.hud.mode !== 'boss');
-  const meter = useUi((s) => s.meterOn);
   const now = useNow(offers.length > 0);
-  const live = offers.filter((o) => o.until > now && offerView(o.id)).sort((a, b) => a.until - b.until);
+  const live = offers.filter((o) => o.until > now && offerView(o.id)).sort((a, b) => Number(a.seen) - Number(b.seen) || a.until - b.until);
   const first = live[0];
-  if (!first || special) return null;
+  if (!first) return null;
+  const lit = !first.seen;
+  const left = countdown((Math.min(...live.map((o) => o.until)) - now) / 1000);
   return (
     <button
       type="button"
@@ -22,12 +22,12 @@ export function OfferIcon() {
         play('tap');
         useUi.setState({ offer: first.id });
       }}
-      aria-label={`기간 한정 특가 ${live.length}개, ${countdown((first.until - now) / 1000)} 남음`}
-      className="absolute top-[46px] left-[52px] flex h-[22px] animate-retry items-center gap-1 rounded-full bg-linear-to-b from-[#ffd76a] to-[#e2582a] px-1.5 text-[11px] leading-none font-extrabold whitespace-nowrap text-[#3a1204] before:absolute before:-inset-x-1 before:-inset-y-2.5"
+      aria-label={`기간 한정 특가 ${live.length}개, ${left} 남음${lit ? ', 새 특가' : ''}`}
+      className={`relative flex h-[34px] w-[42px] shrink-0 flex-col items-center justify-center gap-[3px] rounded-[3px] text-[11px] leading-none font-extrabold [@media(max-height:700px)]:h-[27px] [@media(max-height:700px)]:gap-px [@media(max-height:700px)]:text-[10px] ${lit ? 'animate-retry bg-linear-to-b from-[#ffd76a] to-[#e2582a] text-[#3a1204] shadow-[inset_0_0_0_1px_#fff0b0]' : 'bg-soot-950/75 text-[#ffcf7a] shadow-[inset_0_0_0_1px_rgba(255,200,110,0.4)]'}`}
     >
-      <Gift size={14} strokeWidth={2.6} aria-hidden="true" />
-      {!meter && <span>특가 {countdown((first.until - now) / 1000)}</span>}
-      {live.length > 1 && <b className="grid size-4 place-items-center rounded-full bg-[#7c1408] text-[10px] text-white">{live.length}</b>}
+      <span className="flex items-center gap-px"><Zap size={11} fill="currentColor" aria-hidden="true" />특가</span>
+      <span className="text-[9px] tracking-tighter">{left}</span>
+      {live.length > 1 && <b className="absolute -top-1 -right-1 grid size-[15px] place-items-center rounded-[3px] bg-[#9c1c0c] text-[10px] text-white">{live.length}</b>}
     </button>
   );
 }

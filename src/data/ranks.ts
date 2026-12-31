@@ -28,5 +28,8 @@ export function rankOf(index: number): RankDef {
   return RANKS[Math.min(RANKS.length - 1, Math.max(0, Math.floor(index)))] as RankDef;
 }
 
+/** 승급 시험을 처음 통과했을 때 받는 레드 다이아 */
+export const rankFirstDia = (rank: number): number => Math.min(500, 100 + 50 * rank);
+
 /** 승급 시험 보스의 능력치 배율과 제한 시간 */
 export const TRIAL = { hp: 9, atk: 2.2, time: 45 } as const;

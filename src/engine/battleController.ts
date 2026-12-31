@@ -21,7 +21,7 @@ export interface SpecialBattle {
   foeName: string;
   theme: ThemeId;
   config: BattleConfig;
-  onEnd: (won: boolean, hp: number, battle: Battle) => void;
+  onEnd: (won: boolean, battle: Battle) => void;
 }
 
 const MAX_STEPS_PER_FRAME = 6;
@@ -178,12 +178,11 @@ class BattleController {
     const b = this.battle;
     if (!b) return;
     const won = b.over === 'win';
-    const ratio = hpRatio(b, 0);
     if (this.special) {
       const { onEnd } = this.special;
       play(won ? 'win' : 'lose');
       this.startStage();
-      onEnd(won, ratio, b);
+      onEnd(won, b);
       return;
     }
     if (this.mode === 'boss') {
@@ -198,7 +197,6 @@ class BattleController {
       } else {
         // 지면 자동 도전을 끄고 사냥으로 돌아가 성장할 시간을 준다.
         s.setAutoBoss(false);
-        s.bossFailed();
         play('lose');
         useUi.getState().toast('보스전 패배. 사냥을 반복합니다. 강해지면 다시 도전하세요.', 'bad');
         this.startStage();

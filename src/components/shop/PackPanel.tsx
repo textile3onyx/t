@@ -15,7 +15,7 @@ function PackCard({ pack }: { pack: PackageDef }) {
   const gold = pack.hours ? pack.hours * 3600 * OFFLINE.killsPerSecond * killGold(stage) : 0;
   return (
     <li className="flex items-center gap-3 rounded-xl bg-soot-800 p-3">
-      <span className="grid size-13 shrink-0 place-items-center rounded-xl bg-soot-950"><GameIcon name={gold > 0 ? 'gold' : pack.reward?.box ? 'box' : 'relicTicket'} size={pack.id === 'gold6' ? 40 : 34} /></span>
+      <span className="grid size-13 shrink-0 place-items-center rounded-xl bg-soot-950"><GameIcon name={gold > 0 ? 'gold' : pack.reward?.box ? 'box' : 'memory'} size={pack.id === 'gold6' ? 40 : 34} /></span>
       <div className="min-w-0 flex-1">
         <p className="text-[15px] leading-tight font-bold">{pack.name}</p>
         {gold > 0 ? <p className="mt-0.5 flex items-center gap-1 font-display text-lg leading-tight font-extrabold text-[#ffdca8]"><GameIcon name="gold" size={17} /><Num value={gold} /></p> : pack.reward && <RewardLine reward={pack.reward} size={16} className="mt-1 text-sm" />}

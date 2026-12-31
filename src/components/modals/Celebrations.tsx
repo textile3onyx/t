@@ -2,11 +2,11 @@ import { Lock, LockOpen } from 'lucide-react';
 import { useEffect } from 'react';
 import { FEATURE_MAP, isSlotFeature, openSlots, SLOT_FEATURES, type FeatureDef } from '@/data/features';
 import { SLOT_COUNT } from '@/store/types';
+import { RELIC_MAP } from '@/data/relics';
 import { stageLabel } from '@/data/stages';
 import { play } from '@/core/sound';
 import { openTab } from '@/hooks/navigate';
 import { useHeroName } from '@/hooks/useHeroName';
-import { useQuiet } from '@/hooks/useQuiet';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
 import { Button } from '../ui/Button';
@@ -20,11 +20,8 @@ export function UnlockPopup() {
   const close = useGame((s) => s.closeCelebrate);
   const named = useGame((s) => s.profile.name !== '');
   const wait = useUi((s) => s.revealing || s.powerSave || s.result !== null || s.offline !== null);
-  // 기념비를 띄울 수 있는 순간이면 그쪽이 먼저다.
-  const fame = useGame((s) => s.fame.pending.length > 0);
-  const quiet = useQuiet();
   const def = id ? FEATURE_MAP.get(id) : undefined;
-  const show = def !== undefined && !wait && named && !(fame && quiet);
+  const show = def !== undefined && !wait && named;
   useEffect(() => {
     if (show) play('unlock');
   }, [show, id]);
@@ -131,7 +128,23 @@ export function NoticeSheet() {
           </ul>
         </div>
       )}
-      <p className="mt-3 text-sm leading-relaxed text-bone-dim">동료 41명과 인연, 픽업·유물 소환, 상점이 새로 생겼습니다.</p>
+      {notice.paid && (
+        <div className="mt-3 rounded-xl bg-soot-800 px-4 py-3">
+          <p className="text-sm font-bold">사라진 콘텐츠의 재화를 돌려드렸습니다</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-bone-dim">모험과 유물 소환이 없어졌습니다. 남은 유물 소환권과 아직 받지 않은 모험·기념비 보상을 지금 쓰는 재화로 바꿨습니다.</p>
+          <RewardTiles reward={notice.paid} className="mt-3" />
+        </div>
+      )}
+      {notice.trophies.length > 0 && (
+        <div className="mt-3 rounded-xl bg-soot-800 px-4 py-3">
+          <p className="text-sm font-bold">유물이 토벌 트로피가 되었습니다</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-bone-dim">이미 깬 챕터 보스와 던전 단계의 트로피를 한꺼번에 드렸습니다.</p>
+          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-bold">
+            {notice.trophies.map((id) => { const r = RELIC_MAP.get(id); return r && <li key={id} style={{ color: r.color }}>{r.name}</li>; })}
+          </ul>
+        </div>
+      )}
+      <p className="mt-3 text-sm leading-relaxed text-bone-dim">전투와 캐릭터가 도트 그래픽으로 바뀌었고, 처음 만나는 전설·신화 영웅은 저마다 등장 장면이 있습니다.</p>
     </Sheet>
   );
 }

@@ -1,4 +1,6 @@
-import { alpha } from '../lib/color';
+import { alpha, mix } from '../lib/color';
+import { dither, Grid, ink, toCanvas } from './pixel';
+import { dot, pixelBolt, pixelFlame, pixelLine, pixelRing } from './vfx';
 
 /** 소환진이 품을 수 있는 빛의 단계: 흰빛 → 파랑 → 보라 → 금빛 번개 → 진홍 */
 export const CHARGE_COLORS = ['#efe6d8', '#5fb0ff', '#b377ff', '#ffc94a', '#ff3a52'] as const;
@@ -38,9 +40,10 @@ interface Shard {
   color: string;
 }
 
+type Ctx = CanvasRenderingContext2D;
 export type ChargeEvent = 'rise' | 'bluff' | 'burst' | 'done';
 
-/** 전체 화면 소환진. frame()이 매 프레임 그리고, 단계가 바뀌는 순간을 알려 준다. */
+/** 전체 화면 도트 소환진. 좌표는 모두 도트 단위이고, 단계가 바뀌는 순간을 알려 준다. */
 export class SummonCircle {
   private t = 0;
   private index = 0;
@@ -51,16 +54,55 @@ export class SummonCircle {
   private motes: Mote[] = [];
   private shards: Shard[] = [];
   private bursting = -1;
+  private readonly glows = new Map<string, HTMLCanvasElement>();
 
   constructor(private readonly plan: ChargePlan, private readonly calm: boolean) {
     this.motes = Array.from({ length: calm ? 14 : 70 }, () => ({
-      a: Math.random() * Math.PI * 2, r: Math.random(), speed: 0.5 + Math.random() * 0.9, size: 1 + Math.random() * 2.2,
+      a: Math.random() * Math.PI * 2, r: Math.random(), speed: 0.5 + Math.random() * 0.9, size: Math.random() < 0.3 ? 2 : 1,
     }));
   }
 
-  frame(ctx: CanvasRenderingContext2D, w: number, h: number, dt: number): ChargeEvent | null {
+  get offset(): { x: number; y: number } {
+    if (this.shake <= 0) return { x: 0, y: 0 };
+    return { x: (Math.random() - 0.5) * this.shake * 0.8, y: (Math.random() - 0.5) * this.shake * 0.8 };
+  }
+
+  /** 디더링으로 번지는 후광. 단계와 세기마다 한 번만 찍는다. */
+  private glow(w: number, h: number, cx: number, cy: number, R: number, tier: number, level: number): HTMLCanvasElement {
+    const key = `${tier}:${level}`;
+    const hit = this.glows.get(key);
+    if (hit) return hit;
+    const g = new Grid(w, h);
+    const color = CHARGE_COLORS[tier] ?? '#fff';
+    const tones = [ink(mix(color, '#0b070c', 0.35)), ink(mix(color, '#0b070c', 0.6)), ink(mix(color, '#0b070c', 0.8))];
+    const reach = R * (2 + tier * 0.28) * (0.45 + level * 0.14);
+    const red = ink('#6a0716');
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const d = Math.hypot(x - cx, y - cy) / reach;
+        const lit = (1 - d) * 3;
+        const band = Math.floor(lit);
+        if (lit > 0) {
+          const c = tones[Math.max(0, 2 - band)];
+          if (c !== undefined && (band > 0 || dither(x, y, lit))) g.d[y * w + x] = band > 0 && dither(x, y, lit - band) ? (tones[Math.max(0, 1 - band)] ?? c) : c;
+        }
+        // 진홍빛은 화면 가장자리까지 물든다.
+        if (tier >= 4 && level === 4) {
+          const edge = Math.hypot(x - cx, (y - cy) * 0.8) / (h * 0.55) - 0.35;
+          if (edge > 0 && dither(x, y, edge)) g.d[y * w + x] = red;
+        }
+      }
+    }
+    const made = toCanvas(g);
+    this.glows.set(key, made);
+    return made;
+  }
+
+  frame(ctx: Ctx, w: number, h: number, dt: number): ChargeEvent | null {
     let event: ChargeEvent | null = null;
     this.t += dt;
+    const cx = Math.round(w / 2);
+    const cy = Math.round(h * 0.44);
     const step = this.plan.steps[this.index];
     if (this.bursting < 0 && step) {
       this.inStep += dt;
@@ -73,15 +115,15 @@ export class SummonCircle {
           else {
             event = 'rise';
             this.flash = 0.5 + next.tier * 0.12;
-            this.shake = this.calm ? 0 : 3 + next.tier * 3.5;
-            this.scatter(w / 2, h * 0.44, CHARGE_COLORS[next.tier] ?? '#fff', 16 + next.tier * 12, 260);
+            this.shake = this.calm ? 0 : 2 + next.tier * 1.4;
+            this.scatter(cx, cy, CHARGE_COLORS[next.tier] ?? '#fff', 16 + next.tier * 12, 85);
           }
         } else {
           event = 'burst';
           this.bursting = 0;
           this.flash = 1;
-          this.shake = this.calm ? 0 : 6 + this.plan.best * 5;
-          this.scatter(w / 2, h * 0.44, CHARGE_COLORS[this.plan.best] ?? '#fff', 50 + this.plan.best * 45, 520);
+          this.shake = this.calm ? 0 : 3 + this.plan.best * 1.8;
+          this.scatter(cx, cy, CHARGE_COLORS[this.plan.best] ?? '#fff', 50 + this.plan.best * 45, 170);
         }
       }
     } else if (this.bursting >= 0) {
@@ -93,151 +135,86 @@ export class SummonCircle {
     const bluff = now.fake === true;
     const tier = now.tier;
     const color = CHARGE_COLORS[tier] ?? '#fff';
-    const cx = w / 2;
-    const cy = h * 0.44;
-    const R = Math.min(w * 0.36, h * 0.22);
+    const R = Math.round(Math.min(w * 0.36, h * 0.22));
     // 꺼지는 척할 때는 빛이 사그라들고, 끝에서 금빛이 새어 나온다.
     const fade = bluff ? Math.max(0.16, 1 - this.inStep / 0.45) : 1;
     const crack = bluff && this.inStep > 0.5 ? (this.inStep - 0.5) / 0.25 : 0;
-    const power = (0.55 + tier * 0.16) * fade;
 
     this.spin += dt * (0.7 + tier * 0.65) * (bluff ? 0.25 : 1);
     this.flash = Math.max(0, this.flash - dt * 2.4);
-    this.shake = Math.max(0, this.shake - dt * 22);
+    this.shake = Math.max(0, this.shake - dt * 8);
 
     ctx.fillStyle = '#0b070c';
     ctx.fillRect(0, 0, w, h);
-    ctx.save();
-    if (this.shake > 0) ctx.translate((Math.random() - 0.5) * this.shake * 2, (Math.random() - 0.5) * this.shake * 2);
+    const pulse = Math.sin(this.t * 9) > 0 ? 1 : 0;
+    ctx.drawImage(this.glow(w, h, cx, cy, R, tier, Math.max(0, Math.round(fade * 4) - (fade >= 1 && !this.calm ? pulse : 0))), 0, 0);
 
-    const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, R * (2.1 + tier * 0.25));
-    glow.addColorStop(0, alpha(color, 0.62 * power));
-    glow.addColorStop(0.45, alpha(color, 0.2 * power));
-    glow.addColorStop(1, alpha(color, 0));
-    ctx.fillStyle = glow;
-    ctx.fillRect(-20, -20, w + 40, h + 40);
-    if (tier >= 4) {
-      // 진홍빛은 화면 가장자리까지 물든다.
-      const edge = ctx.createRadialGradient(cx, cy, R, cx, cy, h * 0.62);
-      edge.addColorStop(0, 'rgba(90,0,12,0)');
-      edge.addColorStop(1, `rgba(150,8,28,${0.4 + 0.15 * Math.sin(this.t * 9)})`);
-      ctx.fillStyle = edge;
-      ctx.fillRect(-20, -20, w + 40, h + 40);
-    }
-
-    ctx.globalCompositeOperation = 'lighter';
     this.drawMotes(ctx, cx, cy, R, color, dt, fade);
-    this.drawCircle(ctx, cx, cy, R, color, tier, fade);
+    const dim = fade < 0.5 ? mix(color, '#0b070c', 0.55) : color;
+    this.drawCircle(ctx, cx, cy, R, dim, tier);
     if (crack > 0) {
-      const gold = CHARGE_COLORS[3];
-      for (let i = 0; i < 6; i++) this.bolt(ctx, cx, cy, cx + Math.cos(i * 1.05 + 0.4) * R * 1.1 * crack, cy + Math.sin(i * 1.05 + 0.4) * R * 1.1 * crack, gold, 2);
+      for (let i = 0; i < 6; i++) pixelBolt(ctx, cx, cy, cx + Math.cos(i * 1.05 + 0.4) * R * 1.1 * crack, cy + Math.sin(i * 1.05 + 0.4) * R * 1.1 * crack, CHARGE_COLORS[3], 1, i + Math.floor(this.t * 20));
     }
     if (tier >= 3 && !this.calm) {
       for (let i = 0; i < tier - 1; i++) {
-        if (Math.random() < 0.55) {
-          const a = Math.random() * Math.PI * 2;
-          this.bolt(ctx, cx + Math.cos(a) * R * 0.2, cy + Math.sin(a) * R * 0.2, cx + Math.cos(a) * R * (1.3 + Math.random() * 0.9), cy + Math.sin(a) * R * (1.3 + Math.random() * 0.9), color, 3);
-        }
+        const seed = Math.floor(this.t * 14) * 7 + i * 3;
+        if (seed % 5 > 2) continue;
+        const a = seed * 2.4;
+        const far = 1.3 + ((seed * 37) % 90) / 100;
+        pixelBolt(ctx, cx + Math.cos(a) * R * 0.2, cy + Math.sin(a) * R * 0.2, cx + Math.cos(a) * R * far, cy + Math.sin(a) * R * far, color, 1, seed);
       }
     }
-    this.drawCore(ctx, cx, cy, R, color, fade);
+    // 가운데에서 타오르는 불씨
+    pixelFlame(ctx, cx, cy + R * 0.42, R * 0.52, R * 0.95, this.t * 0.8, 0.45 + fade * 0.55);
     this.drawShards(ctx, dt);
-    ctx.restore();
 
     const white = this.bursting >= 0 ? Math.min(1, this.bursting / 0.4) : this.flash * 0.7;
     if (white > 0) {
-      ctx.fillStyle = alpha(this.bursting >= 0 ? '#fff6e4' : color, this.calm ? white * 0.5 : white);
+      ctx.fillStyle = alpha(this.bursting >= 0 ? '#fff6e4' : color, Math.round((this.calm ? white * 0.5 : white) * 6) / 6);
       ctx.fillRect(0, 0, w, h);
     }
     return event;
   }
 
-  private drawMotes(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number, color: string, dt: number, fade: number): void {
-    ctx.fillStyle = color;
-    for (const m of this.motes) {
+  private drawMotes(ctx: Ctx, cx: number, cy: number, R: number, color: string, dt: number, fade: number): void {
+    const lite = mix(color, '#ffffff', 0.5);
+    this.motes.forEach((m, i) => {
       m.r -= dt * m.speed * 0.55;
       if (m.r <= 0) {
         m.r = 1;
         m.a = Math.random() * Math.PI * 2;
       }
+      if (i / this.motes.length > fade) return;
       const d = R * (0.2 + m.r * 2.1);
       const a = m.a + (1 - m.r) * 1.6;
-      ctx.globalAlpha = (1 - m.r) * 0.85 * fade;
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, m.size, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
+      ctx.fillStyle = m.r < 0.35 ? lite : color;
+      dot(ctx, cx + Math.cos(a) * d, cy + Math.sin(a) * d, m.size, m.size);
+    });
   }
 
-  private drawCircle(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number, color: string, tier: number, fade: number): void {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.strokeStyle = alpha(color, 0.9 * fade);
-    ctx.lineWidth = 2;
-    for (const k of [1, 0.9, 0.52]) {
-      ctx.beginPath();
-      ctx.arc(0, 0, R * k, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+  private drawCircle(ctx: Ctx, cx: number, cy: number, R: number, color: string, tier: number): void {
+    ctx.fillStyle = color;
+    pixelRing(ctx, cx, cy, R, R, 0, 0, 2);
+    pixelRing(ctx, cx, cy, R * 0.86, R * 0.86);
+    pixelRing(ctx, cx, cy, R * 0.5, R * 0.5);
     // 바깥 고리의 눈금
-    ctx.save();
-    ctx.rotate(this.spin * 0.5);
-    for (let i = 0; i < 48; i++) {
-      ctx.rotate((Math.PI * 2) / 48);
-      ctx.beginPath();
-      ctx.moveTo(0, -R * 0.9);
-      ctx.lineTo(0, -R * (i % 4 === 0 ? 0.99 : 0.94));
-      ctx.stroke();
+    for (let i = 0; i < 32; i++) {
+      const a = this.spin * 0.5 + (i * Math.PI) / 16;
+      const inner = i % 4 === 0 ? 0.88 : 0.93;
+      pixelLine(ctx, cx + Math.cos(a) * R * inner, cy + Math.sin(a) * R * inner, cx + Math.cos(a) * R * 0.98, cy + Math.sin(a) * R * 0.98);
     }
-    ctx.restore();
     // 단계가 오를 때마다 별의 꼭짓점이 늘어난다.
     const points = 5 + tier;
     const hop = points === 8 ? 3 : 2; // 꼭짓점 여덟 개는 셋씩 건너야 끊기지 않는 별이 된다
-    for (const dir of [1, -1]) {
-      ctx.save();
-      ctx.rotate(this.spin * dir);
-      ctx.beginPath();
-      for (let i = 0; i <= points; i++) {
-        const a = ((i * hop) % points) * ((Math.PI * 2) / points) - Math.PI / 2;
-        if (i === 0) ctx.moveTo(Math.cos(a) * R * 0.88, Math.sin(a) * R * 0.88);
-        else ctx.lineTo(Math.cos(a) * R * 0.88, Math.sin(a) * R * 0.88);
+    for (const dir of [-1, 1]) {
+      ctx.fillStyle = dir > 0 ? mix(color, '#ffffff', 0.45) : mix(color, '#0b070c', 0.3);
+      for (let i = 0; i < points; i++) {
+        const at = (k: number) => ((k * hop) % points) * ((Math.PI * 2) / points) - Math.PI / 2 + this.spin * dir;
+        const a = at(i);
+        const b = at(i + 1);
+        pixelLine(ctx, cx + Math.cos(a) * R * 0.84, cy + Math.sin(a) * R * 0.84, cx + Math.cos(b) * R * 0.84, cy + Math.sin(b) * R * 0.84);
       }
-      ctx.lineWidth = dir > 0 ? 2.2 : 1.1;
-      ctx.stroke();
-      ctx.restore();
     }
-    ctx.restore();
-  }
-
-  private drawCore(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number, color: string, fade: number): void {
-    const s = (R / 34) * (1 + 0.06 * Math.sin(this.t * 11)) * (0.6 + fade * 0.4);
-    ctx.save();
-    ctx.translate(cx, cy + R * 0.06);
-    ctx.scale(s, s);
-    ctx.translate(-12, -13);
-    ctx.globalAlpha = 0.35 + 0.65 * fade;
-    ctx.fillStyle = color;
-    ctx.fill(new Path2D('M12 2c2 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 0 2 1 3 2 3 1-2-1-5 2-9.500Z'));
-    ctx.fillStyle = '#fff6e0';
-    ctx.fill(new Path2D('M12 9c1 2 3 3 3 5.500a3 3 0 0 1-6 0c0-1.200.6-2 1.200-2.600.2 1 .7 1.400 1.200 1.400.4-1.200-.4-2.600.6-4.300Z'));
-    ctx.restore();
-  }
-
-  private bolt(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, color: string, width: number): void {
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    for (let i = 1; i < 6; i++) {
-      const q = i / 6;
-      ctx.lineTo(x0 + (x1 - x0) * q + (Math.random() - 0.5) * 22, y0 + (y1 - y0) * q + (Math.random() - 0.5) * 22);
-    }
-    ctx.lineTo(x1, y1);
-    ctx.strokeStyle = alpha(color, 0.5);
-    ctx.lineWidth = width * 2.6;
-    ctx.stroke();
-    ctx.strokeStyle = '#fffbe8';
-    ctx.lineWidth = width * 0.6;
-    ctx.stroke();
   }
 
   private scatter(x: number, y: number, color: string, count: number, speed: number): void {
@@ -245,21 +222,20 @@ export class SummonCircle {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = speed * (0.3 + Math.random());
-      this.shards.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, dur: 0.4 + Math.random() * 0.6, size: 1.5 + Math.random() * 3.5, color: i % 4 ? color : '#fff4d6' });
+      this.shards.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, dur: 0.4 + Math.random() * 0.6, size: 1 + Math.floor(Math.random() * 2.3), color: i % 4 ? color : '#fff4d6' });
     }
   }
 
-  private drawShards(ctx: CanvasRenderingContext2D, dt: number): void {
+  private drawShards(ctx: Ctx, dt: number): void {
     this.shards = this.shards.filter((s) => (s.t += dt) < s.dur);
     for (const s of this.shards) {
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       s.vx *= 1 - dt * 1.6;
-      s.vy = s.vy * (1 - dt * 1.6) + 160 * dt;
-      ctx.globalAlpha = 1 - s.t / s.dur;
+      s.vy = s.vy * (1 - dt * 1.6) + 52 * dt;
       ctx.fillStyle = s.color;
-      ctx.fillRect(s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
+      const r = s.t > s.dur * 0.6 ? 1 : s.size;
+      dot(ctx, s.x, s.y, r, r);
     }
-    ctx.globalAlpha = 1;
   }
 }

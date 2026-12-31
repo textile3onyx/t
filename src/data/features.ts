@@ -4,7 +4,7 @@ import { stageLabel } from './stages';
 export type TabId = 'forge' | 'party' | 'growth' | 'summon' | 'field' | 'shop';
 
 export type FeatureId =
-  | 'growth' | 'forge' | 'slot2' | 'summon' | 'shop' | 'menu' | 'slot3' | 'promotion' | 'tactic' | 'guild' | 'slot4' | 'dungeon' | 'adventure' | 'slot5' | 'arena';
+  | 'growth' | 'forge' | 'slot2' | 'summon' | 'shop' | 'menu' | 'slot3' | 'promotion' | 'tactic' | 'guild' | 'slot4' | 'dungeon' | 'slot5' | 'arena';
 
 export interface FeatureDef {
   id: FeatureId;
@@ -32,7 +32,6 @@ export const FEATURES: readonly FeatureDef[] = [
   { id: 'guild', stage: 15, name: '기사단', desc: '스무 명이 함께 고대룡을 토벌하고 주화를 모읍니다.' },
   { id: 'slot4', stage: 20, guide: 55, name: '4번 출격 슬롯', desc: '속성 시너지를 노려 볼 만합니다.', tab: 'party' },
   { id: 'dungeon', stage: 20, name: '전장과 일일 던전', desc: '매일 열쇠 3개로 재화를 모읍니다.', tab: 'field' },
-  { id: 'adventure', stage: 25, name: '모험', desc: '예순 날의 원정에서 유물을 찾습니다.', tab: 'field' },
   { id: 'slot5', stage: 30, guide: 80, name: '5번 출격 슬롯', desc: '원정대의 마지막 자리까지 채웁니다.', tab: 'party' },
   { id: 'arena', stage: 31, name: '결투장', desc: '다른 원정대와 5:5로 겨룹니다.', tab: 'field' },
 ];

@@ -1,6 +1,6 @@
 import type { PartId } from '@/data/equipment';
 
-export type CurrencyIcon = 'gold' | 'dia' | 'box' | 'ticket' | 'stone' | 'scroll' | 'memory' | 'key' | 'exp' | 'coin' | 'haste' | 'guildCoin' | 'pickup' | 'relicTicket' | 'duel' | 'essence' | 'mileage' | 'pickSR' | 'pickSSR' | 'pickUR';
+export type CurrencyIcon = 'gold' | 'dia' | 'box' | 'ticket' | 'stone' | 'scroll' | 'memory' | 'key' | 'exp' | 'coin' | 'haste' | 'guildCoin' | 'pickup' | 'duel' | 'essence' | 'mileage' | 'pickSR' | 'pickSSR' | 'pickUR';
 
 const INK = '#1a1018';
 
@@ -102,12 +102,6 @@ const ART: Record<CurrencyIcon, React.ReactNode> = {
     <>
       <path d="M2.500 7h19v3.200a2 2 0 0 0 0 3.600V17h-19v-3.200a2 2 0 0 0 0-3.600Z" fill="#c23b35" />
       <path d="M12 8c2 2 3.200 3 3.200 5.200a3.200 3.200 0 0 1-6.400 0c0-1.200.7-1.800 1.200-2.600.3.800.7 1.100 1.200 1.100.6-1.200-.2-2.400.8-3.700Z" fill="#ffe0a0" stroke="none" />
-    </>
-  ),
-  relicTicket: (
-    <>
-      <path d="M2.500 7h19v3.200a2 2 0 0 0 0 3.600V17h-19v-3.200a2 2 0 0 0 0-3.600Z" fill="#2f8a7e" />
-      <path d="M8 14.800h8L15 10h-1.400l-.6 1.600L12 9l-1 2.600-.6-1.600H9Z" fill="#c9fff0" stroke="none" />
     </>
   ),
   duel: (

@@ -10,7 +10,9 @@ import {
   ACHIEVEMENTS, achievementTarget, CHEST_POINTS, DAILY_CHESTS, DAILY_QUESTS, isStateKind, PASS_LENGTH, passStep, WEEKLY_CHESTS, WEEKLY_QUESTS,
   type AchievementDef, type CounterId, type Counts, type GuideContext, type GuideQuest, type QuestDef,
 } from '../data/quests';
+import { RAID } from '../data/guild';
 import { RANKS } from '../data/ranks';
+import { RELIC_MAP, RELIC_OVERFLOW, RELICS } from '../data/relics';
 import type { Reward } from '../data/rewards';
 import { killGold } from '../data/stages';
 import { MILEAGE, SUMMON_COST_DIA, SUMMON_LEVEL_REWARDS, summonLevel } from '../data/summon';
@@ -49,7 +51,6 @@ export function grant(s: SaveState, r: Reward): Partial<SaveState> {
     memory: safe(s.memory + (r.memory ?? 0)),
     haste: safe(s.haste + (r.haste ?? 0)),
     pickup: safe(s.pickup + (r.pickup ?? 0)),
-    relicTicket: safe(s.relicTicket + (r.relicTicket ?? 0)),
     coin: safe(s.coin + (r.coin ?? 0)),
     essence: safe(s.essence + (r.essence ?? 0)),
     ...(r.guildCoin ? { guild: { ...s.guild, coin: safe(s.guild.coin + r.guildCoin) } } : {}),
@@ -58,6 +59,19 @@ export function grant(s: SaveState, r: Reward): Partial<SaveState> {
     } : {}),
     picks: { SR: s.picks.SR + (r.pickSR ?? 0), SSR: s.picks.SSR + (r.pickSSR ?? 0), UR: s.picks.UR + (r.pickUR ?? 0) },
   };
+}
+
+/** 트로피 유물을 건넨다. 이미 가진 유물이면 등급에 맞는 고대의 기억으로 바꿔 준다. */
+export function giveTrophies(s: Pick<SaveState, 'relics' | 'memory'>, ids: readonly string[]): Pick<SaveState, 'relics' | 'memory'> {
+  const relics = { ...s.relics };
+  let memory = s.memory;
+  for (const id of ids) {
+    const def = RELIC_MAP.get(id);
+    if (!def) continue;
+    if (relics[id]) memory += RELIC_OVERFLOW[def.grade];
+    else relics[id] = 1;
+  }
+  return { relics, memory };
 }
 
 /** 스테이지와 길잡이 진행도로 새로 열리는 기능 */
@@ -71,6 +85,7 @@ export function guideContext(s: SaveState): GuideContext {
     stage: s.stage, counters: s.counters, unlocked: s.unlocked,
     keys: DUNGEON_IDS.reduce((sum, id) => sum + s.dungeons[id].keys, 0),
     tries: s.arena.tries,
+    raids: s.guild.id ? Math.max(0, RAID.tries - s.guild.today.tries) : 0,
   };
 }
 
@@ -128,13 +143,15 @@ export function achievementValue(s: SaveState, def: AchievementDef): number {
       return s.userLevel;
     case 'bond':
       return bondLevels(s.heroes).reduce((sum, lv) => sum + lv, 0);
+    case 'trophy':
+      return Object.keys(s.relics).length;
     default:
       return s.counters[def.source] ?? 0;
   }
 }
 
 /** 끝이 있는 업적의 최댓값 */
-const LIMITS: Partial<Record<AchievementDef['source'], number>> = { hero: HEROES.length, bond: BONDS.length * BOND_MAX };
+const LIMITS: Partial<Record<AchievementDef['source'], number>> = { hero: HEROES.length, bond: BONDS.length * BOND_MAX, trophy: RELICS.length };
 
 export function achievementState(s: SaveState, def: AchievementDef): { tier: number; value: number; target: number; ready: boolean; done: boolean } {
   const tier = s.achievements[def.id] ?? 0;
@@ -182,8 +199,7 @@ export function summonBonusReady(s: SaveState): boolean {
 export const ALERTS = {
   quest: (s: SaveState) => boardAlert(s, 'daily') || boardAlert(s, 'weekly'),
   achievement: (s: SaveState) => ACHIEVEMENTS.some((a) => { const st = achievementState(s, a); return st.ready && !st.done; }),
-  pass: (s: SaveState) => passReady(s) > 0,
-  attend: (s: SaveState) => attendReady(s) || supplyReady(s),
+  benefit: (s: SaveState) => passReady(s) > 0 || attendReady(s) || supplyReady(s),
   rank: trialReady,
   forge: (s: SaveState) => {
     const a = anvilState(s);
@@ -200,14 +216,13 @@ export const ALERTS = {
     return isOpen(s, 'tactic') && tacticAlert(s);
   },
   summon: (s: SaveState) =>
-    s.ticket + Math.floor(s.dia / SUMMON_COST_DIA) >= 10 || summonBonusReady(s) || s.pickup >= 10 || s.relicTicket >= 1 ||
+    s.ticket + Math.floor(s.dia / SUMMON_COST_DIA) >= 10 || summonBonusReady(s) || s.pickup >= 10 ||
     Object.values(s.heroes).some((h) => h.star < MAX_STAR && h.shards >= (STAR_COST[h.star - 1] ?? Infinity)),
-  field: (s: SaveState) => adventureAlert(s) || dungeonAlert(s) || (isOpen(s, 'arena') && arenaAlert(s)),
+  field: (s: SaveState) => dungeonAlert(s) || (isOpen(s, 'arena') && arenaAlert(s)),
   shop: (s: SaveState) => !s.shop.free || monthlyReady(s),
   guild: (s: SaveState) => isOpen(s, 'guild') && guildAlert(s),
 } as const;
 
-export const adventureAlert = (s: SaveState): boolean => s.adventure.run !== null && s.adventure.run.status !== 'active';
 export const dungeonAlert = (s: SaveState): boolean => DUNGEON_IDS.some((id) => s.dungeons[id].keys > 0);
 
 /** 월간 보급을 오늘 아직 받지 않았는지 */

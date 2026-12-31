@@ -200,7 +200,7 @@ function Tactics({ multi }: { multi: Multiplier }) {
           );
         })}
       </div>
-      <p className="mt-1 text-[13px] text-bone-mute">병법 효과는 스테이지, 모험, 던전, 결투장 전투에 모두 더해집니다.</p>
+      <p className="mt-1 text-[13px] text-bone-mute">병법 효과는 스테이지, 던전, 결투장, 토벌전 전투에 모두 더해집니다.</p>
     </div>
   );
 }

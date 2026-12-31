@@ -7,8 +7,7 @@ import { ChatTicker } from './components/chat/ChatTicker';
 import { PeekSheet } from './components/chat/PeekSheet';
 import { GuildSheet } from './components/guild/GuildSheet';
 import { AchievementSheet } from './components/homework/AchievementSheet';
-import { AttendSheet } from './components/homework/AttendSheet';
-import { PassSheet } from './components/homework/PassSheet';
+import { BenefitSheet } from './components/homework/BenefitSheet';
 import { QuestSheet } from './components/homework/QuestSheet';
 import { RankSheet } from './components/homework/RankSheet';
 import { CodexSheet } from './components/codex/CodexSheet';
@@ -23,7 +22,6 @@ import { CpToast, Toasts } from './components/Toasts';
 import { TopBar } from './components/TopBar';
 import { BattleResultSheet } from './components/modals/BattleResultSheet';
 import { GainPopup, NoticeSheet, UnlockPopup } from './components/modals/Celebrations';
-import { FamePopup } from './components/modals/FamePopup';
 import { OfflineSheet } from './components/modals/OfflineSheet';
 import { SettingsSheet } from './components/modals/SettingsSheet';
 import { FieldTab } from './components/tabs/FieldTab';
@@ -53,8 +51,7 @@ const TABS: Record<TabId, () => React.JSX.Element> = {
 const SHEETS: Record<SheetId, () => React.JSX.Element> = {
   quest: QuestSheet,
   achievement: AchievementSheet,
-  pass: PassSheet,
-  attend: AttendSheet,
+  benefit: BenefitSheet,
   rank: RankSheet,
   settings: SettingsSheet,
   profile: ProfileSheet,
@@ -108,7 +105,6 @@ export function App() {
             <ChatDrawer />
             <PeekSheet />
             <NoticeSheet />
-            <FamePopup />
             <UnlockPopup />
             <OfferPopup />
           </>

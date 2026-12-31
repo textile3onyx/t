@@ -20,6 +20,24 @@ function speak(userId: number, text: string): void {
   if (u) useWorld.getState().say({ channel: 'all', user: u.id, name: u.name, text, me: false });
 }
 
+/** 모루 승급을 거들고 간 단원들. 자리를 비운 사이 여럿이 다녀갔으면 한 줄로 묶는다. */
+export function helpNews(helpers: readonly { name: string; line: string }[], seconds: number): void {
+  const w = useWorld.getState();
+  const cut = Math.round(seconds / helpers.length);
+  const span = (s: number) => (s < 60 ? `${s}초` : `${Math.round(s / 60)}분`);
+  if (helpers.length > 3) {
+    w.say({ channel: 'guild', user: null, name: '기사단', text: `${helpers[0]?.name ?? ''} 외 ${helpers.length - 1}명이 모루 승급을 도왔습니다. (−${span(seconds)})`, me: false });
+    return;
+  }
+  for (const h of helpers) w.say({ channel: 'guild', user: null, name: h.name, text: `${h.line} (모루 승급 −${span(cut)})`, me: false });
+}
+
+/** 기사단 채팅에 모루 승급을 도와 달라고 올린다. */
+export function callHelp(): void {
+  const { profile, anvilLevel } = useGame.getState();
+  useWorld.getState().say({ channel: 'guild', user: null, name: profile.name, text: `모루 Lv.${anvilLevel + 1} 승급 중입니다. 도와주세요!`, me: true });
+}
+
 function guildSpeak(text: string): void {
   const roster = guildRoster(useGame.getState().guild);
   const m = roster[Math.floor(rng() * roster.length)];
@@ -27,8 +45,8 @@ function guildSpeak(text: string): void {
 }
 
 const HEADLINE: Record<Exclude<NewsKind, 'brag'>, (n: string, x: string) => string> = {
-  UR: (n, x) => `${n}님, 신화 UR 동료 「${x}」 소환 성공!`,
-  SSR: (n, x) => `${n}님, 전설 SSR 동료 「${x}」 소환 성공!`,
+  UR: (n, x) => `${n}님, UR 「${x}」 획득!`,
+  SSR: (n, x) => `${n}님, SSR 「${x}」 획득!`,
   boss: (n, x) => `${n}님, 챕터 보스 ${x} 토벌!`,
   forge: (n, x) => `${n}님, 모루에서 「${x}」 단조 성공!`,
   rank: (n, x) => `${n}님, 승급 시험을 넘어 「${x}」 계급에 올랐습니다!`,
@@ -110,7 +128,6 @@ export function useWorldChat(): void {
       if (!u) return;
       const text = worldNews(u.name, rng);
       useWorld.getState().say({ channel: 'system', user: u.id, name: u.name, text, me: false });
-      useWorld.getState().broadcast(text, false);
     });
     // 소환 연출이나 절전 중에는 결과를 흘리지 않도록 끝날 때까지 기다린다.
     const drain = setInterval(() => {
@@ -123,7 +140,8 @@ export function useWorldChat(): void {
       const w = useWorld.getState();
       useWorld.setState({ recent: news });
       w.say({ channel: 'system', user: null, name: '시스템', text, me: false });
-      w.broadcast(text, true);
+      // 전광판은 UR 획득과 챕터 보스 돌파에만 쓴다. 나머지 소식은 채팅으로만 흐른다.
+      if (news.kind === 'UR' || news.kind === 'boss') w.broadcast(text);
       cheer(news.kind, news.what);
     }, 600);
     return () => {

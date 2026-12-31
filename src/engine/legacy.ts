@@ -1,10 +1,15 @@
+import { DUNGEON_IDS } from '../data/dungeons';
 import { featuresAt, isSlotFeature, openSlots } from '../data/features';
-import { STAGES_PER_CHAPTER } from '../data/stages';
+import { rankFirstDia } from '../data/ranks';
+import { chapterTrophy, dungeonTrophies } from '../data/relics';
+import type { Reward } from '../data/rewards';
+import { chapterFirstDia, killGold, STAGES_PER_CHAPTER } from '../data/stages';
 import { mulberry32 } from '../lib/math';
 import { PRESET_IDS, type SaveState } from '../store/types';
 import { createBattle, runToEnd } from './battle';
 import { partyUnits, stageBoss, stageWave } from './encounterBuilder';
 import { enforceSlots } from './presetOps';
+import { giveTrophies, grant } from './progress';
 import { partyOf } from './stats';
 
 /** 지금 파티로 이길 수 있는 가장 높은 스테이지. 능력치는 스테이지와 무관하므로 이분 탐색한다. */
@@ -60,6 +65,60 @@ export function settleLegacy(state: SaveState, version: number): SaveState {
     if (stage === cur.stage) break;
     cur = { ...cur, stage, waves: 0 };
   }
-  const notice = version < 2 || benched.size > 0 ? { from: state.stage, to: cur.stage, benched: [...benched] } : state.notice;
+  const notice = version < 2 || benched.size > 0 ? { from: state.stage, to: cur.stage, benched: [...benched], paid: null, trophies: [] } : state.notice;
   return { ...cur, notice };
+}
+
+// ── v4 → v5 ───────────────────────────────────────────────
+type Loose = Record<string, unknown>;
+const loose = (v: unknown): Loose => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Loose) : {});
+const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+
+/** 사라진 유물 소환권 한 장의 값과, 모험 문지기에게 받을 유물 하나를 대신하는 고대의 기억 */
+const RELIC_TICKET_DIA = 200;
+const GUARD_MEMORY = 10;
+
+/** 저장본에 남은 유물 소환권, 정산하지 않은 모험, 아직 받지 않은 기념비 보상을 지금 쓰는 재화로 바꾼다. */
+function refund(saved: Loose, stage: number): Reward {
+  const run = loose(loose(saved.adventure).run);
+  const loot = loose(run.loot);
+  const day = Math.max(0, count(run.day) - (run.status === 'lose' ? 1 : 0));
+  const pending = loose(saved.fame).pending;
+  const fame = (Array.isArray(pending) ? pending : []).reduce((sum: number, f: unknown) => {
+    const { kind, level } = loose(f);
+    return sum + (count(level) === 0 ? 0 : kind === 'chapter' ? chapterFirstDia(count(level)) : kind === 'rank' ? rankFirstDia(count(level)) : 0);
+  }, 0);
+  const all: Reward = {
+    kills: count(loot.gold) / killGold(stage),
+    dia: count(saved.relicTicket) * RELIC_TICKET_DIA + count(loot.dia) + fame,
+    ticket: count(loot.ticket),
+    box: count(loot.box),
+    memory: count(loot.memory) + (day > 0 ? Math.floor(day * (0.6 + 0.2 * Math.max(1, count(run.chapter)))) : 0) + count(run.bosses) * GUARD_MEMORY,
+  };
+  return Object.fromEntries(Object.entries(all).filter(([, n]) => n > 0).map(([k, n]) => [k, k === 'kills' ? n : Math.floor(n)]));
+}
+
+/**
+ * v4까지의 세이브에서 모험과 유물 소환을 걷어 낸다. 가진 유물과 레벨은 그대로 둔다.
+ * 남은 소환권·원정 전리품·기념비 보상은 재화로 돌려주고, 이미 넘은 챕터와 던전 단계의 트로피를 소급해 준다.
+ */
+export function settleDiet(state: SaveState, saved: unknown): SaveState {
+  const src = loose(saved);
+  const paid = refund(src, state.stage);
+  const trophies = [
+    ...Array.from({ length: state.firsts.chapter }, (_, i) => chapterTrophy(i + 1)).filter((id): id is string => id !== undefined),
+    ...DUNGEON_IDS.flatMap((id) => dungeonTrophies(id, 0, state.dungeons[id].best)),
+  ];
+  const rich: SaveState = { ...state, ...grant(state, paid) };
+  const next: SaveState = { ...rich, ...giveTrophies(rich, trophies) };
+  const trip = loose(src.adventure);
+  // 예순 날을 다 걸은 기록이 있으면 그 칭호를 잃지 않게 적어 둔다.
+  const walked = (count(trip.chapter) > 1 || count(trip.bestDay) >= 60) && !next.profile.earned.includes('returner');
+  const changed = Object.keys(paid).length > 0 || trophies.length > 0;
+  const base = state.notice ?? { from: state.stage, to: state.stage, benched: [], paid: null, trophies: [] };
+  return {
+    ...next,
+    profile: walked ? { ...next.profile, earned: [...next.profile.earned, 'returner'] } : next.profile,
+    notice: changed || state.notice ? { ...base, paid: Object.keys(paid).length > 0 ? paid : null, trophies } : null,
+  };
 }

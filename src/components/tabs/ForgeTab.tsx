@@ -17,7 +17,8 @@ import { CompareSheet } from '../forge/CompareSheet';
 import { EnhanceSheet } from '../forge/EnhanceSheet';
 import { EquipSheet } from '../forge/EquipSheet';
 import { EquipFace } from '../forge/equipView';
-import { ForgeHero } from '../forge/ForgeHero';
+import { ForgeHero, SkinButton } from '../forge/ForgeHero';
+import { HelpButton } from '../forge/HelpButton';
 import { Button } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';
 import { HeroPortrait } from '../ui/HeroPortrait';
@@ -169,6 +170,10 @@ function AnvilTimer({ end, level, onOpen }: { end: number; level: number; onOpen
           즉시 완료<span className="flex items-center gap-0.5 text-[10px]"><GameIcon name="dia" size={11} />{cost.toLocaleString('en-US')}</span>
         </button>
       </div>
+      <div className="flex gap-1">
+        <HelpButton compact />
+        <SkinButton className="mt-1 hidden h-6 w-8 shrink-0 rounded-md bg-soot-600 [@media(max-height:700px)]:flex" />
+      </div>
     </div>
   );
 }
@@ -189,6 +194,7 @@ export function ForgeTab() {
   const showEnhance = (open: boolean) => useUi.setState({ enhanceOpen: open });
   const stone = useGame((s) => s.stone);
   const hero = useGame((s) => s.presets.stage.heroes[s.selectedSlot]);
+  const working = useGame((s) => s.anvilEnd > 0);
   const nameOf = useHeroName();
   const [striking, setStriking] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -221,9 +227,9 @@ export function ForgeTab() {
         <div className="flex min-h-0 flex-col gap-1.5">
           {PART_IDS.slice(0, 3).map((p) => <GearTile key={p} slot={slot} part={p} onOpen={() => setPart(p)} />)}
         </div>
-        <div className="flex min-h-0 flex-col">
+        <div className="flex min-h-0 flex-col justify-center">
           <p className="shrink-0 truncate text-center text-[13px] leading-tight font-bold [@media(max-height:760px)]:hidden">{hero ? nameOf(hero) : `${slot + 1}번 슬롯`}</p>
-          <ForgeHero hero={hero ?? null} heat={bestGrade} onForge={forge} />
+          <ForgeHero hero={hero ?? null} heat={bestGrade} onForge={forge} tight={working} />
           <AnvilBar onOpen={() => showAnvil(true)} />
         </div>
         <div className="flex min-h-0 flex-col gap-1.5">
