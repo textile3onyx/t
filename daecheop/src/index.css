@@ -1,0 +1,183 @@
+/* 《대첩전기》의 화면. 스캔 범위를 이 게임의 src로 한정한다. */
+@import 'tailwindcss' source('.');
+
+/* 전장의 숫자와 깃발 글씨에 쓰는 도트 글꼴. 12px의 정수배에서만 또렷하다. (OFL 1.1) */
+@font-face {
+  font-family: Galmuri11;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../../src/assets/fonts/Galmuri11-Bold.woff2') format('woff2');
+}
+
+/* 주소창이 있는 휴대폰처럼 낮은 화면 */
+@custom-variant short (@media (max-height: 700px));
+
+@theme {
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --font-serif: 'Noto Serif KR Variable', 'Noto Serif KR', 'Nanum Myeongjo', serif;
+  --font-pixel: Galmuri11, 'Pretendard Variable', monospace;
+
+  /* 먹: 바탕에서 선까지 */
+  --color-ink-950: #100e0b;
+  --color-ink-900: #16130f;
+  --color-ink-850: #1d1914;
+  --color-ink-800: #26211a;
+  --color-ink-700: #383127;
+  --color-ink-600: #554b3c;
+  --color-ink-500: #7a6e5a;
+
+  /* 한지: 글자와 종이 */
+  --color-hanji: #f1e8d3;
+  --color-hanji-dim: #d6cab0;
+  --color-hanji-mute: #a89c84;
+  --color-paper: #ebe0c6;
+  --color-paper-deep: #d9cba9;
+
+  /* 인주: 주된 행동과 적 */
+  --color-seal: #b3261e;
+  --color-seal-bright: #d8452f;
+  --color-seal-deep: #7c1812;
+
+  /* 쪽빛: 아군 */
+  --color-indigo: #2f5d9a;
+  --color-indigo-bright: #6fa8e6;
+
+  /* 금박과 옥: 목표와 회복 */
+  --color-gilt: #d9a441;
+  --color-gilt-bright: #f3cf6d;
+  --color-jade: #4fb58d;
+
+  --animate-rise: rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade: fade 0.25s ease-out both;
+  --animate-banner: banner 1.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-stamp: stamp 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes fade {
+  from { opacity: 0; }
+}
+@keyframes banner {
+  0% { opacity: 0; clip-path: inset(0 50%); }
+  14%, 78% { opacity: 1; clip-path: inset(0 0); }
+  100% { opacity: 0; clip-path: inset(0 0); }
+}
+@keyframes stamp {
+  0% { opacity: 0; transform: scale(2.2) rotate(-14deg); }
+  60% { opacity: 1; transform: scale(0.94) rotate(-6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-6deg); }
+}
+@keyframes pulse-soft {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 164, 65, 0.6); }
+  50% { box-shadow: 0 0 0 6px rgba(217, 164, 65, 0); }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html, body, #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-ink-950);
+    color: var(--color-hanji);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+    word-break: keep-all;
+    user-select: none;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    touch-action: manipulation;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gilt);
+    outline-offset: 2px;
+  }
+}
+
+/* 도트 캔버스는 번지지 않게 붙인다. */
+canvas.pixel {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* 한지 한 장: 이야기와 정보가 적히는 종이 */
+.paper {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 28%),
+    var(--color-paper);
+  color: #231d15;
+  border: 1px solid #b9a882;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* 인주로 찍은 주된 버튼 */
+.btn-seal {
+  background: linear-gradient(180deg, #c9352a, #a01f18);
+  border: 1px solid #e0705f;
+  box-shadow: 0 3px 0 #5a100c;
+  color: #fff6e6;
+  font-weight: 800;
+}
+.btn-seal:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #5a100c;
+}
+.btn-seal:disabled {
+  background: var(--color-ink-700);
+  border-color: var(--color-ink-600);
+  box-shadow: none;
+  color: var(--color-hanji-mute);
+}
+
+/* 먹빛 보조 버튼 */
+.btn-ink {
+  background: linear-gradient(180deg, #2e281f, #221d16);
+  border: 1px solid var(--color-ink-600);
+  box-shadow: 0 2px 0 #0b0907;
+  color: var(--color-hanji);
+  font-weight: 700;
+}
+.btn-ink:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #0b0907;
+}
+.btn-ink:disabled {
+  color: var(--color-ink-500);
+  box-shadow: none;
+}
+
+@utility scroll-y {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-600) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

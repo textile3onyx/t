@@ -33,5 +33,12 @@ export default defineConfig({
     target: 'es2022',
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 900,
+    // 두 게임을 한 번에 빌드한다. 《대첩전기》는 /daecheop/ 아래에 따로 열린다.
+    rolldownOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        daecheop: fileURLToPath(new URL('./daecheop/index.html', import.meta.url)),
+      },
+    },
   },
 });

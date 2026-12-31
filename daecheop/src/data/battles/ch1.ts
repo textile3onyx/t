@@ -1,0 +1,242 @@
+import type { BattleDef, Placement } from '../types';
+
+/** 제1장. 을지문덕과 수의 별동대 (612년) */
+
+const wave = (turn: number, a: string, b: string): BattleDef['script'][number] => ({
+  when: { at: 'turn', turn },
+  steps: [{ spawn: [{ kind: a, x: 3, y: 0, worn: 0.85 }, { kind: b, x: 4, y: 0, worn: 0.85 }], side: 'enemy' }],
+});
+
+/** 굶주리고 지친 수의 후군 */
+const tired = (kind: string, x: number, y: number, more: Partial<Placement> = {}): Placement => ({
+  kind, x, y, ai: 'flee', worn: 0.75, ...more,
+});
+
+export const CH1: BattleDef[] = [
+  {
+    id: 'amnok',
+    chapter: 1,
+    title: '압록수의 추격대',
+    date: '612년 여름',
+    place: '압록수',
+    theme: 'summer',
+    map: [
+      '..f....f',
+      '....=...',
+      'f...=.f.',
+      '..h.=...',
+      '....==..',
+      '.f...=.h',
+      '.....=..',
+      'llll,,ll',
+      '~~~~,,~~',
+    ],
+    allies: [
+      { kind: 'eulji', x: 4, y: 6, vital: true },
+      { kind: 'goguryeo.spear', x: 4, y: 5 },
+      { kind: 'goguryeo.archer', x: 3, y: 6 },
+      { kind: 'goguryeo.heavy', x: 6, y: 6 },
+    ],
+    enemies: [
+      { kind: 'pursuer', x: 4, y: 1, boss: true, worn: 0.85 },
+      { kind: 'sui.cavalry', x: 5, y: 0, worn: 0.85 },
+      { kind: 'sui.spear', x: 3, y: 1, worn: 0.85 },
+      { kind: 'sui.archer', x: 3, y: 0, worn: 0.85 },
+    ],
+    objective: { kind: 'rout' },
+    goalText: '추격대를 모두 물리친다',
+    loseText: '을지문덕이 쓰러진다',
+    script: [
+      {
+        when: { at: 'start' },
+        steps: [
+          { say: '저들은 백 일 치 군량을 지고 오다 지쳐 길에 묻었다. 굶주린 군대다.', who: 'eulji' },
+          { say: '기병이 앞장서 온다. 창병을 앞에 세워 받아 내고, 궁병은 뒤에서 쏘아라.', who: 'eulji' },
+        ],
+      },
+      {
+        when: { at: 'turn', turn: 2 },
+        steps: [{ say: '숲과 언덕에 서면 덜 다친다. 급할 것 없다. 저들이 오게 두어라.', who: 'eulji' }],
+      },
+    ],
+    briefing: [
+      '612년 여름. 수 양제의 대군이 요하를 건넜다. 요동성이 버티자 우문술과 우중문이 이끄는 별동대 30만 5천이 평양을 노리고 압록수에 닿았다.',
+      '고구려의 대신 을지문덕은 항복하겠다며 적진에 들어갔다. 항복은 핑계였다. 그는 굶주린 병사들의 얼굴을 보고 나왔다.',
+      '뒤늦게 속은 것을 안 우중문이 추격대를 보냈다. 강을 건너기 전에 떨쳐 내야 한다.',
+    ],
+    epilogue: [
+      '추격대를 떨친 을지문덕은 압록수를 건넜다.',
+      '우문술은 군량이 떨어졌으니 돌아가자고 했다. 우중문은 듣지 않았다. 수의 별동대가 강을 건너 쫓아온다. 을지문덕이 바라던 일이다.',
+    ],
+    note: '을지문덕이 거짓 항복으로 적진을 살핀 일, 우중문이 그를 돌려보내고는 후회해 다시 부른 일은 《삼국사기》에 전한다. 추격대와의 싸움은 그 뒤를 상상해 그렸다.',
+    par: 5,
+    maxLoss: 1,
+    tips: [
+      '아군을 누르면 갈 수 있는 칸이 푸르게 보입니다. 칸을 누르면 그리로 갑니다.',
+      '적을 누르면 다가가 칠 준비를 하고 결과를 미리 보여 줍니다. 한 번 더 누르면 공격합니다.',
+      '창병은 기병에, 기병은 궁병에, 궁병은 창병에 강합니다.',
+      '숫자는 예측한 그대로 나옵니다. 운은 없습니다.',
+    ],
+  },
+  {
+    id: 'seven',
+    chapter: 1,
+    title: '일곱 번의 패배',
+    date: '612년 여름',
+    place: '압록수에서 평양으로',
+    theme: 'summer',
+    map: [
+      '...==...',
+      '.f.==.f.',
+      '...=....',
+      'f..=..h.',
+      '..==.f..',
+      '~~B~~,~~',
+      '..=....f',
+      '.f=.h...',
+      '..==..f.',
+      'f..=....',
+      '...==...',
+      '...==...',
+    ],
+    allies: [
+      { kind: 'eulji', x: 3, y: 3, vital: true },
+      { kind: 'goguryeo.spear', x: 2, y: 2 },
+      { kind: 'goguryeo.spear', x: 4, y: 2 },
+      { kind: 'goguryeo.archer', x: 3, y: 4 },
+      { kind: 'goguryeo.archer', x: 5, y: 3 },
+      { kind: 'goguryeo.heavy', x: 1, y: 3 },
+      { kind: 'goguryeo.sword', x: 5, y: 2 },
+    ],
+    enemies: [
+      { kind: 'ujungmun', x: 3, y: 0, boss: true, tag: 'ujungmun' },
+      { kind: 'sui.spear', x: 4, y: 0, worn: 0.85 },
+      { kind: 'sui.cavalry', x: 2, y: 0, worn: 0.85 },
+      { kind: 'sui.sword', x: 5, y: 0, worn: 0.85 },
+      { kind: 'sui.archer', x: 4, y: 1, worn: 0.85 },
+    ],
+    objective: { kind: 'lure', count: 7 },
+    goalText: '일곱 번 싸운 뒤 을지문덕을 남쪽 끝으로 빼낸다',
+    loseText: '을지문덕이 쓰러진다',
+    exits: [[2, 11], [3, 11], [4, 11], [5, 11]],
+    turnLimit: 14,
+    script: [
+      {
+        when: { at: 'start' },
+        steps: [
+          { say: '을지문덕을 사로잡아라! 한 번 놓친 것을 두 번 놓칠 수는 없다!', who: 'ujungmun' },
+          { say: '이기려 들지 마라. 맞붙어 주고 물러나기를 일곱 번 한다. 저들이 이긴 줄 알아야 깊이 따라온다.', who: 'eulji' },
+        ],
+      },
+      wave(2, 'sui.cavalry', 'sui.spear'),
+      wave(3, 'sui.sword', 'sui.archer'),
+      wave(4, 'sui.cavalry', 'sui.cavalry'),
+      wave(5, 'sui.spear', 'sui.sword'),
+      wave(6, 'sui.cavalry', 'sui.archer'),
+      wave(8, 'sui.cavalry', 'sui.sword'),
+      {
+        when: { at: 'lure' },
+        steps: [
+          { banner: '퇴각로가 열렸다', sub: '을지문덕을 남쪽 끝으로', tone: 'good' },
+          { say: '이만하면 됐다. 모두 남쪽으로 물러나라!', who: 'eulji' },
+          { say: '또 달아난다! 하루에 일곱 번을 이겼다. 쫓아라, 평양이 코앞이다!', who: 'ujungmun' },
+        ],
+      },
+    ],
+    briefing: [
+      '압록수를 건넌 수의 군대는 이미 지쳐 있었다. 을지문덕은 싸울 때마다 못 이기는 척 달아났다.',
+      '하루에 일곱 번 싸워 일곱 번을 이긴 수군은 기세가 올라 살수를 건넜고, 평양성 30리 앞까지 따라 들어왔다.',
+      '이기는 싸움이 아니다. 일곱 번 맞붙어 주고, 을지문덕을 남쪽으로 빼내라.',
+    ],
+    epilogue: [
+      '평양성 30리 앞. 을지문덕은 우중문에게 시 한 수를 보냈다.',
+      '〈신묘한 계책은 하늘의 이치를 다했고 / 기묘한 헤아림은 땅의 이치를 다했네 / 싸움에 이긴 공 이미 높으니 / 만족함을 알고 그만두기를 바라노라〉',
+      '굶주린 수군은 굳게 닫힌 평양성을 보고서야 너무 깊이 들어왔음을 알았다. 퇴각이 시작되었다.',
+    ],
+    note: '하루에 일곱 번 싸워 일곱 번 져 주었다는 기록과 〈여수장우중문시〉는 《삼국사기》에 실려 있다. 전장의 생김새는 상상이다.',
+    par: 7,
+    maxLoss: 2,
+  },
+  {
+    id: 'salsu',
+    chapter: 1,
+    title: '살수대첩',
+    date: '612년 7월',
+    place: '살수',
+    theme: 'summer',
+    map: [
+      '...==...',
+      '.f.=..f.',
+      '.....h..',
+      'llllllll',
+      '~,~~,,~~',
+      '~,~~,,~~',
+      'llllllll',
+      '..f....f',
+      '.h..=...',
+      '....=.f.',
+      'f...=...',
+    ],
+    allies: [
+      { kind: 'eulji', x: 4, y: 10, vital: true },
+      { kind: 'goguryeo.heavy', x: 3, y: 10 },
+      { kind: 'goguryeo.heavy', x: 5, y: 10 },
+      { kind: 'goguryeo.sword', x: 2, y: 9 },
+      { kind: 'goguryeo.archer', x: 5, y: 9 },
+      { kind: 'goguryeo.spear', x: 1, y: 2 },
+      { kind: 'goguryeo.spear', x: 4, y: 2 },
+      { kind: 'goguryeo.archer', x: 5, y: 2 },
+    ],
+    enemies: [
+      tired('sui.spear', 1, 6),
+      tired('sui.sword', 4, 6),
+      tired('sui.spear', 5, 6),
+      tired('sui.archer', 3, 7),
+      tired('umunsul', 4, 7, { tag: 'umunsul' }),
+      tired('sui.spear', 6, 7),
+      tired('sui.sword', 0, 7),
+      tired('sinseung', 4, 8, { ai: 'attack', boss: true, tag: 'sinseung' }),
+      tired('sui.spear', 3, 8, { ai: 'attack' }),
+      tired('sui.archer', 5, 8),
+      tired('sui.cavalry', 6, 8),
+      tired('sui.sword', 2, 8),
+    ],
+    objective: { kind: 'kills', need: 8, maxEscape: 4 },
+    goalText: '적 8부대를 물리친다',
+    loseText: '을지문덕이 쓰러지거나 적 5부대가 북쪽으로 달아난다',
+    exits: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0]],
+    stratagem: {
+      kind: 'flood', name: '둑 터뜨리기', from: 2, ford: 14, low: 8, turns: 2,
+      text: '여울(14)과 강기슭(8)에 선 모든 부대가 피해를 입고, 두 차례 동안 여울이 끊긴다. 아군도 다친다.',
+    },
+    script: [
+      {
+        when: { at: 'start' },
+        steps: [
+          { say: '적이 강을 건넌다. 절반이 물에 들었을 때 친다.', who: 'eulji' },
+          { say: '물은 편을 가리지 않는다. 둑을 터뜨리기 전에 강기슭에서 물러나 있어라.', who: 'eulji' },
+        ],
+      },
+      {
+        when: { at: 'death', tag: 'sinseung' },
+        steps: [{ say: '후군을 맡은 우둔위장군 신세웅이 쓰러졌다. 수의 진이 무너진다.', who: 'narrator' }],
+      },
+      {
+        when: { at: 'stratagem' },
+        steps: [{ say: '물이다! 강이 불어난다!', who: 'umunsul' }],
+      },
+    ],
+    briefing: [
+      '수군은 네모나게 진을 짜고 물러났다. 을지문덕은 사방에서 들이치며 그 뒤를 밟았다.',
+      '7월, 살수. 적의 절반이 강을 건넜을 때가 기회다.',
+      '전하는 이야기로는 상류의 물을 막아 두었다가 터뜨렸다고 한다. 물은 편을 가리지 않는다. 터뜨리기 전에 아군을 강기슭에서 물려라.',
+    ],
+    epilogue: [
+      '수군은 하루 낮밤에 450리를 달아나 압록수에 닿았다. 요하를 건넌 30만 5천 가운데 요동으로 돌아간 이는 2,700명이었다.',
+      '수는 그 뒤로도 두 번 더 고구려를 쳤으나 뜻을 이루지 못했고, 618년에 무너졌다.',
+    ],
+    note: '살수에서 강을 반쯤 건넌 적의 후군을 쳐 신세웅을 전사시킨 일은 《삼국사기》에 전한다. 강물을 막았다가 터뜨렸다는 이야기는 그 책에 없고 후대에 덧붙은 전승이다. 이 게임은 그 전승을 계책으로 썼다.',
+    par: 6,
+    maxLoss: 2,
+  },
+];
