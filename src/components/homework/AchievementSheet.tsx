@@ -15,14 +15,14 @@ function Row({ def }: { def: AchievementDef }) {
   const st = achievementState(state, def);
   const show = (n: number) => (def.source === 'stage' ? (n < 1 ? '-' : stageLabel(n)) : n < 10000 ? Math.floor(n).toLocaleString('en-US') : f(n));
   return (
-    <li className={`flex items-center gap-3 rounded-xl py-2.5 pr-2.5 pl-3 ${st.ready && !st.done ? 'bg-[#3a2716]' : 'bg-soot-800'}`}>
+    <li className={`flex items-center gap-3 rounded-xl py-2.5 pr-2.5 pl-3 ${st.ready && !st.done ? 'bg-[#172039]' : 'bg-soot-800'}`}>
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline justify-between gap-2 text-sm font-bold">
           <span className="truncate">{def.name}</span>
           <span className="shrink-0 text-xs text-ember">{st.done ? '모두 달성' : `${st.tier + 1}단계`}</span>
         </p>
         <div className="mt-1.5 flex items-center gap-2">
-          <Bar value={st.value / st.target} color={st.ready ? '#7fdcae' : '#ff7a35'} className="h-1.5 flex-1" label={def.name} />
+          <Bar value={st.value / st.target} color={st.ready ? '#2ce6d8' : '#ff5722'} className="h-1.5 flex-1" label={def.name} />
           <span className="text-xs text-bone-dim">{show(st.value)}/{show(st.target)}</span>
         </div>
         <RewardLine reward={def.reward} size={14} className="mt-1.5 text-[13px]" />

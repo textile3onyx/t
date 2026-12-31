@@ -35,7 +35,7 @@ export function RankSheet() {
   const busy = useBusy();
   const now = rankOf(rank);
   const next = RANKS[rank + 1];
-  const aura = now.aura ?? '#6b5a66';
+  const aura = now.aura ?? '#394e8c';
   return (
     <Sheet
       title="주인공 승급전"
@@ -47,7 +47,7 @@ export function RankSheet() {
         </Button>
       }
     >
-      <div className="flex items-center gap-3 rounded-xl p-3" style={{ background: `radial-gradient(circle at 20% 60%, ${aura}55, transparent 60%), #1a141b` }}>
+      <div className="flex items-center gap-3 rounded-xl p-3" style={{ background: `radial-gradient(circle at 20% 60%, ${aura}55, transparent 60%), #0e1321` }}>
         <span className="relative size-28 shrink-0">
           <span className="absolute inset-x-1 bottom-1 h-6 rounded-[50%]" style={{ boxShadow: `0 0 0 2px ${aura}, 0 0 22px ${aura}` }} aria-hidden="true" />
           <HeroArt id={LEADER_ID} full className="absolute inset-0 size-full" />
@@ -61,7 +61,7 @@ export function RankSheet() {
       </div>
 
       {next?.trial && (
-        <section className="mt-2 rounded-xl bg-soot-800 px-3 py-2.5">
+        <section className="mt-2 oriental-card px-3 py-2.5">
           <h3 className="flex items-baseline justify-between text-sm font-bold">시험 상대 <span style={{ color: next.trial.accent }}>{next.trial.name}</span></h3>
           <p className="mt-0.5 text-[13px] text-bone-dim">{name} 혼자서 {TRIAL.time}초 안에 이겨야 합니다. 1번 슬롯의 장비를 그대로 씁니다.</p>
           <ul className="mt-1 divide-y divide-soot-700">
@@ -74,7 +74,7 @@ export function RankSheet() {
       <ol className="mt-3 space-y-1">
         {RANKS.map((r, i) => (
           <li key={r.name} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${i === rank ? 'bg-soot-700' : ''}`}>
-            <span className="size-3 shrink-0 rounded-full" style={{ background: r.aura ?? '#6b5a66', boxShadow: i <= rank && r.aura ? `0 0 10px ${r.aura}` : undefined, opacity: i <= rank ? 1 : 0.4 }} aria-hidden="true" />
+            <span className="size-3 shrink-0 rounded-full" style={{ background: r.aura ?? '#394e8c', boxShadow: i <= rank && r.aura ? `0 0 10px ${r.aura}` : undefined, opacity: i <= rank ? 1 : 0.4 }} aria-hidden="true" />
             <span className={`flex-1 font-bold ${i > rank ? 'text-bone-mute' : ''}`}>{r.name}</span>
             <span className="text-xs text-bone-mute">{i === 0 ? '' : `Lv.${r.level} · ${stageLabel(r.stage)}`}</span>
             <span className="w-10 text-right font-bold text-bone-dim">×{r.mult}</span>

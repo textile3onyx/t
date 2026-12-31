@@ -3,18 +3,24 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { play } from '@/core/sound';
 import { CUTSCENES } from '@/data/cutscenes';
-import { getHero, RARITY } from '@/data/heroes';
+import { getHero, RARITY, type Rarity } from '@/data/heroes';
+import { mix } from '@/lib/color';
 import { CutsceneShow, SCENE } from '@/render/cutscene';
 import { runStage } from '@/render/pixelStage';
 import { useDialog } from '../ui/useDialog';
 
-const EDGE = { textShadow: '2px 0 #0b060d, -2px 0 #0b060d, 0 2px #0b060d, 0 -2px #0b060d, 2px 2px #0b060d, -2px 2px #0b060d, 2px -2px #0b060d, -2px -2px #0b060d' };
+/** 등급 인장의 인주색 */
+const SEAL: Partial<Record<Rarity, string>> = { UR: '#b3122e', SSR: '#b8751a' };
 
-/** 도트 글꼴은 기기 픽셀 12의 배수에서만 또렷하다. 원하는 크기에 가장 가까운 배수를 고른다. */
-const crisp = (css: number) => {
-  const dpr = window.devicePixelRatio || 1;
-  return Math.max(12, (Math.round((css * dpr) / 12) * 12) / dpr);
-};
+/** 두루마리 위아래의 나무 축 */
+function Roller() {
+  return (
+    <span className="relative z-[1] -mx-2 block h-3 rounded-[3px] bg-linear-to-b from-[#8a5a34] via-[#5c3a21] to-[#2e1c10] shadow-[0_2px_5px_rgba(0,0,0,0.6)]">
+      <span className="absolute inset-y-[-2px] left-0 w-2.5 rounded-[2px] bg-linear-to-b from-[#ffe08a] to-[#a67914]" />
+      <span className="absolute inset-y-[-2px] right-0 w-2.5 rounded-[2px] bg-linear-to-b from-[#ffe08a] to-[#a67914]" />
+    </span>
+  );
+}
 
 /** 고등급 영웅의 등장 장면. hold면 끝난 뒤에도 마지막 화면에 머문다(다시보기). */
 export function CutsceneScreen({ id, onEnd, hold = false }: { id: string; onEnd: () => void; hold?: boolean }) {
@@ -62,29 +68,34 @@ export function CutsceneScreen({ id, onEnd, hold = false }: { id: string; onEnd:
   const chars = [...scene.line];
   const named = stage !== 'dark';
   return (
-    <div className="absolute inset-0 z-10 overflow-hidden bg-black font-pixel" role="img" aria-label={`${hero.rarity} ${scene.epithet} ${hero.name}. ${scene.line}`}>
-      <canvas ref={canvas} className="absolute inset-0 size-full" style={{ imageRendering: 'pixelated' }} aria-hidden="true" />
+    <div className="absolute inset-0 z-10 overflow-hidden bg-[#04060f]" role="img" aria-label={`${hero.rarity} ${scene.epithet} ${hero.name}. ${scene.line}`}>
+      <canvas ref={canvas} className="pixel-canvas absolute inset-0 size-full" aria-hidden="true" />
       {named && (
-        <div className="absolute inset-x-0 bottom-[calc(8%+env(safe-area-inset-bottom,0px))] px-5" aria-hidden="true">
-          <div className="animate-banner">
-            <p className="flex items-center gap-2 text-[12px]" style={EDGE}>
-              <span className="px-1.5 py-0.5 text-[12px] leading-none text-soot-950" style={{ background: RARITY[hero.rarity].color, textShadow: 'none', boxShadow: '0 0 0 2px #0b060d' }}>{hero.rarity} {RARITY[hero.rarity].label}</span>
-              <span className="text-[12px]" style={{ color: scene.color }}>{hero.title}</span>
-            </p>
-            <p className="mt-2 leading-[1.25] text-balance" style={{ ...EDGE, color: scene.color, fontSize: crisp(24) }}>{scene.epithet}</p>
-            <p className="leading-[1.2] text-bone" style={{ ...EDGE, fontSize: crisp(46) }}>{hero.name}</p>
-          </div>
-          <div className="mt-2 border-2 bg-[#0b060dcc] px-3 py-2.5" style={{ borderColor: scene.color }}>
-            <p className="leading-[1.5] break-keep text-bone" style={{ fontSize: crisp(17) }}>
-              {chars.map((c, i) => <span key={i} className={i < typed ? '' : 'invisible'}>{c}</span>)}
-            </p>
+        <div className="absolute inset-x-0 bottom-[calc(7%+env(safe-area-inset-bottom,0px))] px-7" aria-hidden="true">
+          <div className="mx-auto max-w-[370px] animate-scroll-open">
+            <Roller />
+            <div className="relative bg-linear-to-b from-[#e2d0a4] via-[#f4e9cb] to-[#dcc897] px-5 pt-4 pb-4.5 text-[#22180f] shadow-[inset_12px_0_18px_-12px_rgba(92,58,33,0.65),inset_-12px_0_18px_-12px_rgba(92,58,33,0.65)]">
+              <div className="flex items-center gap-3.5">
+                <span className="grid size-[58px] shrink-0 -rotate-3 place-items-center rounded-[5px] text-center font-display leading-none font-extrabold text-[#fff6e2]" style={{ background: SEAL[hero.rarity] ?? '#a81c2c', boxShadow: 'inset 0 0 0 2px #fff6e2aa, inset 0 0 0 4px #00000022' }}>
+                  <span><span className="block text-[21px]">{hero.rarity}</span><span className="mt-1 block text-[12px]">{RARITY[hero.rarity].label}</span></span>
+                </span>
+                <div className="min-w-0">
+                  <p className="font-display text-[15px] leading-snug font-bold text-balance" style={{ color: mix(scene.color, '#22180f', 0.62) }}>{scene.epithet}</p>
+                  <p className="font-display text-[36px] leading-[1.15] font-black tracking-[-0.01em]">{hero.name}</p>
+                </div>
+              </div>
+              <p className="mt-3 min-h-[3.1em] border-t border-[#8a6a3c]/50 pt-2.5 font-display text-[16.5px] leading-[1.55] font-semibold break-keep">
+                {chars.map((c, i) => <span key={i} className={i < typed ? '' : 'invisible'}>{c}</span>)}
+              </p>
+            </div>
+            <Roller />
           </div>
         </div>
       )}
       <button
         type="button"
         onClick={onEnd}
-        className="absolute top-[calc(0.75rem+env(safe-area-inset-top,0px))] right-3 z-20 flex h-11 items-center gap-0.5 bg-[#0b060dcc] pr-3 pl-4 text-[12px] text-bone shadow-[inset_0_0_0_2px_rgba(255,236,214,0.45)]"
+        className="absolute top-[calc(0.75rem+env(safe-area-inset-top,0px))] right-3 z-20 flex h-11 items-center gap-0.5 bg-[#07090fcc] pr-3 pl-4 rounded-lg text-[13px] font-bold text-bone shadow-[inset_0_0_0_1px_#d4a24c]"
       >
         {hold && stage === 'done' ? '닫기' : <>SKIP <ChevronsRight size={18} aria-hidden="true" /></>}
       </button>

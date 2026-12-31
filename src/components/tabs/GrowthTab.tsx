@@ -40,7 +40,7 @@ export function GrowthTab() {
             useUi.setState({ growthView: v });
           }}
           options={[
-            { value: 'gold', label: '골드 단련' },
+            { value: 'gold', label: '엽전 단련' },
             { value: 'tactic', label: open ? '병법 연구' : <span className="inline-flex items-center gap-1"><Lock size={12} aria-hidden="true" />병법 연구 {stageLabel(FEATURE_MAP.get('tactic')?.stage ?? 1)}</span>, badge: alert && view !== 'tactic' },
           ]}
         />
@@ -75,7 +75,7 @@ function GoldRow({ id, multi }: { id: GrowthId; multi: Multiplier }) {
   // 작은 수치도 변화가 보이도록 1,000 미만은 소수 첫째 자리까지 쓴다.
   const show = (n: number) => (def.percent ? formatPercent(n) : n < 1000 ? n.toFixed(1) : f(n));
   return (
-    <li className="flex items-center gap-3 rounded-xl bg-soot-850 py-2.5 pr-2.5 pl-3.5">
+    <li className="flex items-center gap-3 oriental-card py-2.5 pr-2.5 pl-3.5">
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline gap-2">
           <span className="text-[15px] font-bold">{def.name}</span>
@@ -163,7 +163,7 @@ function Tactics({ multi }: { multi: Multiplier }) {
                 key={t.id}
                 d={`M${x1} ${y1}V${(y1 + y2) / 2}H${x2}V${y2}`}
                 fill="none"
-                stroke={isTacticUnlocked(t, levels) ? style.color : '#4d3f4e'}
+                stroke={isTacticUnlocked(t, levels) ? style.color : '#293864'}
                 strokeWidth="2"
                 vectorEffect="non-scaling-stroke"
               />
@@ -184,8 +184,8 @@ function Tactics({ multi }: { multi: Multiplier }) {
               style={{
                 top: t.tier * TIER_H + (TIER_H - 58) / 2,
                 left: `${NODE_X[t.id] ?? 50}%`,
-                background: open ? `linear-gradient(120deg, ${style.deep}, #211a22 80%)` : '#1b151d',
-                boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${on ? '#ffd9b0' : open ? `${style.color}88` : '#3b303c'}`,
+                background: open ? `linear-gradient(120deg, ${style.deep}, #11182b 80%)` : '#0f1423',
+                boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${on ? '#ffd9b0' : open ? `${style.color}88` : '#1f2b4d'}`,
               }}
             >
               <span className={`flex items-center gap-1 text-[13px] font-bold ${open ? '' : 'text-bone-mute'}`}>
@@ -213,7 +213,7 @@ function TacticPanel({ def, multi, color }: { def: TacticDef; multi: Multiplier;
   const plan = tacticPlan(scroll, def.id, level, multi);
   const maxed = level >= def.max;
   return (
-    <div className="mt-2 flex items-center gap-3 rounded-xl bg-soot-850 py-2.5 pr-2.5 pl-3.5">
+    <div className="mt-2 flex items-center gap-3 oriental-card py-2.5 pr-2.5 pl-3.5">
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline gap-2">
           <span className="font-display text-base font-bold" style={{ color }}>{def.name}</span>

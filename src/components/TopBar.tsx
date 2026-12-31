@@ -57,7 +57,7 @@ export function TopBar() {
             <span className="flex items-baseline gap-1 text-[13px] leading-[18px] font-bold whitespace-nowrap">
               <span className="shrink-0"><span className="text-bone-mute">Lv.</span>{level}</span>
               <span className="shrink-0">{name}</span>
-              <span className="min-w-0 truncate text-xs" style={{ color: rankOf(rank).aura ?? '#c4b6ab' }}>· {rankOf(rank).name}</span>
+              <span className="min-w-0 truncate text-xs" style={{ color: rankOf(rank).aura ?? '#a9b0c6' }}>· {rankOf(rank).name}</span>
             </span>
             <span className="mt-0.5 flex h-[22px] items-center gap-1.5">
               <TierBadge tier={tier} size={21} />
@@ -81,8 +81,8 @@ export function TopBar() {
         </button>
       </div>
       <div className="flex gap-1.5 px-3 pt-1 pb-1.5">
-        <Purse icon="gold" value={gold} label="골드" />
-        <Purse icon="dia" value={dia} label="레드 다이아" />
+        <Purse icon="gold" value={gold} label="엽전" />
+        <Purse icon="dia" value={dia} label="여의주" />
         <Purse icon="ticket" value={ticket} label="소환권" />
       </div>
     </header>

@@ -16,7 +16,7 @@ export interface RewardItem {
   amount: number;
 }
 
-/** 보상 꾸러미를 아이콘과 실제 수량으로 푼다. 골드는 현재 스테이지 기준으로 환산한다. */
+/** 보상 꾸러미를 아이콘과 실제 수량으로 푼다. 엽전은 현재 스테이지 기준으로 환산한다. */
 export function useRewardItems(reward: Reward): RewardItem[] {
   const stage = useGame((s) => s.stage);
   return REWARD_KEYS.flatMap((key) => {

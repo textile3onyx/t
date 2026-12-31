@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Button, type ButtonProps } from './Button';
 import { GameIcon } from './GameIcon';
 
-/** 결과 창에서 월드 채팅에 자랑한다. 하루 첫 자랑에만 레드 다이아를 준다. */
+/** 결과 창에서 월드 채팅에 자랑한다. 하루 첫 자랑에만 여의주를 준다. */
 export function BragButton({ line, className = '', size = 'lg' }: { line: string; className?: string; size?: ButtonProps['size'] }) {
   const paid = useGame((s) => s.bragDay === localDayKey());
   const [done, setDone] = useState(false);

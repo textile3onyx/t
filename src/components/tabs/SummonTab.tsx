@@ -37,19 +37,19 @@ function NormalPanel({ onShow, onExtra }: { onShow: (list: SummonResult[], again
   };
   return (
     <>
-      <section className="overflow-hidden rounded-2xl" style={{ background: 'radial-gradient(circle at 50% 30%, #8f2b1866, transparent 62%), linear-gradient(180deg, #2c1a22, #1b141d)' }}>
-        <div className="relative flex h-24 items-end justify-center" aria-hidden="true">
+      <section className="overflow-hidden rounded-2xl" style={{ background: 'radial-gradient(circle at 50% 30%, #8f2b1866, transparent 62%), linear-gradient(180deg, #141c32, #0e1323)' }}>
+        <div className="relative flex h-[104px] items-end justify-center" aria-hidden="true">
           {BANNER.map((h, i) => (
-            <span key={h.id} className={`relative -mx-5 ${i === 1 ? 'z-10 size-28' : 'size-22 opacity-85'}`}>
+            <span key={h.id} className={`relative -mx-5 ${i === 1 ? 'z-10 size-[108px]' : 'size-22 opacity-85'}`}>
               <HeroArt id={h.id} full className="absolute inset-0 size-full" />
             </span>
           ))}
-          <span className="absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-[#1b141d] to-transparent" />
+          <span className="absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-[#0e1323] to-transparent" />
         </div>
         <div className="px-3 pb-3">
           <div className="flex items-center gap-2">
             <p className="shrink-0 font-display text-lg font-bold">소환 레벨 {level}</p>
-            <Bar className="h-2 flex-1" value={to ? (count - from) / (to - from) : 1} color="#f0b849" label="소환 경험치" />
+            <Bar className="h-2 flex-1" value={to ? (count - from) / (to - from) : 1} color="#ffc940" label="소환 경험치" />
             <span className="shrink-0 text-xs text-bone-dim">{to ? `${(count - from).toLocaleString('en-US')}/${(to - from).toLocaleString('en-US')}` : level >= SUMMON_MAX ? '최대' : ''}</span>
           </div>
           <div className="mt-2 flex items-center gap-1.5">

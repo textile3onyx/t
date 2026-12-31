@@ -28,7 +28,7 @@ export const TACTICS: readonly TacticDef[] = [
   { id: 'a6', tree: 'attack', name: '결전 태세', key: 'bossDmg', per: 0.02, max: 100, cost: 10, costGrowth: 1.08, tier: 3, need: { id: 'a4', level: 10 } },
   { id: 'd1', tree: 'defense', name: '군량 비축', key: 'hpPct', per: 0.015, max: 200, cost: 3, costGrowth: 1.055, tier: 0 },
   { id: 'd2', tree: 'defense', name: '견고한 진', key: 'defPct', per: 0.02, max: 100, cost: 4, costGrowth: 1.07, tier: 1, need: { id: 'd1', level: 5 } },
-  { id: 'd3', tree: 'defense', name: '방패벽', key: 'shieldPower', per: 0.015, max: 100, cost: 4, costGrowth: 1.07, tier: 1, need: { id: 'd1', level: 5 } },
+  { id: 'd3', tree: 'defense', name: '철벽진', key: 'shieldPower', per: 0.015, max: 100, cost: 4, costGrowth: 1.07, tier: 1, need: { id: 'd1', level: 5 } },
   { id: 'd4', tree: 'defense', name: '야전 구호', key: 'healPower', per: 0.02, max: 100, cost: 6, costGrowth: 1.075, tier: 2, need: { id: 'd2', level: 10 } },
   { id: 'd5', tree: 'defense', name: '불굴의 정신', key: 'statusResist', per: 0.006, max: 100, cost: 6, costGrowth: 1.075, tier: 2, need: { id: 'd3', level: 10 } },
   { id: 'd6', tree: 'defense', name: '철의 대오', key: 'dmgReduce', per: 0.003, max: 100, cost: 10, costGrowth: 1.08, tier: 3, need: { id: 'd4', level: 10 } },

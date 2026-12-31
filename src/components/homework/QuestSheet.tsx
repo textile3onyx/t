@@ -17,12 +17,12 @@ import { Bar, Segmented } from '../ui/bits';
 
 const close = () => useUi.setState({ sheet: null });
 
-/** 활약도 막대와 그 위에 놓인 보물상자 다섯 개 */
+/** 활약도 막대와 그 위에 놓인 보물보따리 다섯 개 */
 function Activity({ board, tally }: { board: Board; tally: Tally }) {
   const points = Math.min(100, activity(board, tally));
   const claim = useGame((s) => s.claimChests);
   return (
-    <div className="rounded-xl bg-soot-800 px-3 pt-2.5 pb-2">
+    <div className="oriental-card px-3 pt-2.5 pb-2">
       <p className="flex items-baseline justify-between text-[13px] font-bold">
         활약도 <span className="font-display text-lg leading-none text-gold">{points}<span className="text-[13px] text-bone-mute"> / 100</span></span>
       </p>
@@ -36,8 +36,8 @@ function Activity({ board, tally }: { board: Board; tally: Tally }) {
               type="button"
               disabled={!ready}
               onClick={() => showGain(claim(board), '활약도 보상')}
-              aria-label={`활약도 ${need} 상자, ${taken ? '받음' : ready ? '받기' : '아직 부족'}`}
-              className={`flex flex-col items-center gap-1 rounded-lg py-1.5 ${ready ? 'animate-retry bg-[#5a3208] text-gold' : taken ? 'text-bone-mute' : 'text-bone-dim'}`}
+              aria-label={`활약도 ${need} 보따리, ${taken ? '받음' : ready ? '받기' : '아직 부족'}`}
+              className={`flex flex-col items-center gap-1 rounded-lg py-1.5 ${ready ? 'animate-retry bg-[#2a1a34] text-gold' : taken ? 'text-bone-mute' : 'text-bone-dim'}`}
             >
               {taken ? <Check size={20} aria-hidden="true" /> : <Gift size={20} aria-hidden="true" />}
               <span className="text-xs leading-none font-bold">{need}</span>
@@ -45,10 +45,10 @@ function Activity({ board, tally }: { board: Board; tally: Tally }) {
           );
         })}
       </div>
-      <Bar value={points / 100} color="#f0b849" className="mt-1.5 h-2" label="활약도" />
+      <Bar value={points / 100} color="#ffc940" className="mt-1.5 h-2" label="활약도" />
       {tally.chests < CHEST_POINTS.length && (
         <p className="mt-2 flex items-center gap-2 text-[13px] text-bone-dim">
-          다음 상자 <RewardLine reward={CHESTS[board][tally.chests] ?? {}} className="text-bone" />
+          다음 보따리 <RewardLine reward={CHESTS[board][tally.chests] ?? {}} className="text-bone" />
         </p>
       )}
     </div>
@@ -70,7 +70,7 @@ function QuestRow({ board, quest, tally }: { board: Board; quest: QuestDef; tall
           <span className="shrink-0 text-xs text-gold">+{quest.points}</span>
         </p>
         <div className="mt-1.5 flex items-center gap-2">
-          <Bar value={value / quest.target} color={ready || claimed ? '#7fdcae' : '#ff7a35'} className="h-1.5 flex-1" label={quest.name} />
+          <Bar value={value / quest.target} color={ready || claimed ? '#2ce6d8' : '#ff5722'} className="h-1.5 flex-1" label={quest.name} />
           <span className="text-xs text-bone-dim">{value.toLocaleString('en-US')}/{quest.target.toLocaleString('en-US')}</span>
         </div>
         <RewardLine reward={quest.reward} size={14} className="mt-1.5 text-[13px]" />
@@ -104,16 +104,16 @@ export function QuestSheet() {
   const order = (q: QuestDef) => (questReady(tally, q) ? 0 : tally.claimed.includes(q.id) ? 2 : 1);
   const all = () => {
     const got = [claim('daily'), claim('weekly')].filter((r) => r !== null);
-    showGain(got.length > 0 ? mergeRewards(got) : null, '퀘스트 일괄 수령');
+    showGain(got.length > 0 ? mergeRewards(got) : null, '임무 일괄 수령');
   };
   return (
     <Sheet
-      title="퀘스트"
+      title="임무"
       onClose={close}
       footer={<Button size="lg" variant="primary" className="w-full" sfx={null} disabled={!waiting('daily', daily) && !waiting('weekly', weekly)} onClick={all}>일괄 수령</Button>}
     >
       <Segmented
-        label="퀘스트 종류"
+        label="임무 종류"
         value={board}
         onChange={(v) => { play('tap'); setBoard(v); }}
         options={[

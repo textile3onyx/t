@@ -15,10 +15,13 @@ export const TURN_SEC = 2;
 
 export type Side = 0 | 1;
 
+/** 보스의 격. 스프라이트 시트에서 어느 요괴로 나타날지 정한다 */
+export type YokaiRank = 'elite' | 'chapter';
+
 export interface UnitInit {
   key: string;
   /** look는 장비 외형 열쇠(data/skins.ts). 주인공과 염탐한 유저에게만 있다 */
-  sprite: { type: 'hero'; id: string; look?: string } | { type: 'monster'; shape: MonsterShape; color: string; accent: string };
+  sprite: { type: 'hero'; id: string; look?: string } | { type: 'monster'; shape: MonsterShape; color: string; accent: string; rank?: YokaiRank };
   name: string;
   cls: ClassId | null;
   element: ElementId;
@@ -59,7 +62,7 @@ export interface Unit {
   passiveIn: number;
   statuses: Status[];
   target: number;
-  /** 타수 보호막(황금 골렘) */
+  /** 타수 보호막(황금 장승) */
   guard: { hits: number; max: number; openLeft: number } | null;
   /** 전투 통계: 준 피해, 받은 피해, 보호막이 막은 피해 */
   dealt: number;
@@ -90,7 +93,7 @@ export type BattleEvent =
 
 export type BattleRule = 'normal' | 'golem' | 'brazier' | 'ruins' | 'arena' | 'raid';
 
-/** 잿불 폭주 상태. heat는 0~1, left는 남은 발동 시간(초) */
+/** 신명 폭주 상태. heat는 0~1, left는 남은 발동 시간(초) */
 export interface Fever {
   heat: number;
   left: number;
@@ -113,7 +116,7 @@ export interface BattleConfig {
   intermission?: number;
   /** 웨이브를 정리할 때마다 회복하는 체력 비율 */
   waveHeal?: number;
-  /** 황금 골렘 타수 보호막 */
+  /** 황금 장승 타수 보호막 */
   guardHits?: number;
   rng?: Rng;
 }
@@ -157,7 +160,7 @@ export interface Battle {
 }
 
 export const GOLEM = { open: 6, exposed: 1.8 } as const;
-/** 고대룡의 숨결: 토벌전에서 주기적으로 아군 전체를 태운다. 갈수록 뜨거워진다. */
+/** 흑이무기의 숨결: 토벌전에서 주기적으로 아군 전체를 태운다. 갈수록 뜨거워진다. */
 export const BREATH = { every: 11, cast: 2.2, damage: 0.32, damageUp: 0.16, burn: 0.02, burnDur: 4 } as const;
 export const BRAZIER = { every: 9, cast: 2.6, damage: 0.45, damageUp: 0.1, burn: 0.03, burnDur: 5, shieldTax: 0.12, single: 1.5, aoe: 0.4 } as const;
 /** 결투장은 양쪽 모두 플레이어급 화력이라 피해를 줄여 진형과 패시브가 드러날 시간을 만든다. */
@@ -323,7 +326,7 @@ function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageK
   if (!dst.alive || b.over) return 0;
   const sm = src.init.mods;
 
-  // 황금 골렘: 보호막이 남아 있는 동안은 위력과 무관하게 1타로만 계산한다.
+  // 황금 장승: 보호막이 남아 있는 동안은 위력과 무관하게 1타로만 계산한다.
   if (dst.guard && dst.guard.openLeft <= 0) {
     if (kind === 'dot') return 0;
     // 보호막을 부수는 기술은 성벽을 여러 겹 깎는다.
@@ -333,7 +336,7 @@ function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageK
       dst.guard.hits = 0;
       dst.guard.openLeft = GOLEM.open;
       dst.statuses.push({ kind: 'stun', left: GOLEM.open * 0.6, val: 0, stacks: 1, src: src.uid });
-      b.events.push({ t: 'text', dst: dst.uid, text: '성벽 붕괴!', tone: 'break' });
+      b.events.push({ t: 'text', dst: dst.uid, text: '돌담 붕괴!', tone: 'break' });
     }
     return 0;
   }
@@ -372,7 +375,7 @@ function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageK
   if (steal > 0 && src.alive) healUnit(b, src, amount * steal, true);
   const thorns = statusSum(dst, 'thorns');
   if (thorns > 0 && src.alive && (kind === 'basic' || kind === 'skill')) {
-    // 성벽이 남은 골렘에게는 반사도 1타로만 들어간다.
+    // 성벽이 남은 장승에게는 반사도 1타로만 들어간다.
     if (src.guard && src.guard.openLeft <= 0) dealDamage(b, dst, src, 0.1, 'proc', false);
     else applyDamage(b, dst, src, Math.max(1, safe(amount * Math.min(0.8, thorns))), false, 'proc');
   }
@@ -414,7 +417,7 @@ function killUnit(b: Battle, u: Unit): void {
   if (u.side === 1 && b.fever && b.fever.left <= 0) b.fever.heat = Math.min(1, b.fever.heat + FEVER.perKill);
 }
 
-// ── 잿불 폭주 ───────────────────────────────────────────────
+// ── 신명 폭주 ───────────────────────────────────────────────
 function feverOn(b: Battle, u: Unit): boolean {
   return u.side === 0 && (b.fever?.left ?? 0) > 0;
 }
@@ -677,8 +680,8 @@ function tickStatuses(b: Battle, u: Unit, dt: number): void {
   u.statuses = u.statuses.filter((s) => s.left > 1e-6);
 }
 
-/** 꺼지지 않는 화로: 주기적인 전체 화상. 보호막이 있으면 화상을 막고 보호막만 깎인다. */
-/** 화로의 전체 화상과 고대룡의 숨결. 규칙은 같고 수치와 보호막 판정만 다르다. */
+/** 꺼지지 않는 불가마: 주기적인 전체 화상. 보호막이 있으면 화상을 막고 보호막만 깎인다. */
+/** 화로의 전체 화상과 흑이무기의 숨결. 규칙은 같고 수치와 보호막 판정만 다르다. */
 function tickInferno(b: Battle, dt: number): void {
   const raid = b.rule === 'raid';
   const spell = raid ? BREATH : BRAZIER;
@@ -711,7 +714,7 @@ function tickInferno(b: Battle, dt: number): void {
   if (b.castIn <= 0) {
     const first = raid ? BREATH.every : BRAZIER.every * 0.7;
     const count = Math.max(0, Math.round((b.t - first) / (spell.every + spell.cast)));
-    b.cast = { name: raid ? '고대룡의 숨결' : '전체 화상', left: spell.cast, total: spell.cast, count };
+    b.cast = { name: raid ? '흑이무기의 숨결' : '전체 화상', left: spell.cast, total: spell.cast, count };
   }
 }
 
@@ -756,7 +759,7 @@ export function stepBattle(b: Battle, dt = TICK): void {
       u.guard.openLeft -= dt;
       if (u.guard.openLeft <= 0) {
         u.guard.hits = u.guard.max;
-        b.events.push({ t: 'text', dst: u.uid, text: '성벽 재건', tone: 'block' });
+        b.events.push({ t: 'text', dst: u.uid, text: '돌담 재건', tone: 'block' });
       }
     }
     if (u.init.cls === 'guardian') {

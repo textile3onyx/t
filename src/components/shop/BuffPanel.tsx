@@ -33,7 +33,7 @@ function BuffCard({ id }: { id: BuffId }) {
   const full = Math.max(now, until) + def.ms > now + BUFF_STACK_MS;
   const Icon = ICON[id];
   return (
-    <li className={`flex items-center gap-3 rounded-xl p-3 ${on ? 'bg-[linear-gradient(110deg,#5a2a16,#282029_75%)]' : 'bg-soot-800'}`}>
+    <li className={`flex items-center gap-3 rounded-xl p-3 ${on ? 'bg-[linear-gradient(110deg,#5a2a16,#151d34_75%)]' : 'bg-soot-800'}`}>
       <span className={`grid size-12 shrink-0 place-items-center rounded-xl ${on ? 'bg-ember-deep text-white' : 'bg-soot-950 text-ember'}`}><Icon size={26} aria-hidden="true" /></span>
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-bold">{def.name} <span className="text-[13px] font-medium text-bone-mute">24시간</span></p>
@@ -45,7 +45,7 @@ function BuffCard({ id }: { id: BuffId }) {
         sfx={null}
         className="w-[84px] shrink-0 !px-1"
         disabled={dia < def.dia || full}
-        aria-label={`${def.name} ${on ? '연장' : '구매'}, 레드 다이아 ${def.dia}`}
+        aria-label={`${def.name} ${on ? '연장' : '구매'}, 여의주 ${def.dia}`}
         onClick={() => {
           if (!useGame.getState().buyBuff(id)) return play('error');
           play('levelup');
@@ -66,11 +66,11 @@ function MonthlyCard() {
   const on = until > now;
   const { buyMonthly, claimMonthly } = useGame.getState();
   return (
-    <section className="relative overflow-hidden rounded-2xl p-3.5" style={{ background: 'radial-gradient(circle at 88% 10%, #ffcf7a44, transparent 55%), linear-gradient(120deg, #3a2412, #221a24)', boxShadow: 'inset 0 0 0 1.5px #d9a54a66' }}>
+    <section className="relative overflow-hidden rounded-2xl p-3.5" style={{ background: 'radial-gradient(circle at 88% 10%, #ffcf7a44, transparent 55%), linear-gradient(120deg, #161e36, #12182c)', boxShadow: 'inset 0 0 0 1.5px #d9a54a66' }}>
       <p className="font-display text-lg font-bold text-[#ffdca8]">월간 보급 패스</p>
       <p className="mt-0.5 text-[13px] text-bone-dim">{MONTHLY.days}일 동안 매일 한 번 받습니다.</p>
       <RewardLine reward={MONTHLY.reward} size={18} className="mt-2 text-base" />
-      <p className="mt-2 text-[13px] text-bone-mute">다 받으면 레드 다이아 {(MONTHLY.days * (MONTHLY.reward.dia ?? 0)).toLocaleString('en-US')}, 단조 상자 {MONTHLY.days * (MONTHLY.reward.box ?? 0)}, 소환권 {MONTHLY.days * (MONTHLY.reward.ticket ?? 0)}</p>
+      <p className="mt-2 text-[13px] text-bone-mute">다 받으면 여의주 {(MONTHLY.days * (MONTHLY.reward.dia ?? 0)).toLocaleString('en-US')}, 도깨비 보따리 {MONTHLY.days * (MONTHLY.reward.box ?? 0)}, 소환권 {MONTHLY.days * (MONTHLY.reward.ticket ?? 0)}</p>
       {on ? (
         <Button size="lg" variant="primary" sfx={null} className="mt-3 w-full" disabled={!ready} onClick={() => showGain(claimMonthly(), '월간 보급')}>
           {ready ? '오늘의 보급 받기' : '내일 다시'} <span className="text-[13px] font-medium opacity-85">{Math.ceil((until - now) / DAY)}일 남음</span>
@@ -96,7 +96,7 @@ function MonthlyCard() {
   );
 }
 
-/** 다이아로 켜는 시간제 버프와 월간 패스 */
+/** 여의주로 켜는 시간제 버프와 월간 패스 */
 export function BuffPanel() {
   return (
     <>

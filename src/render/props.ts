@@ -1,155 +1,163 @@
-/** 전투 밖 화면에 놓이는 도트 소품. 모루와 던전 삽화 */
+/** 전투 밖 화면에 놓이는 도트 소품. 도깨비 화로와 금강방망이, 던전 삽화 */
+import { getBoss, getMonster } from '../data/monsters';
 import type { DungeonId } from '../store/types';
-import { dither, Grid, ink, ramp } from './pixel';
+import { OUTLINE, mirror, scale2, Sheet, tones, turn } from './sheet';
+import { WEAPON_CLUB, type Palette } from './pixelArtKit';
+import { fitHeight, sprite } from './spriteAssets';
+import { drawFrame, yokaiFrame } from './sprites';
 
-const EDGE = ink('#120b14');
-export const ANVIL = { w: 44, h: 40 } as const;
+type Ctx = CanvasRenderingContext2D;
 
-/** 망치가 지나는 자리. 머리의 가운데와 자루 끝, 모루가 눌린 정도 */
-const SWING: readonly { hx: number; hy: number; gx: number; gy: number; dent: number }[] = [
-  { hx: 26, hy: 9, gx: 40, gy: 15, dent: 0 },
-  { hx: 32, hy: 4, gx: 42, gy: 15, dent: 0 },
-  { hx: 34, hy: 4, gx: 43, gy: 16, dent: 0 },
-  { hx: 23, hy: 14, gx: 40, gy: 15, dent: 1 },
-  { hx: 23, hy: 13, gx: 40, gy: 14, dent: 0 },
-  { hx: 25, hy: 10, gx: 40, gy: 15, dent: 0 },
+// ── 도깨비 화로 ─────────────────────────────────────────────────
+/** 도깨비 얼굴을 한 화로의 왼쪽 절반. 벌린 입이 불구덩이다 */
+const FURNACE = mirror([
+  '..G.............',
+  '..GG............',
+  '..GgG...BBBBBBBB',
+  '...GgGBBBBBBBBBB',
+  '....GBBBBBBBBBBB',
+  '...BBBBBBBBBBBBB',
+  '..BBKKKKBBBBBBBB',
+  '..BBBWWKKBBBBBBB',
+  '..BBBWCWWKBBBBBG',
+  '.BBBBBWWWBBBBBGG',
+  '.BBBBBBBBBBBBBGG',
+  '.BBBrrrrrrrrrrrr',
+  '.BBrWooooWoooooo',
+  '.BBrWWoooWWooooo',
+  '.BBroWooooyyyyyy',
+  '.BBrooooyyyyyyyy',
+  '.BBroooyyyywwwww',
+  '.BBrooyyyywwwwww',
+  '.BBBrrrrrrrrrrrr',
+  'GGGGGGGGGGGGGGGG',
+  'gggggggggggggggg',
+  '.BBBBBBBBBBBBBBB',
+  '.BBBB.......BBBB',
+  '.GGGG.......GGGG',
+]);
+const ANVIL = [
+  '..HHHHHHHHHHHH..........',
+  '..hhhhhhhhhhhh..........',
+  'AAAAAAAAAAAAAAAAAAAAAAAA',
+  'AAAAAAAAAAAAAAAAAAAAAAA.',
+  '.AAAAAAAAAAAAAAAAAAAA...',
+  '....AAAAAAAAAAAAAA......',
+  '......AAAAAAAAAA........',
+  '......AAAAAAAAAA........',
+  '....AAAAAAAAAAAAAA......',
+  '...AAAAAAAAAAAAAAAA.....',
 ];
-export const ANVIL_FRAMES = SWING.length;
-const SPARKS = [[-9, -6], [-6, -11], [-2, -8], [3, -12], [7, -7], [10, -10], [-12, -3], [12, -3]] as const;
+const W = 50;
+const H = 42;
+/** 방망이를 쥔 자리와 프레임마다의 각도. 0이 똑바로 선 자세이고 음수가 화로 쪽이다 */
+const GRIP = { x: 43, y: 25 };
+const SWING = [24, 40, 58, -76, -70, -20] as const;
+/** 시트 망치의 각도. 그림이 이미 비스듬히 들려 있어 0이 들어 올린 자세다 */
+const STROKE = [4, 16, 30, -54, -48, -18] as const;
+export const FORGE_FRAMES = SWING.length;
+const STRIKE = 3;
+const SPARKS = [[-9, -6], [-6, -12], [-2, -8], [3, -13], [7, -7], [11, -10], [-13, -3], [13, -3], [-4, -16], [8, -15]] as const;
+const CLUB = scale2(WEAPON_CLUB);
 
-/** frame 0은 쉬는 자세, 3이 내려친 순간이다. heat는 달군 쇠의 등급 색 */
-export function anvilGrid(frame: number, heat: string): Grid {
-  const g = new Grid(ANVIL.w, ANVIL.h);
-  const s = SWING[frame] ?? SWING[0]!;
-  const dy = s.dent;
-  const steel = ramp('#7d7788');
-  const base = ramp('#4a3f4d');
-  g.poly([[14, 37], [15, 34], [19, 31], [19, 27], [29, 27], [29, 31], [33, 34], [34, 37]], base.base);
-  g.shade(base, 1, 1);
-  const top = new Grid(ANVIL.w, ANVIL.h);
-  top.poly([[4, 19 + dy], [13, 20 + dy], [36, 20 + dy], [36, 25 + dy], [30, 27 + dy], [29, 29 + dy], [18, 29 + dy], [16, 26 + dy], [9, 23 + dy]], steel.base);
-  top.shade(steel, 1, 2);
-  g.draw(top, 0, 0);
-  // 모루 위의 달군 쇠. 가운데가 하얗게 익는다.
-  const hot = ramp(heat);
-  g.rect(17, 17 + dy, 13, 3, ink('#ff7a35'));
-  g.rect(19, 17 + dy, 9, 2, hot.hi);
-  g.rect(21, 17 + dy, 5, 1, ink('#fff6d8'));
-  const hammer = new Grid(ANVIL.w, ANVIL.h);
-  const wood = ramp('#9a6236');
-  hammer.line(s.hx, s.hy, s.gx, s.gy, wood.base, 2.6);
-  hammer.shade(wood, 1, 1);
-  const len = Math.hypot(s.gx - s.hx, s.gy - s.hy);
-  const ux = (s.gx - s.hx) / len;
-  const uy = (s.gy - s.hy) / len;
-  const head = ramp('#9b95a8');
-  // 머리는 자루와 직각이다. 긴 쪽이 위아래로 향한다.
-  const at = (a: number, b: number): [number, number] => [s.hx + ux * a - uy * b, s.hy + uy * a + ux * b];
-  hammer.poly([at(-3.6, -5), at(3.6, -5), at(3.6, 5), at(-3.6, 5)], head.base);
-  hammer.shade(head, 1, 2);
-  hammer.outline(EDGE);
-  g.outline(EDGE);
-  g.draw(hammer, 0, 0);
-  if (frame >= 3) {
-    const k = (frame - 2) / 3;
-    const colors = [ink('#fff6d8'), ink('#ffd27a'), ink('#ff8a3d')];
-    SPARKS.forEach(([x, y], i) => {
-      const size = frame === 3 ? 2 : 1;
-      g.rect(23 + x * (0.5 + k), 17 + y * (0.4 + k) + k * k * 6, size, size, colors[(i + frame) % 3] ?? EDGE);
-    });
-    if (frame === 3) {
-      g.rect(13, 18, 20, 1, ink('#fff6d8'));
-      g.rect(22, 11, 2, 12, ink('#fff6d8'));
-    }
+const baked = new Map<string, HTMLCanvasElement>();
+
+/** 0은 쉬는 자세, 3이 내려친 순간이다. heat는 달군 쇠의 등급 색, flame은 불길의 흔들림(0·1) */
+function forgeArt(frame: number, heat: string, flame: number): HTMLCanvasElement {
+  const key = `forge:${frame}:${heat}:${flame}`;
+  const hit = baked.get(key);
+  if (hit) return hit;
+  const s = new Sheet(W, H);
+  const hot = tones(heat);
+  const pal: Palette = {
+    B: '#33457a', G: '#D4A24C', g: '#7d5718', K: OUTLINE, W: '#F4F1EA', C: '#2CE6D8', r: '#5e1408',
+    o: flame ? '#FF5722' : '#FF6E3A', y: flame ? '#FFA02E' : '#FFC940', w: '#FFF1A8',
+    A: '#8494b8', H: hot.L, h: heat,
+  };
+  s.stamp(FURNACE, pal, 1, 8, { cel: 'B' });
+  // 머리 위로 새어 나오는 불길
+  for (let x = 0; x < 16; x++) {
+    const tall = 2 + Math.round(2.4 + Math.sin(x * 1.5 + flame * 2.4) * 2.4 + Math.sin(x * 0.7) * 1.4);
+    for (let y = 0; y < tall; y++) s.set(9 + x, 9 - y, y < tall * 0.4 ? '#FFF1A8' : y < tall * 0.75 ? '#FFC940' : '#FF5722');
   }
-  return g;
+  const dent = frame === STRIKE ? 1 : 0;
+  s.stamp(ANVIL, pal, 14, H - 11 + dent, { cel: 'A', edge: true });
+  const club = turn('forge-club', CLUB, 6, 17, SWING[frame] ?? 0);
+  s.stamp(club.rows, { G: '#FFD24C', R: '#D93829', T: '#7a4a26' }, GRIP.x - club.x, GRIP.y - club.y, { cel: 'GT', edge: true });
+  if (frame >= STRIKE) {
+    const k = (frame - 2) / 3;
+    const colors = ['#FFFFFF', '#FFC940', '#FF6E3A'];
+    SPARKS.forEach(([x, y], i) => {
+      const [px, py] = [Math.round(24 + x * (0.5 + k)), Math.round(H - 12 + y * (0.4 + k) + k * k * 6)];
+      const c = colors[(i + frame) % 3] ?? '#FFFFFF';
+      const size = frame === STRIKE ? 2 : 1;
+      for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) s.set(px + a, py + b, c);
+    });
+  }
+  const made = s.bake(key);
+  baked.set(key, made);
+  return made;
 }
 
-const ART = 36;
-
-/** 던전 카드의 삽화. 36×36 도트 */
-export function dungeonGrid(id: DungeonId): Grid {
-  const g = new Grid(ART, ART);
-  const fill = (top: string, low: string) => {
-    for (let y = 0; y < ART; y++) for (let x = 0; x < ART; x++) g.set(x, y, dither(x, y, y / 30) ? ink(low) : ink(top));
-  };
-  const layer = (paint: (l: Grid) => void, hex: string, a = 1, b = 2) => {
-    const l = new Grid(ART, ART);
-    paint(l);
-    l.shade(ramp(hex), a, b);
-    l.outline(EDGE);
-    g.draw(l, 0, 0);
-  };
-  if (id === 'golem') {
-    fill('#2a1c22', '#5a3a1c');
-    const gold = ramp('#e0a83e');
-    layer((l) => {
-      l.rect(11, 5, 14, 11, gold.base);
-      l.rect(7, 12, 22, 9, gold.base);
-      l.rect(4, 13, 5, 12, gold.base);
-      l.rect(27, 13, 5, 12, gold.base);
-    }, '#e0a83e');
-    g.rect(14, 9, 3, 2, ink('#ff5a2c'));
-    g.rect(19, 9, 3, 2, ink('#ff5a2c'));
-    g.rect(15, 9, 1, 1, ink('#fff0b0'));
-    g.rect(20, 9, 1, 1, ink('#fff0b0'));
-    g.rect(15, 13, 6, 1, gold.deep);
-    for (let row = 0; row < 3; row++) {
-      for (let c = -1; c < 5; c++) {
-        const x = c * 9 + (row % 2) * 4;
-        const y = 21 + row * 5;
-        const stone = ramp(row % 2 ? '#8f6a34' : '#a67e40');
-        g.rect(x, y, 9, 5, EDGE);
-        g.rect(x + 1, y + 1, 8, 4, stone.base);
-        g.rect(x + 1, y + 1, 8, 1, stone.hi);
-        g.rect(x + 1, y + 4, 8, 1, stone.lo);
-      }
-    }
-  } else if (id === 'brazier') {
-    fill('#1c1018', '#5a1c14');
-    const flame = (cx: number, top: number, w: number, foot: number, c: string) => {
-      for (let y = top; y <= foot; y++) {
-        const k = (y - top) / (foot - top);
-        const half = w * Math.sin(Math.min(1, k * 1.25) * Math.PI * 0.62) + 0.4;
-        const lean = Math.sin(k * 5 + cx) * 1.4 * (1 - k);
-        g.rect(Math.round(cx + lean - half), y, Math.round(half * 2), 1, ink(c));
-      }
-    };
-    flame(18, 2, 9, 23, '#c8321c');
-    flame(10, 10, 4, 23, '#c8321c');
-    flame(26, 9, 4, 23, '#c8321c');
-    flame(18, 6, 7, 23, '#ff7a2e');
-    flame(18, 11, 5, 23, '#ffc04a');
-    flame(18, 16, 3, 23, '#fff0b8');
-    const iron = ramp('#5f5364');
-    layer((l) => {
-      l.poly([[5, 22], [31, 22], [27, 29], [9, 29]], iron.base);
-      l.rect(14, 29, 8, 3, iron.base);
-      l.rect(10, 32, 16, 2, iron.base);
-    }, '#5f5364');
-    g.rect(6, 22, 24, 1, ink('#ffb04a'));
-    for (const x of [11, 17, 23]) g.rect(x, 25, 2, 2, ink('#c8502a'));
-  } else {
-    fill('#132126', '#2f5a44');
-    g.ellipse(25, 8, 4, 4, ink('#dcefc8'));
-    const pillar = (x: number, y: number, w: number, hex: string) => {
-      layer((l) => {
-        l.rect(x, y + 3, w, 31 - y, ramp(hex).base);
-        l.rect(x - 1, y, w + 2, 3, ramp(hex).base);
-      }, hex);
-      for (let j = y + 6; j < 30; j += 2) g.rect(x + Math.floor(w / 2), j, 1, 1, ramp(hex).lo);
-    };
-    pillar(5, 12, 5, '#7f9e8a');
-    pillar(26, 17, 5, '#7f9e8a');
-    pillar(14, 6, 7, '#a9c6b2');
-    const moss = ramp('#4f9a5c');
-    for (let x = 0; x < ART; x++) {
-      const h = 3 + Math.round(Math.sin(x * 0.7) + Math.sin(x * 1.9));
-      g.rect(x, ART - h, 1, h, moss.base);
-      g.rect(x, ART - h, 1, 1, moss.hi);
-      if (dither(x, 0, 0.4)) g.rect(x, ART - h + 1, 1, h, moss.lo);
-    }
-    for (const [x, y] of [[13, 9], [14, 13], [21, 10], [5, 16], [30, 21], [20, 18]] as const) g.rect(x, y, 2, 3, moss.base);
+/** 화로와 화로, 내려치는 방망이를 창 아래에 맞춰 그린다. w·h는 기기 픽셀 */
+export function paintForge(ctx: Ctx, w: number, h: number, frame: number, heat: string, flame: number): void {
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, w, h);
+  const furnace = sprite('furnace');
+  const hammer = sprite('hammer');
+  if (!furnace) {
+    const art = forgeArt(frame, heat, flame);
+    const k = Math.max(1, Math.floor(Math.min(w / art.width, h / art.height)));
+    ctx.drawImage(art, Math.round((w - art.width * k) / 2), h - art.height * k, art.width * k, art.height * k);
+    return;
   }
-  return g;
+  // 오른쪽 아래에 화로와 모루를 두고 망치가 휘둘러질 자리를 비워 둔다. 왼쪽 뒤에는 슬롯의 주인이 선다.
+  const size = Math.min(h * 0.62, (w * 0.8 * furnace.height) / furnace.width);
+  const body = fitHeight(furnace, size);
+  const x = Math.round(w - body.width - size * 0.1);
+  const y = h - body.height;
+  const dent = frame === STRIKE ? Math.round(size * 0.012) : 0;
+  ctx.drawImage(body, x, y + dent);
+  // 모루의 달아오른 자리
+  const [ax, ay] = [x + body.width * 0.66, y + size * 0.6];
+  if (hammer) {
+    const club = fitHeight(hammer, size * 0.52);
+    ctx.save();
+    ctx.translate(ax + club.height * 0.7, ay - club.height * 0.2);
+    ctx.rotate(((STROKE[frame] ?? 0) * Math.PI) / 180);
+    // 자루 끝을 쥐고 휘두른다.
+    ctx.drawImage(club, -Math.round(club.width * 0.92), -Math.round(club.height * 0.86));
+    ctx.restore();
+  }
+  if (frame >= STRIKE) {
+    const k = (frame - 2) / 3;
+    const unit = Math.max(2, Math.round(size / 44));
+    SPARKS.forEach(([sx, sy], i) => {
+      ctx.fillStyle = ['#FFFFFF', '#FFC940', '#FF6E3A'][(i + frame) % 3] ?? '#FFFFFF';
+      const r = frame === STRIKE ? Math.round(unit * 1.5) : unit;
+      ctx.fillRect(Math.round(ax + sx * (0.4 + k) * unit * 0.8), Math.round(ay + sy * (0.4 + k) * unit * 0.8), r, r);
+    });
+  }
+}
+
+// ── 던전 삽화 ───────────────────────────────────────────────────
+/** 던전마다 그 안에 버티고 선 요괴 */
+const KEEPER: Record<DungeonId, () => { shape: Parameters<typeof yokaiFrame>[0]; color: string; accent: string }> = {
+  golem: () => getBoss('goldGolem'),
+  brazier: () => getBoss('brazier'),
+  ruins: () => getMonster('boneguard'),
+};
+
+export function paintDungeon(ctx: Ctx, w: number, h: number, id: DungeonId): void {
+  const { shape, color, accent } = KEEPER[id]();
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, w, h);
+  const f = yokaiFrame(shape, color, accent, 1, 'idle0');
+  if (f.stance) {
+    const img = fitHeight({ canvas: f.img, width: f.img.width, height: f.img.height }, h * 0.84);
+    drawFrame(ctx, img, { ...f, img, x: img.width / 2, y: img.height, k: 1 }, Math.round(w / 2), Math.round(h * 0.94), -1);
+    return;
+  }
+  const k = Math.max(1, Math.floor(Math.min((h * 0.9) / f.tall, (w * 0.95) / f.wide)));
+  drawFrame(ctx, f.img, { ...f, k }, Math.round(w / 2), Math.round(h * 0.94), -1);
 }

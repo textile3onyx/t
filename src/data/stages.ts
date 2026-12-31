@@ -11,11 +11,11 @@ export interface ThemeDef {
 
 /** 10스테이지마다 다음 지역으로, 50스테이지 이후에는 처음부터 다시 순환한다. */
 export const THEMES: readonly ThemeDef[] = [
-  { id: 'ash', name: '잿더미 평원', monsters: ['ashSlime', 'cinderImp', 'soot'], boss: 'ogre' },
-  { id: 'frost', name: '얼어붙은 협곡', monsters: ['frostWolf', 'iceWraith', 'frostSlime'], boss: 'drake' },
-  { id: 'fungal', name: '독버섯 숲', monsters: ['sporeling', 'bogImp', 'mossWolf'], boss: 'treant' },
-  { id: 'cathedral', name: '무너진 대성당', monsters: ['boneguard', 'husk', 'choirWraith'], boss: 'lich' },
-  { id: 'abyss', name: '심연의 문턱', monsters: ['voidKnight', 'abyssBat', 'gloom'], boss: 'abyssOgre' },
+  { id: 'ash', name: '자정 기와거리', monsters: ['ashSlime', 'cinderImp', 'soot'], boss: 'ogre' },
+  { id: 'frost', name: '얼음 나루', monsters: ['frostWolf', 'iceWraith', 'frostSlime'], boss: 'drake' },
+  { id: 'fungal', name: '독버섯 당산숲', monsters: ['sporeling', 'bogImp', 'mossWolf'], boss: 'treant' },
+  { id: 'cathedral', name: '무너진 절터', monsters: ['boneguard', 'husk', 'choirWraith'], boss: 'lich' },
+  { id: 'abyss', name: '황천 문턱', monsters: ['voidKnight', 'abyssBat', 'gloom'], boss: 'abyssOgre' },
 ];
 
 export const STAGES_PER_CHAPTER = 10;
@@ -53,7 +53,7 @@ export const BOSS_TIER: Record<BossTier, { name: string; hp: number; atk: number
 
 /**
  * 적 능력치 = 기준값 × early^(min(s, knee)-1) × late^(max(0, s-knee)).
- * 처음 두 지역은 급경사로 단련·단조를 강요하고, 그 뒤로는 장비와 동료가 따라갈 수 있는 기울기로 눕는다.
+ * 처음 두 지역은 급경사로 단련·벼리기를 강요하고, 그 뒤로는 장비와 동료가 따라갈 수 있는 기울기로 눕는다.
  * 보스는 여기에 일반 보스 배율(bossHp·bossAtk)과 BOSS_TIER를 곱한다. 5·10스테이지마다 벽이 생긴다.
  */
 export const ENEMY = {
@@ -70,7 +70,7 @@ export interface EnemyScale {
   def: number;
 }
 
-/** 스테이지 환산 난이도 s(실수 가능)에서의 일반 몬스터 기준 능력치. 던전·결투장·토벌전도 이 곡선을 쓴다. */
+/** 스테이지 환산 난이도 s(실수 가능)에서의 일반 요괴 기준 능력치. 던전·결투장·토벌전도 이 곡선을 쓴다. */
 export function enemyScale(s: number): EnemyScale {
   const n = Math.max(1, s);
   const curve = (c: { base: number; early: number; late: number }) =>
@@ -78,14 +78,14 @@ export function enemyScale(s: number): EnemyScale {
   return { hp: curve(ENEMY.hp), atk: curve(ENEMY.atk), def: curve(ENEMY.def) };
 }
 
-/** 처치 골드·경험치와 레벨업 요구량의 지수 곡선 */
+/** 처치 엽전·경험치와 레벨업 요구량의 지수 곡선 */
 export const INCOME = {
   gold: { base: 3, growth: 1.15 },
   exp: { base: 4, growth: 1.06 },
   level: { base: 30, growth: 1.1, linear: 20 },
 } as const;
 
-/** 처치 1회당 골드 */
+/** 처치 1회당 엽전 */
 export function killGold(stage: number): number {
   return safe(INCOME.gold.base * powSafe(INCOME.gold.growth, Math.max(0, stage - 1)));
 }
@@ -112,7 +112,7 @@ export const DROP = {
   } satisfies Record<BossTier, { box: number; ticket: number; dia: number; scroll: number; stone: number; memory: number; leaderShards: number }>,
 } as const;
 
-/** 챕터 보스를 처음 쓰러뜨렸을 때 더 얹어 주는 레드 다이아 */
+/** 챕터 보스를 처음 쓰러뜨렸을 때 더 얹어 주는 여의주 */
 export const chapterFirstDia = (chapter: number): number => Math.min(600, 100 + 50 * chapter);
 
 /** 방치 보상 지급률 */

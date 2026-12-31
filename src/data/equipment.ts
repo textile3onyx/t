@@ -25,13 +25,27 @@ export interface PartDef {
 }
 
 export const PARTS: Record<PartId, PartDef> = {
-  weapon: { id: 'weapon', name: '무기', nouns: [n('dagger', '단검', 0, 1), n('sword', '장검'), n('axe', '전투도끼'), n('spear', '단창'), n('mace', '철퇴'), n('great', '대검', 2), n('rune', '룬검', 3)], main: { atk: 9 } },
-  helmet: { id: 'helmet', name: '투구', nouns: [n('hood', '두건'), n('helm', '투구'), n('visor', '철면'), n('horn', '뿔투구'), n('crown', '왕관', 4)], main: { hp: 62 } },
-  armor: { id: 'armor', name: '갑옷', nouns: [n('plate', '흉갑'), n('chain', '사슬갑옷'), n('scale', '비늘갑옷'), n('mantle', '전투망토', 3)], main: { def: 5, hp: 24 } },
-  gloves: { id: 'gloves', name: '장갑', nouns: [n('glove', '장갑'), n('gauntlet', '건틀릿'), n('wrist', '손목보호대')], main: { atk: 5, def: 1 } },
-  boots: { id: 'boots', name: '신발', nouns: [n('boots', '장화'), n('gaiter', '각반'), n('greave', '정강이받이')], main: { hp: 42, def: 2 } },
-  relic: { id: 'relic', name: '유물', nouns: [n('neck', '목걸이'), n('shrine', '성물함'), n('seal', '인장'), n('charm', '부적')], main: { atk: 4, hp: 26, def: 1 } },
+  weapon: { id: 'weapon', name: '무기', nouns: [n('dagger', '은장도', 0, 1), n('sword', '환도'), n('axe', '도끼'), n('spear', '장창'), n('mace', '금강방망이'), n('great', '언월도', 2), n('rune', '사인검', 3)], main: { atk: 9 } },
+  helmet: { id: 'helmet', name: '탈·관모', nouns: [n('hood', '두건'), n('helm', '첨주'), n('visor', '하회탈'), n('horn', '도깨비뿔'), n('crown', '금관', 4)], main: { hp: 62 } },
+  armor: { id: 'armor', name: '도포·갑주', nouns: [n('plate', '두정갑'), n('chain', '쇄자갑'), n('scale', '어린갑'), n('mantle', '용포', 3)], main: { def: 5, hp: 24 } },
+  gloves: { id: 'gloves', name: '호완', nouns: [n('glove', '토시'), n('gauntlet', '철토시'), n('wrist', '비갑')], main: { atk: 5, def: 1 } },
+  boots: { id: 'boots', name: '신발', nouns: [n('boots', '목화'), n('gaiter', '행전'), n('greave', '가죽신')], main: { hp: 42, def: 2 } },
+  relic: { id: 'relic', name: '신물', nouns: [n('neck', '염주'), n('shrine', '복주머니'), n('seal', '마패'), n('charm', '호부')], main: { atk: 4, hp: 26, def: 1 } },
 };
+
+/** 이름을 바꾸기 전 세이브에 남은 장비 이름 */
+const OLD_NOUNS: Readonly<Record<string, string>> = {
+  단검: 'dagger', 장검: 'sword', 전투도끼: 'axe', 단창: 'spear', 철퇴: 'mace', 대검: 'great', 룬검: 'rune',
+  투구: 'helm', 철면: 'visor', 뿔투구: 'horn', 왕관: 'crown', 흉갑: 'plate', 사슬갑옷: 'chain', 비늘갑옷: 'scale', 전투망토: 'mantle',
+  장갑: 'glove', 건틀릿: 'gauntlet', 손목보호대: 'wrist', 장화: 'boots', 각반: 'gaiter', 정강이받이: 'greave', 목걸이: 'neck', 성물함: 'shrine', 인장: 'seal', 부적: 'charm',
+};
+
+/** 장비의 종류. 이름의 마지막 낱말로 찾고, 옛 이름도 알아본다. */
+export function nounOf(item: { part: PartId; name: string }): NounDef | undefined {
+  const last = item.name.split(' ').pop() ?? '';
+  const nouns = PARTS[item.part].nouns;
+  return nouns.find((x) => x.name === last) ?? nouns.find((x) => x.id === OLD_NOUNS[last]);
+}
 
 export interface GradeDef {
   name: string;
@@ -43,17 +57,23 @@ export interface GradeDef {
 }
 
 export const GRADES: readonly GradeDef[] = [
-  { name: '일반', color: '#a9a2a6', deep: '#39343c', prefix: '낡은', mult: 1, subs: 0 },
-  { name: '고급', color: '#7fbf6a', deep: '#24391f', prefix: '벼린', mult: 1.4, subs: 1 },
-  { name: '희귀', color: '#5ea8e0', deep: '#17344d', prefix: '서릿발', mult: 1.95, subs: 1 },
-  { name: '영웅', color: '#b583ea', deep: '#392154', prefix: '맹세의', mult: 2.75, subs: 2 },
-  { name: '전설', color: '#f0b849', deep: '#573a0e', prefix: '용살의', mult: 3.9, subs: 2 },
-  { name: '신화', color: '#ff5d5d', deep: '#5c1520', prefix: '신벌의', mult: 5.6, subs: 3 },
-  { name: '고대', color: '#5fe0c8', deep: '#0f4a45', prefix: '태초의', mult: 8.2, subs: 4 },
+  { name: '일반', color: '#9AA7C7', deep: '#232c48', prefix: '이 빠진', mult: 1, subs: 0 },
+  { name: '고급', color: '#5fd07a', deep: '#123a26', prefix: '벼린', mult: 1.4, subs: 1 },
+  { name: '희귀', color: '#4db4ff', deep: '#0f3260', prefix: '서릿발', mult: 1.95, subs: 1 },
+  { name: '영웅', color: '#c07aff', deep: '#34185c', prefix: '도깨비불', mult: 2.75, subs: 2 },
+  { name: '전설', color: '#FFC940', deep: '#5a3a08', prefix: '이무기', mult: 3.9, subs: 2 },
+  { name: '신화', color: '#F42C56', deep: '#5a0c22', prefix: '천벌의', mult: 5.6, subs: 3 },
+  { name: '고대', color: '#2CE6D8', deep: '#0a4a4c', prefix: '태초의', mult: 8.2, subs: 4 },
 ];
 
 export function gradeOf(index: number): GradeDef {
   return GRADES[index] ?? (GRADES[0] as GradeDef);
+}
+
+/** 지금 세계관의 이름. 옛 세이브의 장비도 등급과 종류는 그대로 두고 이름만 새로 붙인다. */
+export function titleOf(item: { part: PartId; grade: number; name: string }): string {
+  const noun = nounOf(item);
+  return noun ? `${gradeOf(item.grade).prefix} ${noun.name}` : item.name;
 }
 
 export interface SubOption {

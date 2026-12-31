@@ -159,7 +159,7 @@ export function PartyTab() {
                 aria-label={lock >= 0 ? `${rowOf(cell) + 1}번째 줄 ${col.name}, ${lock + 1}번 출격 슬롯 잠김` : `${rowOf(cell) + 1}번째 줄 ${col.name}, ${id ? nameOf(id) : '비어 있음'}, 예상 피격 ${Math.round((share ?? ifPlaced) * 100)}%`}
                 onClick={() => tapCell(cell)}
                 className={`relative flex h-[60px] items-center gap-1.5 rounded-xl px-1.5 max-[389px]:gap-1 max-[389px]:px-1 text-left transition-[background-color,box-shadow] duration-150 ${active ? 'bg-soot-600' : lock >= 0 ? 'bg-soot-950 hover:bg-soot-900' : 'bg-soot-850 hover:bg-soot-800'}`}
-                style={{ boxShadow: active ? 'inset 0 0 0 2px #ff7a35' : target ? `inset 0 0 0 1px ${tone}` : 'inset 0 0 0 1px #2e2530' }}
+                style={{ boxShadow: active ? 'inset 0 0 0 2px #ff5722' : target ? `inset 0 0 0 1px ${tone}` : 'inset 0 0 0 1px #19223c' }}
               >
                 {id && slot >= 0 ? (
                   <>
@@ -219,7 +219,7 @@ export function PartyTab() {
           options={[
             { value: 'heroes', label: '영웅' },
             { value: 'slots', label: '장비 슬롯' },
-            { value: 'relics', label: '유물' },
+            { value: 'relics', label: '신물' },
           ]}
         />
 
@@ -231,17 +231,17 @@ export function PartyTab() {
               const id = preset.relics[i];
               const relic = id ? RELIC_MAP.get(id) : undefined;
               return (
-                <button key={i} type="button" onClick={() => { play('tap'); setRelicSlot(i); }} className="flex min-h-16 w-full items-center gap-3 rounded-xl bg-soot-850 px-3 py-2 text-left hover:bg-soot-800">
+                <button key={i} type="button" onClick={() => { play('tap'); setRelicSlot(i); }} className="flex min-h-16 w-full items-center gap-3 oriental-card px-3 py-2 text-left hover:brightness-125">
                   {relic ? <RelicBadge relic={relic} /> : <span className="grid size-11 shrink-0 place-items-center rounded-full bg-soot-950 text-bone-mute"><Plus size={18} /></span>}
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold">{relic ? <>{relic.name} <span className="text-xs" style={{ color: RARITY[relic.grade].color }}>{relic.grade}</span></> : `유물 ${i + 1}번 칸`}</span>
+                    <span className="block text-sm font-bold">{relic ? <>{relic.name} <span className="text-xs" style={{ color: RARITY[relic.grade].color }}>{relic.grade}</span></> : `신물 ${i + 1}번 칸`}</span>
                     <span className="block text-[13px] text-bone-dim">{relic ? <RelicEffect id={relic.id} /> : '눌러서 장착'}</span>
                   </span>
                 </button>
               );
             })}
             <Button className="w-full" onClick={() => setVault(true)}>
-              <Trophy size={16} className="text-gold" aria-hidden="true" />유물 보관함·강화 {trophies}/{RELICS.length}
+              <Trophy size={16} className="text-gold" aria-hidden="true" />신물 보관함·강화 {trophies}/{RELICS.length}
               <span className="flex items-center gap-1 text-[13px]"><GameIcon name="memory" size={15} />{memory.toLocaleString('en-US')}</span>
             </Button>
           </div>

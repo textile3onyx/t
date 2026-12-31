@@ -31,9 +31,9 @@ function Banner({ banner, onShow, onDetail }: { banner: BannerDef; onShow: Show;
     <section
       aria-label={`${banner.name}: ${hero.name} 픽업`}
       className="relative overflow-hidden rounded-2xl"
-      style={{ background: `radial-gradient(circle at 80% 22%, ${el.color}77, transparent 52%), linear-gradient(115deg, #1b141d 20%, ${rarity.deep} 78%, ${el.deep})`, boxShadow: `inset 0 0 0 1.5px ${rarity.color}88` }}
+      style={{ background: `radial-gradient(circle at 80% 22%, ${el.color}77, transparent 52%), linear-gradient(115deg, #0e1428 20%, ${rarity.deep} 78%, ${el.deep})`, boxShadow: `inset 0 0 0 1.5px ${rarity.color}88` }}
     >
-      <span className="absolute -top-24 -right-20 size-80 opacity-60" aria-hidden="true" style={{ background: `repeating-conic-gradient(from 0deg, ${rarity.color}44 0 7deg, transparent 7deg 22deg)`, maskImage: 'radial-gradient(circle, #000 10%, transparent 62%)', WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 62%)', animation: 'ray 40s linear infinite' }} />
+      <span className="absolute -top-6 -right-4 size-48 rounded-full" aria-hidden="true" style={{ background: `radial-gradient(circle, ${rarity.color}55, transparent 68%)`, animation: 'heat 3s ease-in-out infinite' }} />
       <HeroArt id={hero.id} full className="absolute top-0 -right-3 size-[168px]" />
       <div className="relative px-3 pt-3 pb-3">
         <p className="flex items-center gap-1.5 text-xs font-bold">

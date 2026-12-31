@@ -33,7 +33,7 @@ function PartRow({ slot, part }: { slot: number; part: PartId }) {
   const cost = enhanceCost(level, 1);
   const maxed = level >= ENHANCE_CAP;
   return (
-    <li className="flex items-center gap-3 rounded-xl bg-soot-800 p-2">
+    <li className="flex items-center gap-3 oriental-card p-2">
       <EquipFace item={item} part={part} className="size-11" iconSize={25} />
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline gap-1.5 text-sm font-bold">
@@ -77,7 +77,7 @@ export function EnhanceSheet({ slot, onClose }: { slot: number; onClose: () => v
         <>
           <p className="mb-2 flex items-center gap-1.5 text-[13px] text-bone-dim">
             <GameIcon name="stone" size={16} /><span className="sr-only">강화석</span><b className="text-bone"><Num value={stone} /></b>
-            <GameIcon name="gold" size={16} className="ml-2" /><span className="sr-only">골드</span><b className="text-bone"><Num value={gold} /></b>
+            <GameIcon name="gold" size={16} className="ml-2" /><span className="sr-only">엽전</span><b className="text-bone"><Num value={gold} /></b>
             <span className="ml-auto">1강마다 주 능력치 +{Math.round(ENHANCE_BONUS * 100)}%</span>
           </p>
           <RepeatButton
@@ -92,7 +92,7 @@ export function EnhanceSheet({ slot, onClose }: { slot: number; onClose: () => v
               return ok;
             }}
           >
-            {can ? '낮은 부위부터 강화' : '강화석이나 골드가 모자랍니다'}
+            {can ? '낮은 부위부터 강화' : '강화석이나 엽전이 모자랍니다'}
           </RepeatButton>
         </>
       }

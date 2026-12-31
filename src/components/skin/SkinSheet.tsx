@@ -15,7 +15,7 @@ import { HeroArt } from '../ui/HeroPortrait';
 import { Sheet } from '../ui/Sheet';
 import { Bar, Segmented } from '../ui/bits';
 
-/** 외형 도감과 형상변환. 단조로 한 번이라도 얻은 외형만 씌울 수 있고, 장비 성능은 그대로다. */
+/** 외형 도감과 형상변환. 벼리기로 한 번이라도 얻은 외형만 씌울 수 있고, 장비 성능은 그대로다. */
 export function SkinSheet() {
   const owned = useGame((s) => s.skins);
   const worn = useGame((s) => s.worn);
@@ -59,16 +59,16 @@ export function SkinSheet() {
       }
     >
       <div className="flex gap-3">
-        <div className="relative h-[156px] w-[136px] shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(circle_at_50%_45%,#c86a3a66,transparent_66%),linear-gradient(180deg,#38202c,#140e15)]">
+        <div className="relative h-[156px] w-[136px] shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(circle_at_50%_45%,#c86a3a66,transparent_66%),linear-gradient(180deg,#1a233e,#0a0e19)]">
           <HeroArt id={LEADER_ID} full look={look} className="absolute inset-x-0 bottom-0 aspect-square w-full" />
           {picked && !mine && <span className="absolute top-1.5 left-1.5 rounded bg-soot-950/80 px-1.5 py-0.5 text-[11px] font-bold text-bone-dim">미리보기</span>}
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="flex items-baseline justify-between text-sm font-bold">수집률<span className="font-display text-xl text-gold">{Math.floor(rate * 100)}%</span></p>
-          <Bar value={rate} color="#f0b849" className="mt-1 h-2" label="외형 수집률" />
+          <Bar value={rate} color="#ffc940" className="mt-1 h-2" label="외형 수집률" />
           <p className="mt-1 text-xs text-bone-mute">{owned.length}/{ALL_SKINS.length}종 · 얻기만 해도 영구 적용</p>
           <p className="mt-2 text-[13px] leading-snug font-bold text-patina">{owned.length > 0 ? modsText(skinMods(owned)) : '아직 모은 외형이 없습니다'}</p>
-          {next && <p className="mt-auto rounded-lg bg-soot-800 px-2.5 py-2 text-xs leading-snug text-bone-dim">{next.rate * 100}% 달성 시 추가<br /><b className="text-bone">{modsText(next.mods)}</b></p>}
+          {next && <p className="mt-auto oriental-card px-2.5 py-2 text-xs leading-snug text-bone-dim">{next.rate * 100}% 달성 시 추가<br /><b className="text-bone">{modsText(next.mods)}</b></p>}
         </div>
       </div>
 
@@ -104,9 +104,9 @@ export function SkinSheet() {
                   aria-label={`${g.name} ${noun.name}${own ? '' : ' 미획득'}${worn[part] === id ? ' 고정됨' : ''}`}
                   onClick={() => { play('tap'); setPicked(id); }}
                   className={`relative grid h-9 place-items-center rounded-lg ${own ? '' : 'bg-soot-950'}`}
-                  style={{ background: own ? `${g.color}2e` : undefined, boxShadow: shown === id ? `inset 0 0 0 2px ${own ? g.color : '#8b7d88'}` : undefined }}
+                  style={{ background: own ? `${g.color}2e` : undefined, boxShadow: shown === id ? `inset 0 0 0 2px ${own ? g.color : '#5f72a9'}` : undefined }}
                 >
-                  <PartIcon part={part} size={22} color={own ? g.color : '#5a4c58'} dim={!own} />
+                  <PartIcon part={part} size={22} color={own ? g.color : '#304276'} dim={!own} dye={own} />
                   {worn[part] === id && <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-patina text-soot-950"><Check size={11} strokeWidth={3.4} aria-hidden="true" /></span>}
                 </button>
               );
@@ -114,7 +114,7 @@ export function SkinSheet() {
           </div>
         ))}
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-bone-mute">1번 슬롯의 무기·투구·갑옷이 내 캐릭터의 모습이 됩니다. 외형을 고정하면 장비를 바꿔도 모습이 그대로이고 성능은 장비를 따릅니다.</p>
+      <p className="mt-3 text-xs leading-relaxed text-bone-mute">1번 슬롯의 무기·탈·도포가 내 캐릭터의 모습이 됩니다. 외형을 고정하면 장비를 바꿔도 모습이 그대로이고 성능은 장비를 따릅니다.</p>
     </Sheet>
   );
 }

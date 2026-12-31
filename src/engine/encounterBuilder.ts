@@ -71,7 +71,7 @@ export function bossUnit(id: string, scale: EnemyScale, mult: { hp: number; atk:
   };
 }
 
-/** 몬스터의 선호 열에 맞춰 빈칸에 세운다. */
+/** 요괴의 선호 열에 맞춰 빈칸에 세운다. */
 export function placeMonsters(ids: readonly string[], rng: Rng): { id: string; cell: number }[] {
   const free = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8]);
   return ids.map((id) => {
@@ -92,19 +92,22 @@ export function stageWave(stage: number, wave: number, rng: Rng = Math.random): 
   return placeMonsters(ids, rng).map(({ id, cell }) => monsterUnit(getMonster(id), scale, cell));
 }
 
-/** 일반 보스는 그 지역 몬스터의 우두머리, 중보스는 한 줄을 때리는 지역 보스, 챕터 보스는 전체 공격을 쓰는 지역 보스다. */
+/** 일반 보스는 그 지역 요괴의 우두머리, 중보스는 한 줄을 때리는 지역 보스, 챕터 보스는 전체 공격을 쓰는 지역 보스다. */
 export function stageBoss(stage: number): UnitInit[] {
   const tier = bossTier(stage);
   const def = BOSS_TIER[tier];
   const theme = themeOf(stage);
   const scale = enemyScale(stage);
   const mult = { hp: ENEMY.bossHp * def.hp, atk: ENEMY.bossAtk * def.atk };
+  // 우두머리와 중보스는 정예, 열 번째 스테이지의 보스는 챕터 보스의 격을 갖는다.
+  const rank = tier === 'chapter' ? 'chapter' : 'elite';
+  const ranked = (u: UnitInit): UnitInit => (u.sprite.type === 'monster' ? { ...u, sprite: { ...u.sprite, rank } } : u);
   if (tier === 'normal') {
     const mob = getMonster(theme.monsters[stage % theme.monsters.length] ?? theme.monsters[0] ?? 'ashSlime');
     const unit = monsterUnit({ ...mob, atk: 1, hp: 1, def: ENEMY.bossDef, interval: 1.8 }, scale, 4, mult, def.size);
-    return [{ ...unit, name: `우두머리 ${mob.name}`, boss: true, mods: { statusResist: 0.25 } }];
+    return [ranked({ ...unit, name: `우두머리 ${mob.name}`, boss: true, mods: { statusResist: 0.25 } })];
   }
-  const unit = bossUnit(theme.boss, scale, mult, def.size);
+  const unit = ranked(bossUnit(theme.boss, scale, mult, def.size));
   return [tier === 'mid' && unit.skill ? { ...unit, skill: { ...unit.skill, target: 'row' } } : unit];
 }
 
@@ -115,7 +118,7 @@ export function trialBoss(rank: number): UnitInit[] {
   const scale = enemyScale(trial.power);
   return [{
     key: `trial${rank}`,
-    sprite: { type: 'monster', shape: trial.shape, color: trial.color, accent: trial.accent },
+    sprite: { type: 'monster', shape: trial.shape, color: trial.color, accent: trial.accent, rank: 'elite' },
     name: trial.name, cls: null, element: 'light', cell: 4, boss: true, size: 2.2,
     atk: scale.atk * TRIAL.atk, hp: scale.hp * TRIAL.hp, def: scale.def * ENEMY.bossDef,
     critRate: 0.1, critDmg: 0.5, interval: 1.5,
@@ -135,7 +138,7 @@ export interface ArenaFoe {
 }
 
 const FOE_FIRST = ['잠든', '붉은', '굶주린', '외눈', '떠도는', '무쇠', '새벽', '잿빛', '취한', '말없는', '열세 번째', '북쪽'];
-const FOE_LAST = ['까마귀', '늑대단', '방랑자', '검투사', '장의사', '수문장', '도박꾼', '순례자', '용병', '재단사', '등대지기', '사냥개'];
+const FOE_LAST = ['까마귀', '두꺼비', '나그네', '씨름꾼', '상여꾼', '수문장', '투전꾼', '탁발승', '왈패', '갖바치', '나루지기', '삽살개'];
 
 export function arenaFoe(seed: number, index: number, score: number, power: number, foeScore: number): ArenaFoe {
   const rng = mulberry32(seed * 31 + index * 7919 + Math.floor(score));
@@ -148,7 +151,7 @@ export function arenaFoe(seed: number, index: number, score: number, power: numb
     if (r >= 3) return strength > 0.36;
     return r >= 1 || strength < 0.4;
   });
-  // 수호자 1명은 반드시 포함해 진형이 성립하게 한다.
+  // 금강역사 1명은 반드시 포함해 진형이 성립하게 한다.
   const guard = pick(pool.filter((h) => h.cls === 'guardian'), rng);
   const rest = shuffle(pool.filter((h) => h.id !== guard.id), rng).slice(0, 4);
   const free = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8]);

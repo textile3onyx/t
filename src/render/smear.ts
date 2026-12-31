@@ -1,8 +1,12 @@
-import { blend, dither, Grid, ink, toCanvas, type Ink } from './pixel';
+import { dither } from './pixel';
+import { bakePixelSprite, bakeSmearArc, ELEMENT_PALETTES, SMEAR_CRESCENT_SLASH, type Palette } from './pixelArtKit';
+import { scale2, type Rows } from './sheet';
+import { fitHeight, sprite, type CellId } from './spriteAssets';
+import { hueTint, repaint, type KitElement } from './sprites';
 
 /**
- * 스미어 프레임. 무기가 지나간 자리를 흰 심 → 속성색 → 디더링 꼬리로 직접 찍는다.
- * 모양·크기·색·단계가 같으면 한 번만 만들어 돌려쓴다.
+ * 스미어 프레임. 참격은 모두 pixelArtKit의 `bakeSmearArc`를 바탕으로 하고,
+ * 휘두르는 순서(앞머리 → 온전한 참격 → 바둑판 꼬리)는 구운 그림의 점을 골라 지워 만든다.
  */
 export interface Stamp {
   img: HTMLCanvasElement;
@@ -10,174 +14,165 @@ export interface Stamp {
   y: number;
 }
 
-const cache = new Map<string, Stamp>();
-const WHITE = ink('#fffdf2');
+/** 가로 베기 · 올려 베기 · 90도 돌린 내려찍기 */
+export type Cut = 'slash' | 'rise' | 'slam';
 
-function keep(key: string, make: () => { g: Grid; x: number; y: number }): Stamp {
+const cache = new Map<string, Stamp>();
+
+function keep(key: string, make: () => Stamp): Stamp {
   const hit = cache.get(key);
   if (hit) return hit;
-  const { g, x, y } = make();
-  if (cache.size > 420) cache.clear();
-  const s = { img: toCanvas(g), x, y };
-  cache.set(key, s);
-  return s;
+  const made = make();
+  cache.set(key, made);
+  return made;
 }
 
-const RAD = Math.PI / 180;
-/** 단계별 꼬리·머리 각도, 두께, 심의 굵기, 짙기 */
-const ARC = [
-  { a0: -128, a1: -38, thick: 0.75, core: 0.5, ink: 1 },
-  { a0: -132, a1: 58, thick: 1, core: 0.55, ink: 1 },
-  { a0: -72, a1: 92, thick: 0.86, core: 0.3, ink: 0.85 },
-  { a0: -8, a1: 102, thick: 0.5, core: 0, ink: 0.5 },
-] as const;
-export const SMEAR_PHASES = ARC.length;
+const ink = (el: KitElement): Palette => {
+  const p = ELEMENT_PALETTES[el];
+  return { L: p.L, M: p.M, D: p.D, W: '#FFFFFF' };
+};
 
-/** 초승달 베기. tilt는 기울기(도), up이면 아래에서 위로 올려 벤다. */
-export function crescent(r: number, color: string, phase: number, tilt: number, up: boolean): Stamp {
-  return keep(`c${r}|${color}|${phase}|${tilt}|${up}`, () => {
-    const p = ARC[phase] ?? ARC[0];
-    const n = r * 2 + 5;
-    const g = new Grid(n, n);
-    const c = ink(color);
-    const lite = blend(c, WHITE, 0.55);
-    const deep = blend(c, ink('#2a1038'), 0.3);
-    const mid = r + 2;
-    const cos = Math.cos(tilt * RAD);
-    const sin = Math.sin(tilt * RAD);
-    for (let y = 0; y < n; y++) {
-      for (let x = 0; x < n; x++) {
-        const dx = x - mid;
-        const dy = (y - mid) * (up ? -1 : 1);
-        const u0 = dx * cos + dy * sin;
-        const v0 = (-dx * sin + dy * cos) / 0.86;
-        const d = Math.hypot(u0, v0);
-        if (d > r + 0.3 || d < r * 0.2) continue;
-        const a = Math.atan2(v0, u0) / RAD;
-        const u = (a - p.a0) / (p.a1 - p.a0);
-        if (u < 0 || u > 1) continue;
-        const width = r * 0.5 * p.thick * Math.pow(u, 0.75) * (u > 0.88 ? 1 - ((u - 0.88) / 0.12) ** 2 * 0.75 : 1);
-        const v = (r - d) / Math.max(0.6, width);
-        if (v > 1) continue;
-        const density = p.ink * Math.min(1, (u - 0.02) / 0.42) * (v > 0.72 ? (1 - v) / 0.28 : 1);
-        if (!dither(x, y, density)) continue;
-        g.d[y * n + x] = v < p.core && u > 0.3 ? WHITE : v < p.core + 0.22 ? lite : v < 0.8 ? c : deep;
-      }
-    }
-    return { g, x: mid, y: mid };
-  });
+/** 큰 기술의 참격. 같은 매트릭스를 Scale2x로 다시 찍어 도트 크기는 그대로 두고 두 배로 키운다. */
+function bigArc(el: KitElement): HTMLCanvasElement {
+  // 'd'는 바둑판 자리에만 찍히는 꼬리라 굽기 전에 미리 솎아 낸다.
+  const rows = scale2(SMEAR_CRESCENT_SLASH).map((row, y) => [...row].map((ch, x) => (ch !== 'd' ? ch : (x + y) % 2 === 0 ? 'D' : '.')).join(''));
+  return bakePixelSprite(`smear2_${el}`, rows, ink(el), false);
 }
 
-const STAB = [
-  { from: 0, to: 0.62, wide: 0.8, core: 0.5, ink: 1 },
-  { from: 0, to: 1, wide: 1, core: 0.5, ink: 1 },
-  { from: 0.3, to: 1, wide: 0.75, core: 0.3, ink: 0.75 },
-  { from: 0.62, to: 1.02, wide: 0.4, core: 0, ink: 0.5 },
-] as const;
-
-/** 찌르기 쐐기. 뒤가 가늘고 앞이 넓다가 끝에서 뾰족해진다. x는 뿌리, y는 가운데 */
-export function wedge(len: number, color: string, phase: number): Stamp {
-  return keep(`w${len}|${color}|${phase}`, () => {
-    const p = STAB[phase] ?? STAB[0];
-    const half = Math.max(3, Math.round(len * 0.13));
-    const h = half * 2 + 5;
-    const g = new Grid(len + 4, h);
-    const c = ink(color);
-    const lite = blend(c, WHITE, 0.55);
-    const mid = half + 2;
-    for (let x = Math.floor(len * p.from); x < len * p.to; x++) {
-      const u = (x / len - p.from) / (p.to - p.from);
-      const w = half * p.wide * (u < 0.74 ? (u / 0.74) ** 0.7 : 1 - (u - 0.74) / 0.26);
-      for (let y = 0; y < h; y++) {
-        const v = Math.abs(y - mid) / Math.max(0.5, w);
-        if (v > 1) continue;
-        if (!dither(x, y, p.ink * Math.min(1, u / 0.4) * (v > 0.75 ? 0.6 : 1))) continue;
-        g.d[y * g.w + x] = v < p.core && u > 0.22 ? WHITE : v < p.core + 0.28 ? lite : c;
-      }
-      // 위아래로 스치는 속도선
-      if (phase < 3 && u > 0.1 && u < 0.7 && (x & 3) !== 0) {
-        if (mid - half - 1 >= 0) g.d[(mid - half - 1) * g.w + x] = phase === 1 ? lite : c;
-        if (u > 0.3) g.d[(mid + half + 1) * g.w + x] = c;
-      }
-    }
-    return { g, x: 0, y: mid };
-  });
-}
-
-function ring(g: Grid, m: number, r: number, c: Ink, density: number): void {
-  const n = Math.ceil(r * 7);
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const x = Math.round(m + Math.cos(a) * r);
-    const y = Math.round(m + Math.sin(a) * r);
-    if (dither(x, y, density)) g.set(x, y, c);
+function rotate(img: HTMLCanvasElement): HTMLCanvasElement {
+  const out = document.createElement('canvas');
+  out.width = img.height;
+  out.height = img.width;
+  const ctx = out.getContext('2d');
+  if (ctx) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(out.width, 0);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(img, 0, 0);
   }
+  return out;
 }
 
-export const SIGIL_PHASES = 6;
-/** 마법진이 피어났다가 터지는 여섯 단계 */
-export function sigil(r: number, color: string, phase: number): Stamp {
-  return keep(`s${r}|${color}|${phase}`, () => {
-    const n = r * 4 + 5;
-    const m = r * 2 + 2;
-    const g = new Grid(n, n);
-    const c = ink(color);
-    const lite = blend(c, WHITE, 0.6);
-    if (phase < 3) {
-      const k = [0.55, 0.85, 1][phase] ?? 1;
-      const R = r * k;
-      ring(g, m, R, c, 1);
-      ring(g, m, R - 2, lite, phase === 0 ? 0.6 : 1);
-      const points = 6;
-      for (let i = 0; i < points; i++) {
-        const a = (i / points) * Math.PI * 2 + phase * 0.35;
-        const b = a + (Math.PI * 2) / 3;
-        g.line(m + Math.cos(a) * (R - 2), m + Math.sin(a) * (R - 2), m + Math.cos(b) * (R - 2), m + Math.sin(b) * (R - 2), phase === 2 ? lite : c);
-        g.rect(m + Math.cos(a) * R - 1, m + Math.sin(a) * R - 1, 2, 2, WHITE);
-      }
-      if (phase === 2) g.ellipse(m, m, r * 0.42, r * 0.42, WHITE);
-    } else {
-      const t = phase - 3;
-      const inner = r * (0.5 + t * 0.35);
-      const outer = r * (1.15 + t * 0.38);
-      for (let y = 0; y < n; y++) {
-        for (let x = 0; x < n; x++) {
-          const d = Math.hypot(x - m, y - m);
-          const a = Math.atan2(y - m, x - m);
-          const spike = outer * (0.72 + 0.28 * Math.abs(Math.cos(a * 4)));
-          if (d > spike || (t > 0 && d < inner)) continue;
-          const u = d / spike;
-          if (!dither(x, y, (1 - t * 0.3) * (u > 0.7 ? (1 - u) / 0.3 : 1))) continue;
-          g.d[y * n + x] = u < 0.45 ? WHITE : u < 0.72 ? lite : c;
-        }
-      }
-    }
-    return { g, x: m, y: m };
+// ── 시트의 스미어 네 칸 ──────────────────────────────────────────
+export type SheetSmear = 'slash' | 'stab' | 'blast';
+const OWN: Record<SheetSmear, Partial<Record<KitElement, CellId>>> = {
+  slash: { fire: 'smearFire', ice: 'smearIce' }, stab: { thunder: 'smearThunder' }, blast: { abyss: 'smearAbyss' },
+};
+const STAND_IN: Record<SheetSmear, CellId> = { slash: 'smearIce', stab: 'smearThunder', blast: 'smearAbyss' };
+
+/** 시트에서 오려 낸 참격·연타·폭발. 제 속성 칸이 없으면 모양만 빌려 색조를 옮긴다. h는 기기 픽셀 */
+export function sheetSmear(kind: SheetSmear, el: KitElement, h: number): HTMLCanvasElement | null {
+  const own = OWN[kind][el];
+  const src = sprite(own ?? STAND_IN[kind]);
+  if (!src) return null;
+  const size = Math.max(1, Math.round(h));
+  return keep(`v${kind}|${el}|${size}`, () => {
+    const img = fitHeight(src, size);
+    return { img: own ? img : hueTint(img, ELEMENT_PALETTES[el].M, 0.9), x: 0, y: 0 };
+  }).img;
+}
+
+export const ARC_PHASES = 4;
+
+export function arc(el: KitElement, cut: Cut, phase: number, big: boolean): Stamp {
+  return keep(`a${el}|${cut}|${phase}|${big}`, () => {
+    const src = big ? bigArc(el) : bakeSmearArc(el);
+    const { width: w, height: h } = src;
+    // 위에서 아래로 훑는다: 앞머리만 → 전부 → 위쪽부터 성글게 → 끝자락만
+    const cutUp = cut === 'rise';
+    let img = repaint(src, (x, y) => {
+      const v = (cutUp ? h - 1 - y : y) / (h - 1);
+      if (phase === 0) return v < 0.58;
+      if (phase === 1) return true;
+      if (phase === 2) return v > 0.3 ? dither(x, y, 0.45 + v * 0.55) : (x + y) % 2 === 0 && v > 0.12;
+      return v > 0.55 && x > w * 0.3 && (x + y) % 2 === 0;
+    });
+    if (cut === 'slam') img = rotate(img);
+    return { img, x: Math.round(img.width * (cut === 'slam' ? 0.5 : 0.55)), y: Math.round(img.height * (cut === 'slam' ? 0.62 : 0.5)) };
   });
 }
 
+// ── 타격 불꽃 ───────────────────────────────────────────────
+const SPARKS: Record<'small' | 'large', readonly Rows[]> = {
+  small: [
+    ['..W..', '..W..', 'WWWWW', '..W..', '..W..'],
+    ['...L...', '...W...', '..WWW..', 'LWWWWWL', '..WWW..', '...W...', '...L...'],
+    ['L.....L', '.M...M.', '.......', '.......', '.......', '.M...M.', 'L.....L'],
+  ],
+  large: [
+    ['.....W.....', '.....W.....', '..L.WWW.L..', '...LWWWL...', '..WWWWWWW..', 'WWWWWWWWWWW', '..WWWWWWW..', '...LWWWL...', '..L.WWW.L..', '.....W.....', '.....W.....'],
+    ['M.....L.....M', '.L....W....L.', '..L...W...L..', '...LWWWWWL...', '...WWWWWWW...', '...WWWWWWW...', 'LWWWWWWWWWWWL', '...WWWWWWW...', '...WWWWWWW...', '...LWWWWWL...', '..L...W...L..', '.L....W....L.', 'M.....L.....M'],
+    ['M.....M.....M', '.M....L....M.', '..L.......L..', '.............', '.............', '......L......', 'ML...L.L...LM', '......L......', '.............', '.............', '..L.......L..', '.M....L....M.', 'M.....M.....M'],
+  ],
+};
 export const SPARK_PHASES = 3;
-/** 맞은 자리에 튀는 네 갈래 별 */
-export function spark(r: number, color: string, phase: number): Stamp {
-  return keep(`x${r}|${color}|${phase}`, () => {
-    const n = r * 2 + 3;
-    const m = r + 1;
-    const g = new Grid(n, n);
-    const c = ink(color);
-    const lite = blend(c, WHITE, 0.6);
-    const long = phase === 0 ? r * 0.7 : r;
-    const gap = phase === 2 ? r * 0.5 : 0;
-    for (let i = Math.ceil(gap); i <= long; i++) {
-      const w = phase === 2 ? 0 : Math.max(0, Math.round((1 - i / long) * r * 0.24));
-      for (let k = -w; k <= w; k++) {
-        const col = i < long * 0.55 ? WHITE : i < long * 0.8 ? lite : c;
-        g.set(m + i, m + k, col);
-        g.set(m - i, m + k, col);
-        g.set(m + k, m + i, col);
-        g.set(m + k, m - i, col);
-      }
-      if (i < long * 0.5) for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) g.set(m + a * i, m + b * i, phase === 2 ? c : lite);
-    }
-    return { g, x: m, y: m };
+
+export function spark(el: KitElement, large: boolean, phase: number): Stamp {
+  return keep(`x${el}|${large}|${phase}`, () => {
+    const rows = SPARKS[large ? 'large' : 'small'][phase] ?? SPARKS.small[0]!;
+    const img = bakePixelSprite(`spark:${el}:${large}:${phase}`, [...rows], ink(el), false);
+    return { img, x: img.width >> 1, y: img.height >> 1 };
+  });
+}
+
+// ── 부적과 불기둥 ───────────────────────────────────────────
+/** 부적이 제자리에서 도는 네 장: 정면 → 비스듬히 → 옆면 → 비스듬히 */
+const TALISMAN: readonly Rows[] = [
+  ['.PPPPPPP.', 'PPRRRRRPP', 'PPPPRPPPP', 'PPRRRRRPP', 'PPRPPPRPP', 'PPRRRRRPP', 'PPPPRPPPP', 'PPRPRPRPP', 'PPPRRRPPP', 'PPPPRPPPP', '.PPPPPPP.'],
+  ['..PPPPP..', '..PRRRP..', '..PPRPP..', '..PRRRP..', '..PRPRP..', '..PRRRP..', '..PPRPP..', '..PRRRP..', '..PPRPP..', '..PPPPP..', '...PPP...'],
+  ['....P....', '....P....', '....P....', '....P....', '....P....', '....P....', '....P....', '....P....', '....P....', '....P....', '....P....'],
+  ['..QQQQQ..', '..QRRRQ..', '..QRQRQ..', '..QRQRQ..', '..QRRRQ..', '..QQRQQ..', '..QRRRQ..', '..QRQRQ..', '..QRRRQ..', '..QQQQQ..', '...QQQ...'],
+];
+
+export function talisman(el: KitElement, turn: number): Stamp {
+  const n = ((turn % 4) + 4) % 4;
+  return keep(`t${el}|${n}`, () => {
+    const img = bakePixelSprite(`talisman:${el}:${n}`, [...(TALISMAN[n] ?? TALISMAN[0]!)], { P: '#FFE9A8', Q: '#D9B766', R: ELEMENT_PALETTES[el].M });
+    return { img, x: img.width >> 1, y: img.height >> 1 };
+  });
+}
+
+/** 솟구치는 기둥. 두 장이 번갈아 일렁인다 */
+const PILLAR: readonly Rows[] = [
+  [
+    '......M......', '......M......', '.....MM...M..', '..M..MLM..M..', '..M.MMLM.MM..', '.MM.MLLMMMM..', '.MMMMLLLMLM..', '.MLMLLWLLLMM.', '.MLLLWWLLLLM.', 'MMLLLWWWLLLM.', 'MLLLWWWWLLLMM', 'MLLWWWWWWLLLM',
+    'MLLWWWWWWLLLM', 'MLLWWWWWWWLLM', 'MLLLWWWWWWLLM', 'MMLLWWWWWLLLM', '.MLLWWWWWLLMM', '.MLLLWWWLLLM.', '.MMLLWWWLLMM.', 'D.MMLLLLLMM.D', '.D.MMMMMMM.D.',
+  ],
+  [
+    '.............', '....M........', '....M...M....', '...MM..MM..M.', '...MLM.MLM.M.', '.M.MLMMMLMMM.', '.MMMLLMLLLMM.', '.MLMLLLLLLLM.', 'MMLLLLWWLLLM.', 'MLLLWWWWLLLMM', 'MLLLWWWWWLLLM', 'MLLWWWWWWLLLM',
+    'MLLWWWWWWWLLM', 'MLLLWWWWWWLLM', 'MMLLWWWWWWLLM', '.MLLWWWWWWLMM', '.MLLLWWWWLLM.', '.MMLLWWWWLLM.', '..MLLLWWLLMM.', '.D.MMLLLMMM.D', 'D.D.MMMMM.D.D',
+  ],
+];
+export const PILLAR_PHASES = 6;
+
+export function pillar(el: KitElement, phase: number, tall: boolean): Stamp {
+  return keep(`p${el}|${phase}|${tall}`, () => {
+    const base = PILLAR[phase % 2] ?? PILLAR[0]!;
+    const rows = tall ? scale2(base) : [...base];
+    const src = bakePixelSprite(`pillar:${el}:${phase % 2}:${tall}`, rows, ink(el), false);
+    const { height: h } = src;
+    // 바닥에서 솟았다가 위쪽부터 바둑판으로 흩어진다.
+    const rise = [0.4, 0.8, 1, 1, 1, 1][phase] ?? 1;
+    const fade = [0, 0, 0, 0, 0.45, 0.8][phase] ?? 0;
+    const shift = Math.round(h * (1 - rise));
+    const img = repaint(src, (x, y) => y + shift < h && (fade === 0 || dither(x, y, 1 - fade * (1.35 - y / h))));
+    return { img, x: img.width >> 1, y: h - shift };
+  });
+}
+
+// ── 바닥 균열 ───────────────────────────────────────────────
+const CRACK: readonly Rows[] = [
+  ['.........W.........', '.......LWWWL.......', '.........W.........'],
+  ['.....M..L...M......', '..M...MLWWLM...L...', '.....LLWWWWWLLM....', '...M..MLWWLM..M....', '......M..L...M.....'],
+  ['...D....M....D.....', 'D...DM.DLMD..MD..D.', '.DDMMDMMLLMMDMMDD..', '..D.DMMDMLMDMMD.DD.', '.D...D..DMD...D....', '........D..........'],
+  ['...D.........D.....', 'D...D..D..D...D..D.', '.D.D.D.D.D.D.D.D...', '..D.D..D.D..D.D..D.', '.....D...D.........'],
+];
+export const CRACK_PHASES = CRACK.length;
+
+export function crack(el: KitElement, phase: number, big: boolean): Stamp {
+  return keep(`k${el}|${phase}|${big}`, () => {
+    const base = CRACK[phase] ?? CRACK[0]!;
+    const img = bakePixelSprite(`crack:${el}:${phase}:${big}`, big ? scale2(base) : [...base], ink(el), false);
+    return { img, x: img.width >> 1, y: img.height >> 1 };
   });
 }

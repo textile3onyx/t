@@ -1,16 +1,23 @@
 import type { Cutscene, SceneryId } from '../data/cutscenes';
+import { getHero } from '../data/heroes';
 import { mix } from '../lib/color';
-import { drawSmear, newSmear, Pool } from './fx';
+import { drawSmear, newParticle, newSmear, Pool } from './fx';
 import type { PoseId } from './heroSprite';
-import { HERO_BOX } from './heroSprite';
 import { blend, dither, Grid, ink, toCanvas } from './pixel';
-import { heroGrid } from './sprites';
+import { ELEMENT_PALETTES } from './pixelArtKit';
+import { backgroundImage } from './spriteAssets';
+import { drawFrame, eyesOf, heroFigure, KIT, shade, wispFrames, type KitElement } from './sprites';
 import { dot, pixelBolt, pixelDisc, pixelFlame, pixelLine } from './vfx';
 
 type Ctx = CanvasRenderingContext2D;
 
 /** 장면의 박자(초). 암전 → 섬광 → 실루엣 → 일격과 함께 본색 → 이름과 대사 */
 export const SCENE = { slash: 0.18, shape: 0.55, wind: 1.05, strike: 1.45, title: 1.75, line: 2.05, end: 3.6 } as const;
+
+/** 도트 영웅을 키우는 배수. 장면의 도트 하나가 3픽셀이라 화면에서는 여섯 배가 된다. */
+const ZOOM = 2;
+/** 발밑에서 가슴까지의 높이 */
+const CHEST = 24;
 
 export type SceneEvent = 'slash' | 'strike' | 'end';
 
@@ -30,13 +37,15 @@ export class CutsceneShow {
   private shake = 0;
   private readonly smears = new Pool(10, newSmear);
   private readonly motes: Mote[];
-  private readonly poses = new Map<string, HTMLCanvasElement>();
-  private back: { dark: HTMLCanvasElement; lit: HTMLCanvasElement; rays: HTMLCanvasElement[] } | null = null;
+  private readonly sparks = new Pool(90, newParticle);
+  private readonly el: KitElement;
+  private back: { dark: HTMLCanvasElement; lit: HTMLCanvasElement } | null = null;
   private readonly lite: string;
 
   constructor(private readonly id: string, private readonly scene: Cutscene, private readonly calm: boolean) {
     this.motes = Array.from({ length: calm ? 16 : 64 }, () => ({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random(), p: Math.random() * 6.28 }));
     this.lite = mix(scene.color, '#ffffff', 0.55);
+    this.el = KIT[getHero(id).element];
   }
 
   get offset(): { x: number; y: number } {
@@ -53,27 +62,24 @@ export class CutsceneShow {
     if (passed(SCENE.slash)) event = 'slash';
     if (passed(SCENE.strike)) {
       event = 'strike';
-      this.shake = this.calm ? 0 : 6;
+      this.shake = this.calm ? 0 : 8;
+      this.explode(Math.round(w * 0.46), Math.round(h * 0.56) - CHEST);
     }
     if (passed(SCENE.end)) event = 'end';
     this.shake = Math.max(0, this.shake - dt * 9);
 
     const cx = Math.round(w * 0.46);
-    const foot = Math.round(h * 0.585);
+    const foot = Math.round(h * 0.56);
     const lit = t >= SCENE.strike;
-    ctx.fillStyle = '#050307';
+    ctx.fillStyle = '#04060f';
     ctx.fillRect(0, 0, w, h);
     if (t >= SCENE.shape) {
-      const back = (this.back ??= this.paintBack(w, h, cx, foot - 28));
-      ctx.drawImage(lit ? back.lit : back.dark, 0, 0);
-      if (lit && !this.calm) {
-        const ray = back.rays[Math.floor(t * 12) % back.rays.length];
-        if (ray && t < SCENE.strike + 0.9) ctx.drawImage(ray, 0, 0);
-      }
+      const back = (this.back ??= this.nightBack(w, h, cx, foot, ctx.getTransform().a) ?? this.paintBack(w, h, cx, foot - CHEST));
+      ctx.drawImage(lit ? back.lit : back.dark, 0, 0, w, h);
       const power = lit ? 1 : 0.35 * ((t - SCENE.shape) / (SCENE.strike - SCENE.shape));
       this.scenery(ctx, this.scene.scenery, w, h, foot, power, false);
       // 발밑의 어두운 땅
-      ctx.fillStyle = '#08050c';
+      ctx.fillStyle = '#060a18';
       for (let y = foot + 1; y < h; y++) {
         const q = (y - foot) / 16;
         if (q >= 1) {
@@ -83,19 +89,27 @@ export class CutsceneShow {
         for (let x = 0; x < w; x++) if (dither(x, y, q)) ctx.fillRect(x, y, 1, 1);
       }
       this.drawHero(ctx, cx, foot, lit);
-      this.spawn(cx, foot - 28, was, t);
+      this.spawn(cx, foot - CHEST, was, t);
       for (const s of this.smears.items) {
         if (!s.on) continue;
         s.t += dt;
         if (s.t >= s.dur) s.on = false;
-        else if (s.t >= 0) drawSmear(ctx, s);
+        else if (s.t >= 0) {
+          // 전투의 참격을 두 배로 키워 화면을 가른다.
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.scale(ZOOM, ZOOM);
+          drawSmear(ctx, { ...s, x: 0, y: 0 });
+          ctx.restore();
+        }
       }
+      this.drawSparks(ctx, dt);
       if (lit) this.scenery(ctx, this.scene.scenery, w, h, foot, power, true);
     }
     this.drawSlash(ctx, w, h);
     const flash = 1 - (t - SCENE.strike) / 0.22;
     if (lit && flash > 0) {
-      ctx.fillStyle = flash > 0.6 && !this.calm ? '#fffdf2' : this.lite;
+      ctx.fillStyle = flash > 0.6 && !this.calm ? '#FFFFFF' : this.lite;
       if (flash > 0.6 && !this.calm) ctx.fillRect(0, 0, w, h);
       else for (let y = 0; y < h; y++) for (let x = y & 1; x < w; x += 2) if (dither(x, y, flash)) ctx.fillRect(x, y, 1, 1);
     }
@@ -120,7 +134,7 @@ export class CutsceneShow {
       ctx.fillRect(x, y - a, 1, a * 2 + 1);
       ctx.fillStyle = this.lite;
       ctx.fillRect(x, y - Math.round(thick * 0.6), 1, Math.round(thick * 0.6) * 2 + 1);
-      ctx.fillStyle = '#fffdf2';
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(x, y - Math.round(thick * 0.3), 1, Math.round(thick * 0.3) * 2 + 1);
     }
   }
@@ -130,7 +144,11 @@ export class CutsceneShow {
       const at = SCENE.strike - 0.04 + m.at;
       if (was >= at || now < at) continue;
       const s = this.smears.take();
-      Object.assign(s, { kind: m.kind, x: x + (m.x ?? 2), y: y + (m.y ?? 0), r: m.r, color: this.scene.color, tilt: m.tilt ?? 0, up: m.up ?? false, flip: 1, t: 0, dur: m.kind === 'sigil' ? 0.5 : 0.34 });
+      const blast = m.cut === 'blast';
+      Object.assign(s, {
+        kind: blast ? 'pillar' : 'arc', el: this.el, cut: m.cut === 'rise' || m.cut === 'slam' ? m.cut : 'slash', stab: m.cut === 'stab',
+        x: x + (m.x ?? 0), y: y + (m.y ?? 0) + (blast ? CHEST : 0), big: m.cut !== 'stab', flip: 1, t: 0, dur: blast ? 0.6 : 0.36,
+      });
     }
   }
 
@@ -144,30 +162,99 @@ export class CutsceneShow {
     return (['idle0', 'idle1', 'idle2', 'idle3'] as const)[Math.floor(t * 4) % 4] ?? 'idle0';
   }
 
-  /** 두 배로 다듬어 키운 도트. 장면의 도트 하나가 이미 커서 전투의 네다섯 배로 보인다. */
-  private sprite(pose: PoseId, fill: string | null): HTMLCanvasElement {
-    const key = `${pose}:${fill ?? ''}`;
-    const hit = this.poses.get(key);
-    if (hit) return hit;
-    const big = heroGrid(this.id, undefined, pose).epx();
-    const made = toCanvas(fill ? big.silhouette(ink(fill)) : big);
-    this.poses.set(key, made);
-    return made;
+  private explode(x: number, y: number): void {
+    const { L, M } = ELEMENT_PALETTES[this.el];
+    for (let i = 0; i < (this.calm ? 10 : 80); i++) {
+      const p = this.sparks.take();
+      const a = Math.random() * Math.PI * 2;
+      const v = 40 + Math.random() * 130;
+      Object.assign(p, { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, g: 70, t: 0, dur: 0.5 + Math.random() * 0.7, r: 4, color: i % 4 === 0 ? '#FFFFFF' : i % 2 ? L : M });
+    }
+  }
+
+  private drawSparks(ctx: Ctx, dt: number): void {
+    for (const p of this.sparks.items) {
+      if (!p.on) continue;
+      p.t += dt;
+      if (p.t >= p.dur) {
+        p.on = false;
+        continue;
+      }
+      p.vy += p.g * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const r = Math.max(1, Math.ceil(p.r * (1 - p.t / p.dur)));
+      ctx.fillStyle = p.color;
+      dot(ctx, p.x, p.y, r, r);
+    }
   }
 
   private drawHero(ctx: Ctx, x: number, y: number, lit: boolean): void {
     const pose = this.pose();
-    const rise = this.t < SCENE.wind ? Math.round((1 - easeOut(Math.min(1, (this.t - SCENE.shape) / 0.35))) * 10) : 0;
-    const left = x - HERO_BOX.x * 2 + (pose === 'smear0' || pose === 'smear1' ? 6 : pose === 'wind1' ? -3 : 0);
-    const top = y - HERO_BOX.y * 2 + rise;
+    const rise = this.t < SCENE.wind ? Math.round((1 - easeOut(Math.min(1, (this.t - SCENE.shape) / 0.35))) * 12) : 0;
+    const at = x + (pose === 'smear0' || pose === 'smear1' ? 7 : pose === 'wind1' ? -4 : 0);
+    const f = heroFigure(this.id, pose, ZOOM, ctx.getTransform().a);
+    if (lit) this.drawWisps(ctx, x, y);
     // 뒤에서 비치는 속성색 테두리
-    const rim = this.sprite(pose, lit ? this.lite : this.scene.color);
-    for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1]] as const) ctx.drawImage(rim, left + ox, top + oy);
-    ctx.drawImage(this.sprite(pose, lit ? null : '#050307'), left, top);
+    const rim = shade(f, lit ? this.lite : this.scene.color);
+    for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1]] as const) drawFrame(ctx, rim, f, at + ox, y + rise + oy, 1);
+    drawFrame(ctx, lit ? f.img : shade(f, '#04060f'), f, at, y + rise, 1);
+    if (lit || pose.startsWith('wind')) return;
+    // 어둠 속에서 먼저 눈만 켜진다.
+    const glare = Math.min(1, (this.t - SCENE.shape) / 0.25);
+    for (const e of eyesOf(this.id, f)) {
+      ctx.fillStyle = this.scene.color;
+      dot(ctx, at + e.x - 1, y + rise + e.y - 1, e.w + 2, 4 * glare);
+      ctx.fillStyle = '#FFFFFF';
+      dot(ctx, at + e.x, y + rise + e.y, e.w, 2);
+    }
   }
 
-  private paintBack(w: number, h: number, cx: number, cy: number): { dark: HTMLCanvasElement; lit: HTMLCanvasElement; rays: HTMLCanvasElement[] } {
-    const night = ink('#050307');
+  /** 본색이 드러나면 도깨비불이 튀어나와 둘레를 맴돈다. */
+  private drawWisps(ctx: Ctx, x: number, y: number): void {
+    const art = wispFrames(this.el);
+    const open = easeOut(Math.min(1, (this.t - SCENE.strike) / 0.5));
+    for (let i = 0; i < 6; i++) {
+      const a = this.t * 1.3 + (i * Math.PI) / 3;
+      const img = art[Math.floor(this.t * 8 + i) % 2];
+      if (img) ctx.drawImage(img, Math.round(x + Math.cos(a) * 42 * open) - 4, Math.round(y - 26 + Math.sin(a * 1.4) * 22 * open) - 4, 8, 8);
+    }
+  }
+
+  /** bg_night의 밤거리를 속성색으로 물들인 배경. 돌마당의 뒤쪽 모서리를 발밑에 맞춘다. 시트가 없으면 null */
+  private nightBack(w: number, h: number, cx: number, foot: number, px: number): { dark: HTMLCanvasElement; lit: HTMLCanvasElement } | null {
+    const src = backgroundImage();
+    if (!src) return null;
+    const { color, deep } = this.scene;
+    const paint = (wash: string, glow: string, reach: number, veil: number) => {
+      const out = document.createElement('canvas');
+      out.width = Math.round(w * px);
+      out.height = Math.round(h * px);
+      const g = out.getContext('2d');
+      if (!g) return out;
+      const [W, H, y0] = [out.width, out.height, foot * px];
+      const k = Math.max(y0 / (src.naturalHeight * 0.788), W / src.naturalWidth);
+      g.imageSmoothingEnabled = k < 1;
+      g.drawImage(src, W * 0.5 - src.naturalWidth * k * 0.57, y0 - src.naturalHeight * k * 0.788, src.naturalWidth * k, src.naturalHeight * k);
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = wash;
+      g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'screen';
+      const halo = g.createRadialGradient(cx * px, (foot - CHEST) * px, 0, cx * px, (foot - CHEST) * px, W * reach);
+      halo.addColorStop(0, glow);
+      halo.addColorStop(1, `${glow.slice(0, 7)}00`);
+      g.fillStyle = halo;
+      g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = `rgba(4,6,15,${veil})`;
+      g.fillRect(0, 0, W, H);
+      return out;
+    };
+    return { dark: paint(deep, `${color}40`, 0.6, 0.45), lit: paint(mix(color, '#ffffff', 0.42), `${color}c0`, 0.95, 0) };
+  }
+
+  private paintBack(w: number, h: number, cx: number, cy: number): { dark: HTMLCanvasElement; lit: HTMLCanvasElement } {
+    const night = ink('#04060f');
     const deep = ink(this.scene.deep);
     const color = ink(this.scene.color);
     const paint = (reach: number, tones: readonly number[]) => {
@@ -181,28 +268,9 @@ export class CutsceneShow {
       }
       return toCanvas(g);
     };
-    const rays = [0, 1, 2].map((n) => {
-      const g = new Grid(w, h);
-      const lite = ink(this.lite);
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const d = Math.hypot(x - cx, y - cy);
-          // 가운데로 갈수록 뾰족해지는 집중선
-          const turn = ((Math.atan2(y - cy, x - cx) / Math.PI + 1) * 34) % 68;
-          const slot = Math.floor(turn);
-          const k = Math.sin(slot * 91.7 + n * 13.1) * 43758.5;
-          const v = k - Math.floor(k);
-          const from = 46 + v * 46;
-          const thin = Math.min(0.42, (d - from) / 90);
-          if (v < 0.62 && d > from && Math.abs(turn - slot - 0.5) < thin) g.d[y * w + x] = lite;
-        }
-      }
-      return toCanvas(g);
-    });
     return {
       dark: paint(w * 0.75, [night, blend(night, deep, 0.6), deep, blend(deep, color, 0.35)]),
       lit: paint(w * 1.35, [night, blend(night, deep, 0.7), deep, blend(deep, color, 0.35), blend(deep, color, 0.7), color]),
-      rays,
     };
   }
 

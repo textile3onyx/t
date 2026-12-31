@@ -39,7 +39,7 @@ function Row({ def }: { def: ExchangeDef }) {
     useUi.getState().toast('heroId' in got ? `${nameOf(got.heroId)} 조각 +${SHARDS_PER_DUPLICATE}` : `칭호 '${title?.name ?? ''}' 획득. 프로필에서 장착할 수 있습니다.`, 'good');
   };
   return (
-    <li className="flex items-center gap-3 rounded-xl bg-soot-800 p-2.5">
+    <li className="flex items-center gap-3 oriental-card p-2.5">
       <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-soot-950" style={def.shards ? { boxShadow: `inset 0 0 0 2px ${RARITY[def.shards].color}` } : undefined}>
         {item ? <GameIcon name={item.icon} size={28} /> : title ? <Crown size={24} style={{ color: title.color }} aria-hidden="true" /> : <GameIcon name={def.shards === 'UR' ? 'pickUR' : 'pickSSR'} size={28} />}
       </span>

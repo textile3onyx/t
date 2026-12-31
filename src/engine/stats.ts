@@ -241,7 +241,7 @@ export function computeParty(src: StatSource, presetId: PresetId): Party {
 
 const cache = new Map<PresetId, { src: StatSource; party: Party }>();
 
-/** 관련 상태가 바뀌었을 때만 다시 계산한다. 처치마다 골드가 바뀌어도 비용이 들지 않는다. */
+/** 관련 상태가 바뀌었을 때만 다시 계산한다. 처치마다 엽전이 바뀌어도 비용이 들지 않는다. */
 export function partyOf(src: StatSource, presetId: PresetId): Party {
   const hit = cache.get(presetId);
   if (

@@ -28,15 +28,15 @@ function Body() {
   const time = new Date(now);
   const need = wavesFor(stage);
   return (
-    <div role="dialog" aria-modal="true" aria-label="절전 모드" className="absolute inset-0 z-[60] flex animate-fade flex-col items-center justify-between bg-black px-6 pt-[18vh] pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] text-[#a99c94]">
+    <div role="dialog" aria-modal="true" aria-label="절전 모드" className="absolute inset-0 z-[60] flex animate-fade flex-col items-center justify-between bg-black px-6 pt-[18vh] pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] text-[#8290bb]">
       <div className="text-center">
-        <p className="font-display text-6xl font-bold text-[#cfc2b6]">{String(time.getHours()).padStart(2, '0')}:{String(time.getMinutes()).padStart(2, '0')}</p>
+        <p className="font-display text-6xl font-bold text-bone-dim">{String(time.getHours()).padStart(2, '0')}:{String(time.getMinutes()).padStart(2, '0')}</p>
         <p className="mt-2 text-sm">절전 {clock(Math.floor((now - start.at) / 1000))}째</p>
       </div>
       <dl className="w-full max-w-[280px] space-y-3 text-[15px]">
-        <div className="flex justify-between"><dt>스테이지</dt><dd className="font-bold text-[#cfc2b6]">{stageLabel(stage)} · {waves >= need ? BOSS_TIER[bossTier(stage)].name : `웨이브 ${waves}/${need}`}</dd></div>
-        <div className="flex justify-between"><dt className="flex items-center gap-2"><GameIcon name="gold" size={16} />획득 골드</dt><dd className="font-bold text-[#cfc2b6]">{f(gold)}</dd></div>
-        <div className="flex justify-between"><dt className="flex items-center gap-2"><GameIcon name="box" size={16} />획득 상자</dt><dd className="font-bold text-[#cfc2b6]">{box.toLocaleString('en-US')}</dd></div>
+        <div className="flex justify-between"><dt>스테이지</dt><dd className="font-bold text-bone-dim">{stageLabel(stage)} · {waves >= need ? BOSS_TIER[bossTier(stage)].name : `웨이브 ${waves}/${need}`}</dd></div>
+        <div className="flex justify-between"><dt className="flex items-center gap-2"><GameIcon name="gold" size={16} />획득 엽전</dt><dd className="font-bold text-bone-dim">{f(gold)}</dd></div>
+        <div className="flex justify-between"><dt className="flex items-center gap-2"><GameIcon name="box" size={16} />획득 보따리</dt><dd className="font-bold text-bone-dim">{box.toLocaleString('en-US')}</dd></div>
       </dl>
       <DragToUnlock onUnlock={() => useUi.setState({ powerSave: false })} />
     </div>
@@ -61,7 +61,7 @@ function DragToUnlock({ onUnlock }: { onUnlock: () => void }) {
     else setX(0);
   };
   return (
-    <div ref={track} className="relative h-[60px] w-full max-w-[300px] rounded-full bg-[#17120f] select-none">
+    <div ref={track} className="relative h-[60px] w-full max-w-[300px] rounded-full bg-[#0b0f1b] select-none">
       <p className="absolute inset-0 grid place-items-center pl-10 text-sm font-semibold" style={{ opacity: 1 - x / room() }}>밀어서 잠금 해제</p>
       <div
         ref={knob}
@@ -88,7 +88,7 @@ function DragToUnlock({ onUnlock }: { onUnlock: () => void }) {
           } else if (e.key === 'ArrowLeft') setX(Math.max(0, x - room() / 4));
           else if (e.key === 'End') onUnlock();
         }}
-        className="absolute top-1 left-1 grid size-[52px] cursor-grab touch-none place-items-center rounded-full bg-[#4a2f1e] text-[#ffcf9a]"
+        className="absolute top-1 left-1 grid size-[52px] cursor-grab touch-none place-items-center rounded-full bg-soot-700 text-[#ffcf9a]"
         style={{ transform: `translateX(${x}px)`, transition: from.current === null ? 'transform 160ms ease-out' : 'none' }}
       >
         <ChevronsRight size={24} aria-hidden="true" />

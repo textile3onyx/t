@@ -19,7 +19,7 @@ export function useGameClock(): void {
 
   useEffect(() => configureSound(sound, volume), [sound, volume]);
 
-  // 모루 승급은 어느 탭에 있든 시간이 되면 끝난다.
+  // 화로 승급은 어느 탭에 있든 시간이 되면 끝난다.
   useEffect(() => {
     const check = () => {
       const help = useGame.getState().takeHelp();
@@ -30,14 +30,14 @@ export function useGameClock(): void {
       const level = useGame.getState().finishAnvil();
       if (level === null) return;
       play('unlock');
-      useUi.getState().toast(`모루가 Lv.${level}이 되었습니다. 더 높은 등급이 나옵니다.`, 'good');
+      useUi.getState().toast(`화로가 Lv.${level}이 되었습니다. 더 높은 등급이 나옵니다.`, 'good');
     };
     check();
     const timer = setInterval(check, 1000);
     return () => clearInterval(timer);
   }, []);
 
-  // 새로 이어진 인연, 새로 얻은 칭호와 트로피 유물, 끝난 버프를 알린다. 소환 연출 중에는 결과를 흘리지 않게 미룬다.
+  // 새로 이어진 인연, 새로 얻은 칭호와 트로피 신물, 끝난 버프를 알린다. 소환 연출 중에는 결과를 흘리지 않게 미룬다.
   useEffect(() => {
     let heroes = useGame.getState().heroes;
     let levels = bondLevels(heroes);
@@ -65,7 +65,7 @@ export function useGameClock(): void {
         for (const id of Object.keys(s.relics)) {
           if (relics[id]) continue;
           play('levelup');
-          ui.toast(`트로피 유물 '${RELIC_MAP.get(id)?.name ?? ''}' 획득`, 'good');
+          ui.toast(`트로피 신물 '${RELIC_MAP.get(id)?.name ?? ''}' 획득`, 'good');
         }
         relics = s.relics;
       }

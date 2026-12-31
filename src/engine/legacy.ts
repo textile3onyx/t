@@ -74,11 +74,11 @@ type Loose = Record<string, unknown>;
 const loose = (v: unknown): Loose => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Loose) : {});
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
 
-/** 사라진 유물 소환권 한 장의 값과, 모험 문지기에게 받을 유물 하나를 대신하는 고대의 기억 */
+/** 사라진 신물 소환권 한 장의 값과, 모험 문지기에게 받을 신물 하나를 대신하는 고대의 기억 */
 const RELIC_TICKET_DIA = 200;
 const GUARD_MEMORY = 10;
 
-/** 저장본에 남은 유물 소환권, 정산하지 않은 모험, 아직 받지 않은 기념비 보상을 지금 쓰는 재화로 바꾼다. */
+/** 저장본에 남은 신물 소환권, 정산하지 않은 모험, 아직 받지 않은 기념비 보상을 지금 쓰는 재화로 바꾼다. */
 function refund(saved: Loose, stage: number): Reward {
   const run = loose(loose(saved.adventure).run);
   const loot = loose(run.loot);
@@ -99,7 +99,7 @@ function refund(saved: Loose, stage: number): Reward {
 }
 
 /**
- * v4까지의 세이브에서 모험과 유물 소환을 걷어 낸다. 가진 유물과 레벨은 그대로 둔다.
+ * v4까지의 세이브에서 모험과 신물 소환을 걷어 낸다. 가진 신물과 레벨은 그대로 둔다.
  * 남은 소환권·원정 전리품·기념비 보상은 재화로 돌려주고, 이미 넘은 챕터와 던전 단계의 트로피를 소급해 준다.
  */
 export function settleDiet(state: SaveState, saved: unknown): SaveState {

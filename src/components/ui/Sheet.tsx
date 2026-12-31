@@ -26,7 +26,7 @@ export function Sheet({
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         tabIndex={-1}
-        className="relative flex max-h-[88%] animate-sheet flex-col rounded-t-2xl bg-soot-850 shadow-[inset_0_1px_0_rgba(255,236,214,0.16),0_-12px_32px_rgba(0,0,0,0.5)] outline-none"
+        className="oriental-card eaves relative flex max-h-[88%] animate-sheet flex-col !rounded-t-2xl !rounded-b-none !border-x-0 !border-b-0 outline-none"
       >
         <header className="flex shrink-0 items-center justify-between gap-3 pt-3 pr-2 pb-2 pl-4">
           <h2 id={`${id}-title`} className="min-w-0 font-display text-lg leading-snug font-bold">{title}</h2>
@@ -47,7 +47,7 @@ export function Sheet({
 }
 
 /** 화면 가운데에 뜨는 축하·알림 창 */
-export function Popup({ label, onClose, children, glow = '#ff7a35' }: { label: string; onClose: () => void; children: ReactNode; glow?: string }) {
+export function Popup({ label, onClose, children, glow = '#ff5722' }: { label: string; onClose: () => void; children: ReactNode; glow?: string }) {
   const { panel } = useDialog(onClose, true);
   const root = document.getElementById('overlay-root');
   if (!root) return null;
@@ -55,17 +55,13 @@ export function Popup({ label, onClose, children, glow = '#ff7a35' }: { label: s
     <div className="pointer-events-auto absolute inset-0 isolate grid place-items-center overflow-hidden px-6">
       <div className="absolute inset-0 animate-fade bg-black/75" />
       <span
-        className="absolute size-[640px]"
+        className="absolute size-[560px]"
         aria-hidden="true"
-        style={{
-          background: `repeating-conic-gradient(from 0deg, ${glow}3d 0 8deg, transparent 8deg 24deg)`,
-          maskImage: 'radial-gradient(circle, #000 8%, transparent 56%)', WebkitMaskImage: 'radial-gradient(circle, #000 8%, transparent 56%)',
-          animation: 'ray 18s linear infinite',
-        }}
+        style={{ background: `radial-gradient(circle, ${glow}66, ${glow}1f 42%, transparent 66%)`, animation: 'heat 2.6s ease-in-out infinite' }}
       />
       <div
         ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-        className="relative w-full max-w-[330px] animate-pop rounded-2xl bg-soot-850 px-5 pt-6 pb-5 text-center shadow-[inset_0_1px_0_rgba(255,236,214,0.18),0_18px_50px_rgba(0,0,0,0.6)] outline-none"
+        className="relative w-full max-w-[330px] animate-pop oriental-card eaves !rounded-2xl px-5 pt-6 pb-5 text-center outline-none"
       >
         {children}
       </div>

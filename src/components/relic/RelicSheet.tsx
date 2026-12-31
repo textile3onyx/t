@@ -19,7 +19,7 @@ export function RelicBadge({ relic, className = 'size-11', dim }: { relic: Relic
   return (
     <span
       className={`grid shrink-0 place-items-center rounded-full ${className}`}
-      style={{ background: `radial-gradient(circle at 40% 30%, ${relic.color}66, #1a141b 75%)`, boxShadow: `inset 0 0 0 2px ${dim ? '#4d3f4e' : relic.color}`, color: dim ? '#7d6f7c' : relic.color }}
+      style={{ background: `radial-gradient(circle at 40% 30%, ${relic.color}66, #0e1321 75%)`, boxShadow: `inset 0 0 0 2px ${dim ? '#293864' : relic.color}`, color: dim ? '#536499' : relic.color }}
     >
       <Icon size={20} aria-hidden="true" />
     </span>
@@ -45,15 +45,15 @@ function RelicRow({ relic, action }: { relic: RelicDef; action: React.ReactNode 
   );
 }
 
-/** 프리셋의 유물 칸 하나를 고르는 시트 */
+/** 프리셋의 신물 칸 하나를 고르는 시트 */
 export function RelicPicker({ preset, index, onClose }: { preset: PresetId; index: number; onClose: () => void }) {
   const equipped = useGame((s) => s.presets[preset].relics);
   const owned = useGame((s) => s.relics);
   const equip = useGame((s) => s.equipRelic);
   const list = SORTED.filter((r) => owned[r.id]);
   return (
-    <Sheet title={`유물 ${index + 1}번 칸`} onClose={onClose}>
-      {list.length === 0 && <p className="mb-2 rounded-lg bg-soot-800 px-3 py-2 text-[13px] text-bone-dim">아직 유물이 없습니다. 챕터 보스(X-10)를 처음 토벌하거나 일일던전의 정해진 단계를 처음 깨면 트로피로 얻습니다.</p>}
+    <Sheet title={`신물 ${index + 1}번 칸`} onClose={onClose}>
+      {list.length === 0 && <p className="mb-2 oriental-card px-3 py-2 text-[13px] text-bone-dim">아직 신물이 없습니다. 챕터 보스(X-10)를 처음 토벌하거나 일일던전의 정해진 단계를 처음 깨면 트로피로 얻습니다.</p>}
       <ul>
         {list.map((r) => {
           const on = equipped[index] === r.id;
@@ -83,14 +83,14 @@ export function RelicPicker({ preset, index, onClose }: { preset: PresetId; inde
   );
 }
 
-/** 유물 보관함: 고대의 기억으로 강화한다. */
+/** 신물 보관함: 고대의 기억으로 강화한다. */
 export function RelicVault({ onClose }: { onClose: () => void }) {
   const memory = useGame((s) => s.memory);
   const owned = useGame((s) => s.relics);
   const upgrade = useGame((s) => s.upgradeRelic);
   return (
-    <Sheet title="유물 보관함" onClose={onClose}>
-      <p className="flex items-center gap-2 rounded-lg bg-soot-800 px-3 py-2.5 text-sm">
+    <Sheet title="신물 보관함" onClose={onClose}>
+      <p className="flex items-center gap-2 oriental-card px-3 py-2.5 text-sm">
         <GameIcon name="memory" size={18} />
         고대의 기억 <b className="ml-auto text-base">{memory.toLocaleString('en-US')}</b>
       </p>
@@ -125,7 +125,7 @@ export function RelicVault({ onClose }: { onClose: () => void }) {
           </ul>
         </section>
       ))}
-      <p className="mt-3 text-[13px] text-bone-mute">유물은 챕터 보스와 일일던전의 최초 클리어 트로피입니다. 장착은 덱마다 따로 하고, 고대의 기억으로 레벨을 올립니다.</p>
+      <p className="mt-3 text-[13px] text-bone-mute">신물은 챕터 보스와 일일던전의 최초 클리어 트로피입니다. 장착은 덱마다 따로 하고, 고대의 기억으로 레벨을 올립니다.</p>
     </Sheet>
   );
 }

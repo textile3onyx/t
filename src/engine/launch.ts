@@ -19,11 +19,11 @@ const DUNGEON_THEME: Record<DungeonId, ThemeId> = { golem: 'cathedral', brazier:
 
 export function rewardLines(r: DungeonReward): { label: string; value: string }[] {
   const lines: { label: string; value: string }[] = [];
-  if (r.gold) lines.push({ label: '골드', value: formatNumber(r.gold) });
+  if (r.gold) lines.push({ label: '엽전', value: formatNumber(r.gold) });
   if (r.scroll) lines.push({ label: '병법서', value: formatNumber(r.scroll) });
   if (r.stone) lines.push({ label: '강화석', value: formatNumber(r.stone) });
-  if (r.box) lines.push({ label: '단조 상자', value: formatNumber(r.box) });
-  if (r.haste) lines.push({ label: '단조 가속권', value: formatNumber(r.haste) });
+  if (r.box) lines.push({ label: '도깨비 보따리', value: formatNumber(r.box) });
+  if (r.haste) lines.push({ label: '풀무질 부적', value: formatNumber(r.haste) });
   if (r.memory) lines.push({ label: '고대의 기억', value: formatNumber(r.memory) });
   return lines;
 }
@@ -76,7 +76,7 @@ export function launchTrial(): boolean {
         ? [
             { label: '계급', value: `${rankOf(next - 1).name} → ${def.name}` },
             { label: '내 캐릭터 능력치', value: `×${def.mult}` },
-            ...(first ? [{ label: '레드 다이아', value: `+${rankFirstDia(next)}` }] : []),
+            ...(first ? [{ label: '여의주', value: `+${rankFirstDia(next)}` }] : []),
           ]
         : [];
       useUi.setState({ result: { mode: 'trial', won, title: `${def.name} 승급 시험`, lines } });
@@ -111,7 +111,7 @@ export function launchArena(foe: ArenaFoe): boolean {
       const after = tierOf(useGame.getState().arena.score);
       const lines = [
         { label: '승점', value: delta >= 0 ? `+${delta}` : `${delta}` },
-        { label: '레드 다이아', value: `+${dia}` },
+        { label: '여의주', value: `+${dia}` },
         { label: '결투 주화', value: `+${coin}` },
       ];
       if (after.id !== before.id) lines.push({ label: '등급', value: `${before.name} → ${after.name}` });
@@ -120,13 +120,13 @@ export function launchArena(foe: ArenaFoe): boolean {
   });
 }
 
-/** 기사단 토벌전. 45초 동안 고대룡에게 준 피해가 점수다. 쓰러지거나 시간이 다해도 그때까지의 피해가 남는다. */
+/** 문파 토벌전. 45초 동안 흑이무기에게 준 피해가 점수다. 쓰러지거나 시간이 다해도 그때까지의 피해가 남는다. */
 export function launchRaid(): boolean {
   const s = useGame.getState();
   if (!s.guild.id || s.guild.today.tries >= RAID.tries) return false;
   return battleController.startSpecial({
     mode: 'raid',
-    title: '기사단 토벌전',
+    title: '문파 토벌전',
     sub: `${RAID.name} · ${RAID.time}초 동안 피해를 재는 전투`,
     foeName: RAID.name,
     theme: 'ash',
@@ -136,7 +136,7 @@ export function launchRaid(): boolean {
       const { place, before, reward } = useGame.getState().raidDone(damage);
       const lines = [
         { label: '누적 피해', value: formatNumber(damage) },
-        { label: '기사단 순위', value: before === place ? `${place}위` : `${before}위 → ${place}위` },
+        { label: '문파 순위', value: before === place ? `${place}위` : `${before}위 → ${place}위` },
         ...rewardEntries(reward).map(([key, n]) => ({ label: REWARD_NAME[key], value: `+${formatNumber(key === 'kills' ? Math.ceil(n * killGold(s.stage)) : n)}` })),
       ];
       useUi.setState({ result: { mode: 'raid', won: true, title: '토벌전 결과', lines, raid: { place, before } } });

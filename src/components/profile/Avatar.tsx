@@ -9,7 +9,7 @@ const CORNERS = [[7, 7], [57, 7], [7, 57], [57, 57]] as const;
 
 function Ornament({ frame }: { frame: FrameDef }) {
   const [light, dark] = frame.colors;
-  const edge = { stroke: '#150e14', strokeWidth: 1.4, strokeLinejoin: 'round' as const };
+  const edge = { stroke: '#0a0e19', strokeWidth: 1.4, strokeLinejoin: 'round' as const };
   switch (frame.ornament) {
     case 'none':
       return null;
@@ -50,7 +50,7 @@ export function Avatar({ frame, className = 'size-11', full = false }: { frame?:
   const id = useId();
   return (
     <span className={`relative block shrink-0 ${className}`} aria-hidden="true">
-      <span className="absolute inset-[4%] overflow-hidden rounded-[22%]" style={{ background: `radial-gradient(circle at 50% 28%, ${el.color}66, transparent 62%), linear-gradient(180deg, ${el.deep}, #150f17)` }}>
+      <span className="absolute inset-[4%] overflow-hidden rounded-[22%]" style={{ background: `radial-gradient(circle at 50% 28%, ${el.color}66, transparent 62%), linear-gradient(180deg, ${el.deep}, #0b0f1b)` }}>
         <HeroArt id={LEADER_ID} full={full} className="absolute inset-0 size-full" />
       </span>
       <svg viewBox="0 0 64 64" className="absolute inset-0 size-full overflow-visible">
@@ -61,7 +61,7 @@ export function Avatar({ frame, className = 'size-11', full = false }: { frame?:
             <stop offset="1" stopColor={def.colors[0]} />
           </linearGradient>
         </defs>
-        <rect x="2.500" y="2.500" width="59" height="59" rx="13" fill="none" stroke="#150e14" strokeWidth="6.500" />
+        <rect x="2.500" y="2.500" width="59" height="59" rx="13" fill="none" stroke="#0a0e19" strokeWidth="6.500" />
         <rect x="2.500" y="2.500" width="59" height="59" rx="13" fill="none" stroke={`url(#${id})`} strokeWidth="4" />
         <Ornament frame={def} />
       </svg>

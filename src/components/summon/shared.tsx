@@ -12,7 +12,7 @@ export function RateRow({ row, zero, label }: { row: readonly number[]; zero: st
     <ul className="grid flex-1 grid-cols-6 rounded-lg bg-soot-950/60 py-1.5 text-center" aria-label={label}>
       {RARITIES.map((r, i) => (
         <li key={r} className="leading-none">
-          <span className="block font-display text-[13px] font-extrabold" style={{ color: row[i] ? RARITY[r].color : '#7d6f7c' }}>{r}</span>
+          <span className="block font-display text-[13px] font-extrabold" style={{ color: row[i] ? RARITY[r].color : '#536499' }}>{r}</span>
           <span className={`mt-1 block text-xs font-bold ${row[i] ? '' : 'text-bone-mute'}`}>{row[i] ? `${row[i]}%` : zero}</span>
         </li>
       ))}
@@ -20,7 +20,7 @@ export function RateRow({ row, zero, label }: { row: readonly number[]; zero: st
   );
 }
 
-/** 소환권을 먼저 쓰고 모자란 만큼 레드 다이아를 쓰는 소환 버튼 */
+/** 소환권을 먼저 쓰고 모자란 만큼 여의주를 쓰는 소환 버튼 */
 export function SummonButton({
   count, tickets, icon, price, primary, onSummon, tour,
 }: {
@@ -56,5 +56,5 @@ export function SummonButton({
 
 export function notEnough(): void {
   play('error');
-  useUi.getState().toast('레드 다이아가 부족합니다.', 'bad');
+  useUi.getState().toast('여의주가 부족합니다.', 'bad');
 }

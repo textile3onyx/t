@@ -6,7 +6,7 @@ import { useFormat } from './ui/bits';
 
 const TONE: Record<Toast['tone'], string> = {
   info: 'bg-soot-700 text-bone',
-  good: 'bg-[#1f4a3b] text-[#d3f7e4]',
+  good: 'bg-[#0e4a52] text-[#d6fffb]',
   bad: 'bg-[#6d1a22] text-[#ffe3df]',
 };
 

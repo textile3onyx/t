@@ -20,20 +20,20 @@ export interface FeatureDef {
 
 /** 스테이지 돌파에 따라 하나씩 열리는 콘텐츠. 순서가 곧 해금 순서다. */
 export const FEATURES: readonly FeatureDef[] = [
-  { id: 'growth', stage: 2, name: '성장', desc: '골드로 공격력과 생명력을 단련합니다.', tab: 'growth' },
-  { id: 'forge', stage: 4, name: '모루 단조', desc: '낡은 상자를 두드려 장비를 만듭니다.', tab: 'forge', grant: { box: 5 } },
+  { id: 'growth', stage: 2, name: '성장', desc: '엽전으로 공격력과 생명력을 단련합니다.', tab: 'growth' },
+  { id: 'forge', stage: 4, name: '신기 벼리기', desc: '낡은 보따리를 풀어 신기를 벼려 냅니다.', tab: 'forge', grant: { box: 5 } },
   { id: 'slot2', stage: 6, guide: 15, name: '2번 출격 슬롯', desc: '혼자 걷던 길에 한 사람 몫의 자리가 생겼습니다.', tab: 'party' },
-  { id: 'summon', stage: 7, name: '동료 소환', desc: '소환권으로 함께 싸울 용병을 부릅니다.', tab: 'summon', grant: { ticket: 10 } },
+  { id: 'summon', stage: 7, name: '동료 소환', desc: '소환권으로 함께 싸울 도깨비와 퇴마사를 부릅니다.', tab: 'summon', grant: { ticket: 10 } },
   { id: 'shop', stage: 8, name: '상점', desc: '매일 무료 보급을 받고 특가 물건을 고릅니다.', tab: 'shop' },
-  { id: 'menu', stage: 10, name: '퀘스트·업적·패스·출석', desc: '전투 화면 왼쪽에 매일 할 일이 모입니다.', grant: { dia: 200 } },
+  { id: 'menu', stage: 10, name: '임무·업적·패스·출석', desc: '전투 화면 왼쪽에 매일 할 일이 모입니다.', grant: { dia: 200 } },
   { id: 'slot3', stage: 10, guide: 30, name: '3번 출격 슬롯', desc: '전열과 후열을 나눌 수 있는 인원입니다.', tab: 'party' },
   { id: 'promotion', stage: 11, name: '주인공 승급전', desc: '1:1 시험에서 이기면 계급이 오릅니다.' },
   { id: 'tactic', stage: 15, name: '병법 연구', desc: '병법서로 파티 전체를 강화합니다.', tab: 'growth', grant: { scroll: 15 } },
-  { id: 'guild', stage: 15, name: '기사단', desc: '스무 명이 함께 고대룡을 토벌하고 주화를 모읍니다.' },
+  { id: 'guild', stage: 15, name: '문파', desc: '스무 명이 함께 흑이무기를 토벌하고 주화를 모읍니다.' },
   { id: 'slot4', stage: 20, guide: 55, name: '4번 출격 슬롯', desc: '속성 시너지를 노려 볼 만합니다.', tab: 'party' },
   { id: 'dungeon', stage: 20, name: '전장과 일일 던전', desc: '매일 열쇠 3개로 재화를 모읍니다.', tab: 'field' },
-  { id: 'slot5', stage: 30, guide: 80, name: '5번 출격 슬롯', desc: '원정대의 마지막 자리까지 채웁니다.', tab: 'party' },
-  { id: 'arena', stage: 31, name: '결투장', desc: '다른 원정대와 5:5로 겨룹니다.', tab: 'field' },
+  { id: 'slot5', stage: 30, guide: 80, name: '5번 출격 슬롯', desc: '패거리의 마지막 자리까지 채웁니다.', tab: 'party' },
+  { id: 'arena', stage: 31, name: '결투장', desc: '다른 패거리와 5:5로 겨룹니다.', tab: 'field' },
 ];
 
 export const FEATURE_IDS: readonly FeatureId[] = FEATURES.map((f) => f.id);

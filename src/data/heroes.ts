@@ -10,12 +10,12 @@ export const rarityRank = (r: Rarity): number => RARITIES.indexOf(r);
 
 export const RARITY: Record<Rarity, { name: string; label: string; color: string; deep: string; power: number; owned: number }> = {
   // power: 출격 능력치 배율, owned: ★1 보유 효과 기준값
-  N: { name: 'N', label: '일반', color: '#a9a2a6', deep: '#312c33', power: 0.72, owned: 0.004 },
-  UC: { name: 'UC', label: '고급', color: '#7fbf6a', deep: '#22361e', power: 0.86, owned: 0.007 },
-  R: { name: 'R', label: '희귀', color: '#5ea8e0', deep: '#17344d', power: 1, owned: 0.012 },
-  SR: { name: 'SR', label: '영웅', color: '#b583ea', deep: '#3b2356', power: 1.22, owned: 0.022 },
-  SSR: { name: 'SSR', label: '전설', color: '#f0b849', deep: '#5a3a0c', power: 1.52, owned: 0.04 },
-  UR: { name: 'UR', label: '신화', color: '#ff4d5e', deep: '#5e1022', power: 1.9, owned: 0.07 },
+  N: { name: 'N', label: '일반', color: '#9AA7C7', deep: '#1c2744', power: 0.72, owned: 0.004 },
+  UC: { name: 'UC', label: '고급', color: '#5fd07a', deep: '#123a2c', power: 0.86, owned: 0.007 },
+  R: { name: 'R', label: '희귀', color: '#4db4ff', deep: '#10335c', power: 1, owned: 0.012 },
+  SR: { name: 'SR', label: '영웅', color: '#c07aff', deep: '#35196a', power: 1.22, owned: 0.022 },
+  SSR: { name: 'SSR', label: '전설', color: '#FFC940', deep: '#5a3a0c', power: 1.52, owned: 0.04 },
+  UR: { name: 'UR', label: '신화', color: '#F42C56', deep: '#5e0c26', power: 1.9, owned: 0.07 },
 };
 
 /** 해로운 상태와 이로운 상태. 뒤쪽 아홉 가지는 아군에게만 건다. */
@@ -85,46 +85,49 @@ export interface SkillDef {
   vfx: SkillVfx;
 }
 
-export type HairStyle = 'short' | 'long' | 'spiky' | 'bob' | 'ponytail' | 'bald' | 'twin' | 'wild';
-export type HeadGear =
-  | 'none' | 'helm' | 'hood' | 'crown' | 'horns' | 'witchhat' | 'mushroom' | 'halo' | 'bandana'
-  | 'antlers' | 'mask' | 'circlet' | 'ember' | 'strawhat' | 'goggles' | 'visor' | 'plume' | 'tophat' | 'hornhelm';
+/** pixelArtKit의 2등신 베이스 네 가지 */
+export type BodyBase = 'dokkaebi' | 'reaper' | 'gumiho' | 'vajra';
+/** 머리 파츠. base는 베이스가 타고난 머리를 그대로 쓴다 */
+export type HeadPart =
+  | 'base' | 'horn1' | 'horn2' | 'horn3' | 'samjoko' | 'satgat' | 'haetae' | 'fox' | 'gat' | 'samo' | 'jeonrip' | 'sangtu' | 'daenggi' | 'twin'
+  | 'jokduri' | 'myeonryu' | 'dugeon' | 'knot' | 'helm' | 'tiger' | 'ginseng' | 'antler' | 'coral' | 'flame' | 'wild' | 'gokkal' | 'bald' | 'mouse' | 'crown';
+/** 얼굴에 덧쓰는 것 */
+export type MaskPart = 'hahoe' | 'foureyes' | 'veil' | 'beard' | 'mustache';
 export type WeaponKind =
-  | 'sword' | 'greatsword' | 'towershield' | 'axes' | 'trident' | 'staff' | 'book' | 'fists'
-  | 'katana' | 'rapier' | 'hammer' | 'shovel' | 'match' | 'candle' | 'orb' | 'woodaxe' | 'lance'
-  | 'halberd' | 'bomb' | 'daggers' | 'flail' | 'scythe' | 'harpoon' | 'bucket' | 'poker'
-  | 'dagger' | 'mace' | 'runeblade' | 'spear';
+  | 'club' | 'greatclub' | 'blade' | 'hwando' | 'dagger' | 'daggers' | 'wolgeom' | 'sainsword' | 'spear' | 'trident' | 'harpoon' | 'axe' | 'axes' | 'bigaxe'
+  | 'fists' | 'mallet' | 'staff' | 'bells' | 'brush' | 'fan' | 'scroll' | 'lantern' | 'jar' | 'poker' | 'ladle' | 'bomb' | 'orb' | 'scythe' | 'flail' | 'shovel'
+  | 'shield' | 'haetaeshield' | 'treeshield' | 'lid' | 'totem';
 /** 등 뒤에 지는 것 */
-export type BackGear = 'wings' | 'pack' | 'banner' | 'quiver';
+export type BackGear = 'cape' | 'tails' | 'wings' | 'bundle' | 'flags' | 'drums' | 'gourd' | 'halo';
 
 export interface HeroLook {
+  base: BodyBase;
+  head: HeadPart;
+  mask?: MaskPart;
   skin: string;
   hair: string;
-  hairStyle: HairStyle;
-  armor: string;
+  /** 옷의 바탕색과 허리띠·깃의 장식색 */
+  cloth: string;
   trim: string;
-  cape?: string;
-  head: HeadGear;
-  weapon: WeaponKind;
+  /** 금장식. 없으면 금색 */
   metal?: string;
-  beard?: string;
-  bulky?: boolean;
-  robe?: boolean;
+  /** 모자와 투구, 탈의 색. 없으면 옷 색 */
+  hat?: string;
+  weapon: WeaponKind;
+  /** 무기의 바탕색(날, 방패 면, 부채 종이)과 수술 */
+  blade?: string;
+  tassel?: string;
   back?: BackGear;
-  // ── 아래는 장비 외형(data/skins.ts)이 쓴다. 없으면 metal·trim을 따른다.
-  /** 무기 날과 자루 장식 */
-  bladeMetal?: string;
-  bladeTrim?: string;
-  /** 투구 */
-  headMetal?: string;
+  backColor?: string;
+  // ── 아래는 장비 외형(data/skins.ts)이 쓴다
+  /** 투구의 띠 */
   headTrim?: string;
-  /** 갑옷 겉면 무늬 */
+  /** 도포 위에 덧입는 갑옷 무늬 */
   mail?: 'plate' | 'chain' | 'scale' | 'mantle';
-  /** 망토 끝단과 깃 장식 */
-  capeTrim?: string;
+  mailColor?: string;
   /** 무기에서 새는 빛 */
   glow?: string;
-  /** 무기·갑옷 장식의 화려함. 등급 번호와 같다 */
+  /** 무기와 갑옷의 등급 번호 */
   bladeTier?: number;
   armorTier?: number;
 }
@@ -160,304 +163,304 @@ export const LEADER_ID = 'me';
 export const HEROES: readonly HeroDef[] = [
   // ── 주인공 ────────────────────────
   {
-    id: LEADER_ID, name: '이름 없는 기사', title: '잿불의 계승자', rarity: 'R', element: 'fire', cls: 'swordsman', leader: true,
+    id: LEADER_ID, name: '이름 없는 도깨비', title: '도깨비불의 계승자', rarity: 'R', element: 'fire', cls: 'swordsman', leader: true,
     atk: 1.05, hp: 1.1, def: 1.05, critRate: 0.12, critDmg: 0.6, owned: 'atkPct',
-    skill: { name: '불씨 가르기', cd: 7, target: 'row', hits: 2, coef: 1.7, effects: [{ kind: 'burn', chance: 0.7, dur: 4, val: 0.18 }], vfx: 'flame' },
-    lore: '꺼진 왕국의 마지막 화로에서 불씨 하나를 훔쳐 나왔다. 그 불이 아직 꺼지지 않았다.',
-    look: { skin: '#f0c7a0', hair: '#c9402a', hairStyle: 'wild', armor: '#3a3340', trim: '#ff8a3d', cape: '#8c2a1e', head: 'ember', weapon: 'sword', metal: '#ffb35c' },
+    skill: { name: '도깨비불 가르기', cd: 7, target: 'row', hits: 2, coef: 1.7, effects: [{ kind: 'burn', chance: 0.7, dur: 4, val: 0.18 }], vfx: 'flame' },
+    lore: '꺼져 가던 대장간에서 도깨비불 하나를 품고 나왔다. 그 불이 아직 꺼지지 않았다.',
+    look: { base: 'dokkaebi', head: 'base', skin: '#F2C6A0', hair: '#2A1B1B', cloth: '#233052', trim: '#D93829', weapon: 'blade' },
   },
   // ── N 일반 ────────────────────────
   {
-    id: 'gildo', name: '길도', title: '성문 보초', rarity: 'N', element: 'light', cls: 'guardian',
+    id: 'gildo', name: '장승이', title: '마을 어귀 장승', rarity: 'N', element: 'light', cls: 'guardian',
     atk: 1.0, hp: 0.98, def: 1.05, critRate: 0.04, critDmg: 0.5, owned: 'defPct',
-    skill: { name: '창 막아서기', cd: 12, target: 'single', hits: 1, coef: 1.1, buffs: [{ kind: 'taunt', val: 0, dur: 3, self: true }], vfx: 'slash' },
-    lore: '교대가 오지 않은 지 삼 년째다. 아직 근무 중이라고 우긴다.',
-    look: { skin: '#edc6a2', hair: '#6b5a44', hairStyle: 'short', armor: '#7d8087', trim: '#b9a36a', head: 'helm', weapon: 'halberd', metal: '#b8bcc4', back: 'banner' },
+    skill: { name: '두 눈 부릅뜨기', cd: 12, target: 'single', hits: 1, coef: 1.1, buffs: [{ kind: 'taunt', val: 0, dur: 3, self: true }], vfx: 'slash' },
+    lore: '마을 어귀에서 삼백 년째 눈을 부릅뜨고 있다. 요즘은 눈이 시리다.',
+    look: { base: 'vajra', head: 'samo', skin: '#b98a5a', hair: '#3a2a1c', cloth: '#6b4a2c', trim: '#c84a2c', metal: '#d8b26a', hat: '#2c2620', weapon: 'totem', blade: '#a87444' },
   },
   {
-    id: 'seni', name: '세니', title: '허수아비 검사', rarity: 'N', element: 'nature', cls: 'swordsman',
+    id: 'seni', name: '짚신이', title: '짚신 도깨비', rarity: 'N', element: 'nature', cls: 'swordsman',
     atk: 1.0, hp: 1.0, def: 0.95, critRate: 0.07, critDmg: 0.5, owned: 'atkPct',
-    skill: { name: '어깨너머 검술', cd: 9, target: 'single', hits: 3, coef: 0.42, ramp: 0.35, vfx: 'slash' },
-    lore: '허수아비를 상대로 천 번 이겼다.',
-    look: { skin: '#f0cfae', hair: '#a9823f', hairStyle: 'ponytail', armor: '#6f7f52', trim: '#cbbf87', head: 'none', weapon: 'sword', metal: '#a8a49a' },
+    skill: { name: '어깨너머 검무', cd: 9, target: 'single', hits: 3, coef: 0.42, ramp: 0.35, vfx: 'slash' },
+    lore: '버려진 짚신이 백 년을 묵어 눈을 떴다. 왼짝은 아직 찾지 못했다.',
+    look: { base: 'dokkaebi', head: 'knot', skin: '#e8c08c', hair: '#8a6a3a', cloth: '#a88a4c', trim: '#6f7f42', metal: '#d9bb74', hat: '#d9c48a', weapon: 'hwando', blade: '#b8b4a4', tassel: '#6f7f42' },
   },
   {
-    id: 'ben', name: '벤', title: '탈영병', rarity: 'N', element: 'dark', cls: 'swordsman',
+    id: 'ben', name: '도칠', title: '저승길 도망자', rarity: 'N', element: 'dark', cls: 'swordsman',
     atk: 1.02, hp: 0.95, def: 1.0, critRate: 0.08, critDmg: 0.5, owned: 'critDmg',
-    skill: { name: '도망치며 베기', cd: 9, target: 'lowest', hits: 1, coef: 1.5, execute: { under: 0.4, bonus: 0.6 }, vfx: 'slash' },
-    lore: '도망친 날의 날씨를 정확히 기억한다. 맑았다.',
-    look: { skin: '#d9b493', hair: '#4d4650', hairStyle: 'spiky', armor: '#4b4a58', trim: '#8d8798', head: 'bandana', weapon: 'sword', metal: '#9a97a4', back: 'quiver' },
+    skill: { name: '줄행랑 베기', cd: 9, target: 'lowest', hits: 1, coef: 1.5, execute: { under: 0.4, bonus: 0.6 }, vfx: 'slash' },
+    lore: '저승길에서 세 번 도망쳤다. 차사들이 전부 이름을 외운다.',
+    look: { base: 'reaper', head: 'wild', skin: '#b9c4d6', hair: '#4a4560', cloth: '#c9cbd8', trim: '#7a5fa8', metal: '#8f8ca4', weapon: 'dagger', blade: '#aab0c8' },
   },
   {
-    id: 'pik', name: '피크', title: '숯장수', rarity: 'N', element: 'fire', cls: 'fighter',
+    id: 'pik', name: '숯돌이', title: '숯가마 도깨비', rarity: 'N', element: 'fire', cls: 'fighter',
     atk: 1.0, hp: 1.0, def: 0.95, critRate: 0.06, critDmg: 0.5, owned: 'atkPct',
     skill: { name: '달군 부지깽이', cd: 9, target: 'single', hits: 2, coef: 0.75, effects: [{ kind: 'burn', chance: 0.4, dur: 4, val: 0.1 }], vfx: 'flame' },
     lore: '얼굴의 검댕은 씻어도 지워지지 않는다. 씻은 적은 없다.',
-    look: { skin: '#b98a6a', hair: '#2c2424', hairStyle: 'bald', armor: '#5a3a32', trim: '#c9764a', head: 'bandana', weapon: 'poker', beard: '#2c2424', bulky: true },
+    look: { base: 'dokkaebi', head: 'bald', skin: '#8f6a58', hair: '#1e1a1c', cloth: '#3a3034', trim: '#e06a2c', metal: '#b98a4a', hat: '#c8502a', weapon: 'poker' },
   },
   {
-    id: 'rat', name: '라트', title: '하수구 도굴꾼', rarity: 'N', element: 'water', cls: 'fighter',
+    id: 'rat', name: '물쥐', title: '둔갑한 들쥐', rarity: 'N', element: 'water', cls: 'fighter',
     atk: 1.03, hp: 0.95, def: 0.95, critRate: 0.08, critDmg: 0.5, owned: 'critDmg',
     skill: { name: '언 구정물 끼얹기', cd: 10, target: 'random', hits: 3, coef: 0.5, effects: [{ kind: 'slow', chance: 0.4, dur: 3, val: 0.2 }], vfx: 'ice' },
-    lore: '금니가 많은 도시일수록 하수구가 깊다고 믿는다.',
-    look: { skin: '#c7b299', hair: '#5a6a6e', hairStyle: 'wild', armor: '#3f5456', trim: '#8fa7a2', head: 'goggles', weapon: 'axes', back: 'pack' },
+    lore: '손톱을 주워 먹고 사람으로 둔갑했다. 꼬리는 아직 숨기는 중이다.',
+    look: { base: 'dokkaebi', head: 'mouse', skin: '#d9c0a8', hair: '#6e7f8c', cloth: '#3f6470', trim: '#8fc4cc', metal: '#a8b8b8', hat: '#7d8d9a', weapon: 'daggers', blade: '#a9c8d0', back: 'bundle', backColor: '#5a7a7a' },
   },
   {
-    id: 'mari', name: '마리', title: '우물지기', rarity: 'N', element: 'water', cls: 'strategist',
+    id: 'mari', name: '옹달이', title: '우물 각시', rarity: 'N', element: 'water', cls: 'strategist',
     atk: 0.95, hp: 1.02, def: 1.0, critRate: 0.05, critDmg: 0.5, owned: 'hpPct',
-    skill: { name: '얼음물 한 바가지', cd: 12, target: 'all', hits: 1, coef: 0.4, heal: 0.08, vfx: 'wave' },
-    lore: '우물이 마르던 날 처음 마을을 나섰다.',
-    look: { skin: '#f3d6be', hair: '#7a5236', hairStyle: 'twin', armor: '#5b7f98', trim: '#dbe6ea', head: 'none', weapon: 'bucket', metal: '#8fb9cf', robe: true },
+    skill: { name: '정화수 한 바가지', cd: 12, target: 'all', hits: 1, coef: 0.4, heal: 0.08, vfx: 'wave' },
+    lore: '새벽마다 정화수를 떠 놓는다. 우물이 마르던 날 처음 마을을 나섰다.',
+    look: { base: 'gumiho', head: 'twin', skin: '#f4d8c0', hair: '#5a3e2e', cloth: '#4c93b8', trim: '#e8f2f4', weapon: 'jar', blade: '#5a8fa8' },
   },
   {
-    id: 'tomi', name: '토미', title: '횃불잡이', rarity: 'N', element: 'fire', cls: 'strategist',
+    id: 'tomi', name: '초롱이', title: '등불 동자', rarity: 'N', element: 'fire', cls: 'strategist',
     atk: 1.02, hp: 0.95, def: 0.95, critRate: 0.06, critDmg: 0.5, owned: 'defPct',
-    skill: { name: '횃불 휘두르기', cd: 11, target: 'all', hits: 1, coef: 0.6, effects: [{ kind: 'atkDown', chance: 0.4, dur: 4, val: 0.12 }], vfx: 'flame' },
-    lore: '어둠이 무서워 횃불을 들었다. 지금은 횃불이 조금 무섭다.',
-    look: { skin: '#f1cba6', hair: '#c97a3a', hairStyle: 'short', armor: '#6a4a3a', trim: '#e6b873', head: 'bandana', weapon: 'match', robe: true },
+    skill: { name: '초롱 휘두르기', cd: 11, target: 'all', hits: 1, coef: 0.6, effects: [{ kind: 'atkDown', chance: 0.4, dur: 4, val: 0.12 }], vfx: 'flame' },
+    lore: '어둠이 무서워 초롱을 들었다. 지금은 초롱이 조금 무섭다.',
+    look: { base: 'gumiho', head: 'sangtu', skin: '#f2cca8', hair: '#3a2420', cloth: '#c8583a', trim: '#ffd98a', weapon: 'lantern', tassel: '#D93829' },
   },
   // ── UC 고급 ────────────────────────
   {
-    id: 'dolsoe', name: '돌쇠', title: '마을 장정', rarity: 'UC', element: 'nature', cls: 'guardian',
+    id: 'dolsoe', name: '돌쇠', title: '돌하르방 머슴', rarity: 'UC', element: 'nature', cls: 'guardian',
     atk: 0.95, hp: 1.02, def: 1.0, critRate: 0.04, critDmg: 0.5, owned: 'hpPct',
     skill: { name: '몸으로 막기', cd: 11, target: 'single', hits: 1, coef: 1.0, guardOne: 0.28, vfx: 'quake' },
     lore: '삽 한 자루로 마을 어귀를 지켰다. 품삯은 감자였다.',
-    look: { skin: '#e2b188', hair: '#3f2d22', hairStyle: 'short', armor: '#8a7a55', trim: '#d9c79a', head: 'strawhat', weapon: 'shovel', bulky: true },
+    look: { base: 'vajra', head: 'dugeon', skin: '#a9aa9c', hair: '#5a5c50', cloth: '#6f7a58', trim: '#b8c08a', metal: '#c9c8a8', hat: '#7c7f6e', weapon: 'shovel', blade: '#a8b0a4' },
   },
   {
-    id: 'hilda', name: '힐다', title: '여관 문지기', rarity: 'UC', element: 'fire', cls: 'guardian',
+    id: 'hilda', name: '달순', title: '주막의 안주인', rarity: 'UC', element: 'fire', cls: 'guardian',
     atk: 1.02, hp: 1.02, def: 1.0, critRate: 0.05, critDmg: 0.5, owned: 'hpPct',
     skill: { name: '문 닫을 시간', cd: 11, target: 'row', hits: 1, coef: 1.1, shield: 0.06, effects: [{ kind: 'atkDown', chance: 0.6, dur: 4, val: 0.2 }], vfx: 'quake' },
-    lore: '취객 백이십 명을 하룻밤에 재웠다. 전부 주먹으로.',
-    look: { skin: '#efc3a0', hair: '#b7472f', hairStyle: 'ponytail', armor: '#7a4a3a', trim: '#e8c07a', head: 'none', weapon: 'towershield', metal: '#a36a48', bulky: true },
+    lore: '취객 백이십 명을 하룻밤에 재웠다. 전부 솥뚜껑으로.',
+    look: { base: 'vajra', head: 'daenggi', skin: '#f0c49c', hair: '#3a2220', cloth: '#b8482e', trim: '#f0d08a', metal: '#e8b060', weapon: 'lid', blade: '#5c5560' },
   },
   {
-    id: 'kori', name: '코리', title: '빙판 결투사', rarity: 'UC', element: 'water', cls: 'swordsman',
+    id: 'kori', name: '설미', title: '살얼음 춤꾼', rarity: 'UC', element: 'water', cls: 'swordsman',
     atk: 1.05, hp: 0.97, def: 0.95, critRate: 0.12, critDmg: 0.5, owned: 'critDmg',
     skill: { name: '미끄러지는 찌르기', cd: 8, target: 'single', hits: 3, coef: 0.65, buffs: [{ kind: 'haste', val: 0.35, dur: 4, self: true }], vfx: 'ice' },
     lore: '얼음 위에서만 진 적이 없다.',
-    look: { skin: '#f4ddce', hair: '#a9d3e6', hairStyle: 'bob', armor: '#4c6f8c', trim: '#e6f3f8', head: 'mask', weapon: 'rapier', metal: '#cfe8f4' },
+    look: { base: 'gumiho', head: 'daenggi', mask: 'veil', skin: '#f8e2d4', hair: '#9fd0e4', cloth: '#3f86ac', trim: '#e4f8ff', weapon: 'dagger', blade: '#d4f4ff' },
   },
   {
-    id: 'lino', name: '리노', title: '들개 사냥꾼', rarity: 'UC', element: 'nature', cls: 'fighter',
+    id: 'lino', name: '칠복', title: '범 쫓는 산포수', rarity: 'UC', element: 'nature', cls: 'fighter',
     atk: 1.05, hp: 1.0, def: 0.95, critRate: 0.1, critDmg: 0.5, owned: 'atkPct',
     skill: { name: '사냥 본능', cd: 8, target: 'single', hits: 4, coef: 0.5, buffs: [{ kind: 'atkUp', val: 0.25, dur: 5, self: true }], vfx: 'slash' },
-    lore: '들개 서른 마리를 길들이고 서른한 마리째에게 물렸다.',
-    look: { skin: '#cf9d74', hair: '#5a6b3a', hairStyle: 'wild', armor: '#6b5236', trim: '#a9b86a', head: 'horns', weapon: 'woodaxe' },
+    lore: '범 서른 마리를 쫓고 서른한 마리째에게 물렸다.',
+    look: { base: 'dokkaebi', head: 'tiger', skin: '#d6a274', hair: '#3a2a1c', cloth: '#5c6b38', trim: '#d8a04a', hat: '#d98a34', weapon: 'axe', tassel: '#6b8a3a' },
   },
   {
-    id: 'pell', name: '펠', title: '벼락 종지기', rarity: 'UC', element: 'light', cls: 'fighter',
+    id: 'pell', name: '뎅이', title: '벼락 맞은 종지기', rarity: 'UC', element: 'light', cls: 'fighter',
     atk: 1.0, hp: 1.08, def: 1.02, critRate: 0.05, critDmg: 0.5, owned: 'hpPct',
     skill: { name: '정오의 타종', cd: 10, target: 'all', hits: 1, coef: 0.75, effects: [{ kind: 'stun', chance: 0.18, dur: 0.8 }], vfx: 'lightning' },
-    lore: '종이 벼락에 떨어진 뒤로는 망치만 들고 다닌다. 시간은 여전히 정확하다.',
-    look: { skin: '#e9c39c', hair: '#d8d0c0', hairStyle: 'short', armor: '#9a8660', trim: '#f0dba0', head: 'none', weapon: 'hammer', beard: '#d8d0c0', bulky: true },
+    lore: '종이 벼락에 떨어진 뒤로는 당목만 들고 다닌다. 시간은 여전히 정확하다.',
+    look: { base: 'dokkaebi', head: 'bald', mask: 'beard', skin: '#ecc8a0', hair: '#e4e0d4', cloth: '#c0a04a', trim: '#7a5a2a', hat: '#8a6a34', weapon: 'mallet', tassel: '#c89a3a' },
   },
   {
-    id: 'ceda', name: '세다', title: '약초꾼', rarity: 'UC', element: 'nature', cls: 'strategist',
+    id: 'ceda', name: '쑥이', title: '심마니', rarity: 'UC', element: 'nature', cls: 'strategist',
     atk: 0.95, hp: 1.05, def: 1.0, critRate: 0.05, critDmg: 0.5, owned: 'hpPct',
     skill: { name: '쓴 약 달이기', cd: 11, target: 'all', hits: 1, coef: 0.4, heal: 0.1, cleanse: true, vfx: 'root' },
     lore: '쓸수록 잘 듣는다고 한다. 본인은 절대 마시지 않는다.',
-    look: { skin: '#e6c3a0', hair: '#7a8f52', hairStyle: 'long', armor: '#5f6f45', trim: '#d9e0a8', head: 'hood', weapon: 'staff', metal: '#a5c86a', robe: true },
+    look: { base: 'gumiho', head: 'satgat', skin: '#e8c6a2', hair: '#4a3a28', cloth: '#5f8a48', trim: '#e4eab0', hat: '#c8b070', weapon: 'staff', back: 'bundle', backColor: '#8a6a3c' },
   },
   {
-    id: 'nokt', name: '녹트', title: '금서 필경사', rarity: 'UC', element: 'dark', cls: 'strategist',
+    id: 'nokt', name: '먹필', title: '부적 필사꾼', rarity: 'UC', element: 'dark', cls: 'strategist',
     atk: 1.05, hp: 0.96, def: 0.96, critRate: 0.08, critDmg: 0.55, owned: 'skillDmg',
-    skill: { name: '잘못 읽은 주문', cd: 10, target: 'all', hits: 2, coef: 0.42, dispel: true, effects: [{ kind: 'silence', chance: 0.25, dur: 1.5 }], vfx: 'void' },
+    skill: { name: '잘못 쓴 부적', cd: 10, target: 'all', hits: 2, coef: 0.42, dispel: true, effects: [{ kind: 'silence', chance: 0.25, dur: 1.5 }], vfx: 'void' },
     lore: '베껴 쓰다 보니 외웠고, 외우다 보니 들렸다.',
-    look: { skin: '#d9cbd6', hair: '#4a3a6a', hairStyle: 'bob', armor: '#3a3052', trim: '#a88fd6', head: 'circlet', weapon: 'book', metal: '#c9b3f0', robe: true },
+    look: { base: 'gumiho', head: 'gat', skin: '#d8cede', hair: '#2c2440', cloth: '#4a3a70', trim: '#b89ae0', hat: '#1c1830', weapon: 'brush' },
   },
   // ── R 희귀 ────────────────────────
   {
-    id: 'bronte', name: '브론테', title: '화산재 방패병', rarity: 'R', element: 'fire', cls: 'guardian',
+    id: 'bronte', name: '불가', title: '쇠 먹는 불가사리', rarity: 'R', element: 'fire', cls: 'guardian',
     atk: 1.02, hp: 1.03, def: 1.02, critRate: 0.05, critDmg: 0.5, owned: 'defPct',
-    skill: { name: '달아오른 갑주', cd: 10, target: 'single', hits: 1, coef: 1.2, buffs: [{ kind: 'taunt', val: 0, dur: 3.5, self: true }, { kind: 'thorns', val: 0.3, dur: 5, self: true }], vfx: 'flame' },
-    lore: '갑옷이 식은 적이 없다. 겨울마다 부대에서 가장 인기가 많았다.',
-    look: { skin: '#a8714f', hair: '#4a2a22', hairStyle: 'short', armor: '#6a3a34', trim: '#ff9a4a', head: 'plume', weapon: 'towershield', metal: '#7d6a68', bulky: true },
+    skill: { name: '달아오른 쇠가죽', cd: 10, target: 'single', hits: 1, coef: 1.2, buffs: [{ kind: 'taunt', val: 0, dur: 3.5, self: true }, { kind: 'thorns', val: 0.3, dur: 5, self: true }], vfx: 'flame' },
+    lore: '쇠를 먹고 자랐다. 대장간에서는 출입 금지다.',
+    look: { base: 'vajra', head: 'horn1', mask: 'beard', skin: '#8a6a62', hair: '#d8502a', cloth: '#5a3230', trim: '#ff9a4a', metal: '#c9a08a', weapon: 'shield', blade: '#a04030' },
   },
   {
-    id: 'os', name: '오스', title: '묘지기', rarity: 'R', element: 'dark', cls: 'guardian',
+    id: 'os', name: '곡소', title: '무덤지기', rarity: 'R', element: 'dark', cls: 'guardian',
     atk: 1.0, hp: 1.05, def: 1.0, critRate: 0.05, critDmg: 0.5, owned: 'hpPct',
     skill: { name: '흙 덮기', cd: 9, target: 'single', hits: 2, coef: 1.1, shield: 0.1, effects: [{ kind: 'silence', chance: 0.6, dur: 2.5 }], vfx: 'void' },
     lore: '묻은 사람의 이름을 전부 기억한다. 자기 이름은 가끔 잊는다.',
-    look: { skin: '#c9c0b0', hair: '#4a4650', hairStyle: 'short', armor: '#3c3a46', trim: '#8a7f68', cape: '#2a2833', head: 'hood', weapon: 'scythe', bulky: true },
+    look: { base: 'vajra', head: 'gokkal', skin: '#c4c0c8', hair: '#4a4658', cloth: '#5a5470', trim: '#8a7f98', metal: '#a8a0b0', hat: '#e0d8c0', weapon: 'scythe', blade: '#b8b4cc' },
   },
   {
-    id: 'ryu', name: '류', title: '살얼음 검객', rarity: 'R', element: 'water', cls: 'swordsman',
+    id: 'ryu', name: '류하', title: '나루터 검객', rarity: 'R', element: 'water', cls: 'swordsman',
     atk: 1.0, hp: 1.0, def: 1.0, critRate: 0.12, critDmg: 0.5, owned: 'critDmg',
     skill: { name: '살얼음 베기', cd: 7, target: 'single', hits: 3, coef: 0.95, effects: [{ kind: 'defDown', chance: 0.6, dur: 4, val: 0.2 }], vfx: 'ice' },
     lore: '나룻배 삯 대신 결투를 받는다. 아직 배를 잃은 적은 없다.',
-    look: { skin: '#e8bf98', hair: '#22303e', hairStyle: 'ponytail', armor: '#2e5168', trim: '#dfe9ec', head: 'strawhat', weapon: 'katana' },
+    look: { base: 'reaper', head: 'satgat', skin: '#ecc49c', hair: '#1c2a38', cloth: '#24506c', trim: '#c8ecf4', hat: '#b89a5c', weapon: 'hwando', blade: '#c4ecfa', tassel: '#2CE6D8' },
   },
   {
-    id: 'abel', name: '아벨', title: '순찰 기사', rarity: 'R', element: 'light', cls: 'swordsman',
+    id: 'abel', name: '순돌', title: '야경 도는 순라꾼', rarity: 'R', element: 'light', cls: 'swordsman',
     atk: 1.0, hp: 1.03, def: 1.03, critRate: 0.08, critDmg: 0.5, owned: 'defPct',
     skill: { name: '정석 자세', cd: 9, target: 'single', hits: 2, coef: 1.0, buffs: [{ kind: 'counterUp', val: 0.4, dur: 6, self: true }, { kind: 'defUp', val: 0.2, dur: 6, self: true }], vfx: 'slash' },
-    lore: '순찰 일지를 하루도 거르지 않았다. 나라가 망한 날도 썼다.',
-    look: { skin: '#f0cba8', hair: '#c9a96a', hairStyle: 'short', armor: '#8a93a3', trim: '#e2c878', cape: '#5a4a6a', head: 'helm', weapon: 'sword', metal: '#d6dbe4' },
+    lore: '순라 일지를 하루도 거르지 않았다. 나라가 망한 날도 썼다.',
+    look: { base: 'dokkaebi', head: 'jeonrip', skin: '#f2cca6', hair: '#2a2024', cloth: '#3c4a80', trim: '#ffd86a', hat: '#2c2c40', weapon: 'hwando', blade: '#e8ecf4', tassel: '#FFD60A' },
   },
   {
-    id: 'bran', name: '브란', title: '벌목꾼', rarity: 'R', element: 'nature', cls: 'fighter',
+    id: 'bran', name: '떡쇠', title: '금도끼를 마다한 나무꾼', rarity: 'R', element: 'nature', cls: 'fighter',
     atk: 1.0, hp: 1.1, def: 1.0, critRate: 0.06, critDmg: 0.5, owned: 'hpPct',
-    skill: { name: '장작 패기', cd: 7, target: 'single', hits: 4, coef: 0.74, breakShield: 0.12, vfx: 'quake' },
-    lore: '나무만 벤다. 그것이 나무처럼 생겼다면 무엇이든.',
-    look: { skin: '#e0ab80', hair: '#8a4a26', hairStyle: 'short', armor: '#9b3b30', trim: '#3a2a22', head: 'none', weapon: 'woodaxe', beard: '#8a4a26', bulky: true },
+    skill: { name: '찍어 넘기기', cd: 7, target: 'single', hits: 4, coef: 0.74, breakShield: 0.12, vfx: 'quake' },
+    lore: '금도끼도 은도끼도 제 것이 아니라고 했다. 그래서 쇠도끼만 세 자루다.',
+    look: { base: 'dokkaebi', head: 'knot', mask: 'beard', skin: '#dea878', hair: '#6a3a20', cloth: '#8a3c2c', trim: '#4a6a30', hat: '#e8dcc0', weapon: 'bigaxe', blade: '#c0ccc8', back: 'bundle', backColor: '#7a5230' },
   },
   {
-    id: 'moro', name: '모로', title: '빙해 작살잡이', rarity: 'R', element: 'water', cls: 'fighter',
+    id: 'moro', name: '해동', title: '먼바다 작살잡이', rarity: 'R', element: 'water', cls: 'fighter',
     atk: 1.04, hp: 1.02, def: 0.98, critRate: 0.08, critDmg: 0.55, owned: 'atkPct',
     skill: { name: '작살 던지기', cd: 8, target: 'lowest', hits: 2, coef: 1.05, effects: [{ kind: 'mark', chance: 0.85, dur: 5, val: 0.15 }], vfx: 'wave' },
     lore: '고래를 놓친 뒤로 바다를 떠났다. 고래는 아직 살아 있다.',
-    look: { skin: '#a06f4e', hair: '#1f2c36', hairStyle: 'bald', armor: '#35586a', trim: '#c9d8dc', head: 'bandana', weapon: 'harpoon', metal: '#b9cbd2', beard: '#1f2c36' },
+    look: { base: 'dokkaebi', head: 'dugeon', mask: 'mustache', skin: '#a8744e', hair: '#1c2830', cloth: '#e4e8e0', trim: '#2a7a98', hat: '#2a6a88', weapon: 'harpoon', blade: '#c0dce4', tassel: '#2CE6D8' },
   },
   {
-    id: 'pina', name: '피나', title: '성냥팔이 술사', rarity: 'R', element: 'fire', cls: 'strategist',
+    id: 'pina', name: '화연', title: '꽃불 무당', rarity: 'R', element: 'fire', cls: 'strategist',
     atk: 1.05, hp: 0.95, def: 0.95, critRate: 0.08, critDmg: 0.5, owned: 'atkPct',
-    skill: { name: '마지막 한 개비', cd: 8, target: 'all', hits: 1, coef: 1.15, detonate: { kind: 'burn', mult: 0.8 }, effects: [{ kind: 'burn', chance: 0.6, dur: 4, val: 0.16 }], vfx: 'flame' },
-    lore: '한 개비에 은화 한 닢. 불이 붙은 다음 일은 책임지지 않는다.',
-    look: { skin: '#f4d3b4', hair: '#e8a24c', hairStyle: 'bob', armor: '#7a3b3b', trim: '#f0d2a0', head: 'hood', weapon: 'match', robe: true },
+    skill: { name: '마지막 부싯돌', cd: 8, target: 'all', hits: 1, coef: 1.15, detonate: { kind: 'burn', mult: 0.8 }, effects: [{ kind: 'burn', chance: 0.6, dur: 4, val: 0.16 }], vfx: 'flame' },
+    lore: '부싯돌 하나에 은화 한 닢. 불이 붙은 다음 일은 책임지지 않는다.',
+    look: { base: 'gumiho', head: 'jokduri', skin: '#f8d8bc', hair: '#2c1c20', cloth: '#e0482c', trim: '#ffc84a', hat: '#8a1c34', weapon: 'fan', blade: '#ff8a3a', tassel: '#FFD24C' },
   },
   {
-    id: 'serafin', name: '세라핀', title: '벼락불 견습사제', rarity: 'R', element: 'light', cls: 'strategist',
+    id: 'serafin', name: '방울', title: '벼락 대추나무 무녀', rarity: 'R', element: 'light', cls: 'strategist',
     atk: 0.92, hp: 1.05, def: 1.0, critRate: 0.05, critDmg: 0.5, owned: 'defPct',
-    skill: { name: '작은 기도', cd: 9, target: 'all', hits: 1, coef: 0.75, heal: 0.15, buffs: [{ kind: 'regen', val: 0.015, dur: 5 }], vfx: 'beam' },
-    lore: '벼락이 붙여 준 촛불을 꺼뜨리지 않고 들고 다닌다. 기도문은 절반만 외운다.',
-    look: { skin: '#f7dcc6', hair: '#b98a5a', hairStyle: 'bob', armor: '#e9e1cf', trim: '#c99a3f', head: 'hood', weapon: 'candle', robe: true },
+    skill: { name: '작은 비손', cd: 9, target: 'all', hits: 1, coef: 0.75, heal: 0.15, buffs: [{ kind: 'regen', val: 0.015, dur: 5 }], vfx: 'beam' },
+    lore: '벼락 맞은 대추나무로 방울을 깎았다. 굿거리장단은 절반만 외운다.',
+    look: { base: 'gumiho', head: 'gokkal', skin: '#f8dcc4', hair: '#4a342c', cloth: '#f0ead8', trim: '#e8b83a', hat: '#f8f4e8', weapon: 'bells', tassel: '#D93829' },
   },
   // ── SR 영웅 ────────────────────────
   {
-    id: 'volkan', name: '볼칸', title: '화로지기', rarity: 'SR', element: 'fire', cls: 'guardian',
+    id: 'volkan', name: '노달', title: '대장간 화로지기', rarity: 'SR', element: 'fire', cls: 'guardian',
     atk: 1.1, hp: 1.0, def: 1.05, critRate: 0.05, critDmg: 0.5, owned: 'defPct',
-    skill: { name: '용광로 방벽', cd: 10, target: 'all', hits: 1, coef: 0.9, shield: 0.16, effects: [{ kind: 'burn', chance: 0.5, dur: 4, val: 0.14 }], vfx: 'flame' },
-    lore: '왕궁 대장간의 불을 서른 해 지켰다. 방패도 직접 녹여 만들었다.',
-    look: { skin: '#c98a63', hair: '#3a2a26', hairStyle: 'bald', armor: '#5b3a2c', trim: '#e2873c', head: 'none', weapon: 'towershield', metal: '#a5583a', beard: '#b7532c', bulky: true },
+    skill: { name: '가마솥 방벽', cd: 10, target: 'all', hits: 1, coef: 0.9, shield: 0.16, effects: [{ kind: 'burn', chance: 0.5, dur: 4, val: 0.14 }], vfx: 'flame' },
+    lore: '대장간의 불을 서른 해 지켰다. 방패도 제 손으로 두드려 만들었다.',
+    look: { base: 'vajra', head: 'dugeon', mask: 'beard', skin: '#c88660', hair: '#c84a24', cloth: '#4a2c28', trim: '#ff8a2a', metal: '#e0963a', hat: '#a83420', weapon: 'lid', blade: '#c8642c', back: 'gourd', backColor: '#c89048' },
   },
   {
-    id: 'greta', name: '그레타', title: '서리방패', rarity: 'SR', element: 'water', cls: 'guardian',
+    id: 'greta', name: '설태', title: '서리 해태', rarity: 'SR', element: 'water', cls: 'guardian',
     atk: 0.95, hp: 1.08, def: 1.05, critRate: 0.05, critDmg: 0.5, owned: 'hpPct',
-    skill: { name: '빙벽 돌진', cd: 9, target: 'row', hits: 1, coef: 1.5, shield: 0.12, effects: [{ kind: 'stun', chance: 0.55, dur: 1.5 }], vfx: 'ice' },
+    skill: { name: '해태 들이받기', cd: 9, target: 'row', hits: 1, coef: 1.5, shield: 0.12, effects: [{ kind: 'stun', chance: 0.55, dur: 1.5 }], vfx: 'ice' },
     lore: '북쪽 관문에서 혼자 사흘을 버텼다. 지원군은 오지 않았다.',
-    look: { skin: '#f2d5c4', hair: '#d8e6ee', hairStyle: 'twin', armor: '#40607c', trim: '#c7e4f2', head: 'none', weapon: 'towershield', metal: '#8fc4de' },
+    look: { base: 'vajra', head: 'haetae', skin: '#a9d8e8', hair: '#e4f6ff', cloth: '#2c5c88', trim: '#e8fbff', metal: '#9fd8e8', hat: '#4c94bc', weapon: 'haetaeshield', blade: '#5cb0d0' },
   },
   {
-    id: 'hayak', name: '하야크', title: '바람 떠돌이', rarity: 'SR', element: 'nature', cls: 'swordsman',
+    id: 'hayak', name: '청풍', title: '대숲의 떠돌이', rarity: 'SR', element: 'nature', cls: 'swordsman',
     atk: 1.05, hp: 0.98, def: 0.95, critRate: 0.18, critDmg: 0.55, owned: 'critDmg',
-    skill: { name: '잎새 일섬', cd: 7, target: 'lowest', hits: 1, coef: 2.6, crit: true, effects: [{ kind: 'bleed', chance: 0.8, dur: 4, val: 0.16 }], vfx: 'slash' },
+    skill: { name: '댓잎 일섬', cd: 7, target: 'lowest', hits: 1, coef: 2.6, crit: true, effects: [{ kind: 'bleed', chance: 0.8, dur: 4, val: 0.16 }], vfx: 'slash' },
     lore: '이름 있는 검은 전부 팔았다. 지금 든 것은 이름이 없다.',
-    look: { skin: '#dcae84', hair: '#4d5b34', hairStyle: 'ponytail', armor: '#465a3a', trim: '#d8cf9a', cape: '#6d7c48', head: 'bandana', weapon: 'katana' },
+    look: { base: 'reaper', head: 'sangtu', skin: '#e2b48a', hair: '#24301c', cloth: '#3f7a3c', trim: '#e4f0a8', weapon: 'hwando', blade: '#d0f4c4', tassel: '#38E54D', back: 'cape', backColor: '#5a9a4a' },
   },
   {
-    id: 'serak', name: '세라크', title: '그림자 암살자', rarity: 'SR', element: 'dark', cls: 'swordsman',
+    id: 'serak', name: '흑영', title: '명부에서 지워진 차사', rarity: 'SR', element: 'dark', cls: 'swordsman',
     atk: 1.08, hp: 0.94, def: 0.92, critRate: 0.18, critDmg: 0.65, owned: 'critDmg',
     skill: { name: '두 번째 그림자', cd: 8, target: 'lowest', hits: 2, coef: 1.35, execute: { under: 0.35, bonus: 0.8 }, reset: true, vfx: 'void' },
-    lore: '의뢰서에 자기 이름이 적힌 날 은퇴했다. 의뢰는 아직 유효하다.',
-    look: { skin: '#b9a7b8', hair: '#1f1a2c', hairStyle: 'short', armor: '#2a2438', trim: '#8f6ad0', cape: '#191426', head: 'mask', weapon: 'daggers', metal: '#c9bfe6' },
+    lore: '명부에 자기 이름이 적힌 날 은퇴했다. 명부는 아직 유효하다.',
+    look: { base: 'reaper', head: 'base', skin: '#a9a4c4', hair: '#161226', cloth: '#2a2244', trim: '#a866f0', metal: '#8a5ad0', weapon: 'daggers', blade: '#d0b8ff', tassel: '#B537F2', back: 'cape', backColor: '#3a2468' },
   },
   {
-    id: 'kaz', name: '카즈', title: '번개 권사', rarity: 'SR', element: 'light', cls: 'fighter',
+    id: 'kaz', name: '뇌랑', title: '번개야차', rarity: 'SR', element: 'light', cls: 'fighter',
     atk: 1.04, hp: 1.0, def: 0.98, critRate: 0.14, critDmg: 0.6, owned: 'atkPct',
     skill: { name: '벼락 난무', cd: 7, target: 'random', hits: 6, coef: 0.58, buffs: [{ kind: 'haste', val: 0.4, dur: 5, self: true }], vfx: 'lightning' },
-    lore: '사막 투기장 구십구 연승. 백 번째 상대를 찾아 나왔다.',
-    look: { skin: '#a8703f', hair: '#f1e3b6', hairStyle: 'spiky', armor: '#c89a4a', trim: '#5a3a1e', head: 'goggles', weapon: 'fists', metal: '#e8c26a' },
+    lore: '씨름판 구십구 연승. 백 번째 상대를 찾아 나왔다.',
+    look: { base: 'dokkaebi', head: 'horn2', skin: '#e8a83a', hair: '#fffbe0', cloth: '#3f2c8a', trim: '#ff8a1c', weapon: 'fists', blade: '#ffd24c' },
   },
   {
-    id: 'rowen', name: '로웬', title: '쌍도끼 사냥꾼', rarity: 'SR', element: 'dark', cls: 'fighter',
+    id: 'rowen', name: '묵랑', title: '쌍도끼 추노꾼', rarity: 'SR', element: 'dark', cls: 'fighter',
     atk: 1.08, hp: 0.98, def: 0.92, critRate: 0.14, critDmg: 0.6, owned: 'atkPct',
     skill: { name: '피의 추적', cd: 7, target: 'lowest', hits: 5, coef: 0.66, drain: 0.3, effects: [{ kind: 'bleed', chance: 0.7, dur: 5, val: 0.12 }], vfx: 'blood' },
-    lore: '사냥감이 남긴 피 냄새로 날짜를 센다.',
-    look: { skin: '#caa083', hair: '#6a3f5e', hairStyle: 'wild', armor: '#3b2a40', trim: '#a56bc4', head: 'bandana', weapon: 'axes' },
+    lore: '쫓는 이가 남긴 피 냄새로 날짜를 센다.',
+    look: { base: 'dokkaebi', head: 'wild', mask: 'mustache', skin: '#cca488', hair: '#2a1a34', cloth: '#4a2850', trim: '#d060e0', weapon: 'axes', blade: '#c4b0d8', tassel: '#8a3ab0' },
   },
   {
-    id: 'doto', name: '도토', title: '버섯 드루이드', rarity: 'SR', element: 'nature', cls: 'strategist',
+    id: 'doto', name: '삼동이', title: '백 년 묵은 산삼', rarity: 'SR', element: 'nature', cls: 'strategist',
     atk: 0.95, hp: 1.1, def: 1.05, critRate: 0.06, critDmg: 0.5, owned: 'hpPct',
-    skill: { name: '포자 안개', cd: 9, target: 'all', hits: 2, coef: 0.65, heal: 0.16, effects: [{ kind: 'silence', chance: 0.5, dur: 2.5 }], vfx: 'root' },
+    skill: { name: '삼 향기', cd: 9, target: 'all', hits: 2, coef: 0.65, heal: 0.16, effects: [{ kind: 'silence', chance: 0.5, dur: 2.5 }], vfx: 'root' },
     lore: '숲이 하는 말을 듣는다. 대부분은 불평이다.',
-    look: { skin: '#f3d8b6', hair: '#e7dcc4', hairStyle: 'bob', armor: '#6b7a44', trim: '#f0e2bf', head: 'mushroom', weapon: 'staff', metal: '#d65a4a', robe: true, back: 'pack' },
+    look: { base: 'gumiho', head: 'ginseng', skin: '#f0dca8', hair: '#d8b878', cloth: '#e8d49a', trim: '#7ab84a', weapon: 'staff', metal: '#8ad05a' },
   },
   {
-    id: 'rubio', name: '루비오', title: '화약 연금술사', rarity: 'SR', element: 'fire', cls: 'strategist',
+    id: 'rubio', name: '염초', title: '화약 방술사', rarity: 'SR', element: 'fire', cls: 'strategist',
     atk: 1.05, hp: 0.96, def: 0.95, critRate: 0.08, critDmg: 0.55, owned: 'skillDmg',
-    skill: { name: '불꽃놀이 재고 처분', cd: 9, target: 'all', hits: 2, coef: 0.78, breakShield: 0.2, effects: [{ kind: 'defDown', chance: 0.7, dur: 4, val: 0.18 }], vfx: 'flame' },
+    skill: { name: '꽃불 재고 처분', cd: 9, target: 'all', hits: 2, coef: 0.78, breakShield: 0.2, effects: [{ kind: 'defDown', chance: 0.7, dur: 4, val: 0.18 }], vfx: 'flame' },
     lore: '눈썹은 세 번째 실험 때 사라졌다. 실험은 성공이라고 기록했다.',
-    look: { skin: '#f0c9a4', hair: '#e0562f', hairStyle: 'spiky', armor: '#5a2a4a', trim: '#ffd05a', head: 'tophat', weapon: 'bomb', metal: '#4a3a4e', robe: true, back: 'pack' },
+    look: { base: 'gumiho', head: 'flame', mask: 'mustache', skin: '#f0c69c', hair: '#f0502a', cloth: '#6a2850', trim: '#ffd04a', hat: '#ffd04a', weapon: 'bomb', blade: '#4a4660', back: 'gourd', backColor: '#b8402c' },
   },
   // ── SSR 전설 ────────────────────────
   {
-    id: 'arden', name: '아르덴', title: '뇌명 성기사', rarity: 'SSR', element: 'light', cls: 'guardian',
+    id: 'arden', name: '금강', title: '뇌명 금강역사', rarity: 'SSR', element: 'light', cls: 'guardian',
     atk: 1.05, hp: 1.05, def: 1.1, critRate: 0.08, critDmg: 0.5, owned: 'defPct',
-    skill: { name: '뇌명의 서약', cd: 10, target: 'random', hits: 3, coef: 0.9, shield: 0.18, buffs: [{ kind: 'defUp', val: 0.25, dur: 6 }], vfx: 'beam' },
-    lore: '지킬 왕이 없는 기사단의 마지막 단원. 서약은 여전히 유효하다.',
-    look: { skin: '#f3d3b5', hair: '#e6e0d2', hairStyle: 'short', armor: '#c9ced8', trim: '#f2cd6a', cape: '#3d4c7a', head: 'helm', weapon: 'lance', metal: '#eef2f8' },
+    skill: { name: '뇌명의 서원', cd: 10, target: 'random', hits: 3, coef: 0.9, shield: 0.18, buffs: [{ kind: 'defUp', val: 0.25, dur: 6 }], vfx: 'beam' },
+    lore: '지킬 왕이 없는 사찰의 마지막 역사. 서원은 여전히 유효하다.',
+    look: { base: 'vajra', head: 'base', skin: '#7EA1C4', hair: '#fff4d0', cloth: '#233052', trim: '#D93829', weapon: 'greatclub', back: 'halo', backColor: '#FFD60A' },
   },
   {
-    id: 'morkan', name: '모르칸', title: '흑철 요새', rarity: 'SSR', element: 'dark', cls: 'guardian',
+    id: 'morkan', name: '묵갑', title: '비어 있는 두정갑', rarity: 'SSR', element: 'dark', cls: 'guardian',
     atk: 1.0, hp: 1.1, def: 1.12, critRate: 0.05, critDmg: 0.5, owned: 'hpPct',
     skill: { name: '닫힌 성문', cd: 11, target: 'single', hits: 2, coef: 1.0, buffs: [{ kind: 'taunt', val: 0, dur: 4, self: true }, { kind: 'undying', val: 0, dur: 3, self: true }, { kind: 'thorns', val: 0.4, dur: 4, self: true }], vfx: 'void' },
     lore: '갑옷 안을 본 사람은 없다. 비었다는 소문만 무성하다.',
-    look: { skin: '#8d8494', hair: '#2b2533', hairStyle: 'bald', armor: '#24212c', trim: '#a24bd0', cape: '#3a1c4e', head: 'visor', weapon: 'flail', metal: '#3b3746', bulky: true },
+    look: { base: 'vajra', head: 'horn3', mask: 'veil', skin: '#2c2438', hair: '#1a1424', cloth: '#282038', trim: '#5a3a80', metal: '#a050e0', hat: '#3a3050', weapon: 'flail', blade: '#5a5074', back: 'cape', backColor: '#5c1c80' },
   },
   {
-    id: 'belisa', name: '벨리사', title: '흑장미 검무희', rarity: 'SSR', element: 'dark', cls: 'swordsman',
+    id: 'belisa', name: '월하', title: '흑모란 검무희', rarity: 'SSR', element: 'dark', cls: 'swordsman',
     atk: 1.08, hp: 0.95, def: 0.95, critRate: 0.22, critDmg: 0.7, owned: 'critDmg',
-    skill: { name: '장미 폭풍', cd: 8, target: 'random', hits: 6, coef: 0.7, detonate: { kind: 'bleed', mult: 0.7 }, effects: [{ kind: 'bleed', chance: 0.5, dur: 5, val: 0.15 }], vfx: 'blood' },
-    lore: '무대에서 은퇴한 적 없다. 관객이 살아 돌아가지 못할 뿐이다.',
-    look: { skin: '#f1d6d0', hair: '#2a1a2e', hairStyle: 'twin', armor: '#5a1838', trim: '#e0567a', cape: '#2b0f22', head: 'mask', weapon: 'rapier', metal: '#e9b8c6' },
+    skill: { name: '모란 폭풍', cd: 8, target: 'random', hits: 6, coef: 0.7, detonate: { kind: 'bleed', mult: 0.7 }, effects: [{ kind: 'bleed', chance: 0.5, dur: 5, val: 0.15 }], vfx: 'blood' },
+    lore: '무대에서 은퇴한 적 없다. 구경꾼이 살아 돌아가지 못할 뿐이다.',
+    look: { base: 'gumiho', head: 'jokduri', mask: 'veil', skin: '#f8dcd8', hair: '#1e1024', cloth: '#8a1448', trim: '#ff5a92', metal: '#ff9ac0', hat: '#3a0c2c', weapon: 'daggers', blade: '#ffc4dc', tassel: '#F42C56', back: 'cape', backColor: '#5a0c34' },
   },
   {
-    id: 'targon', name: '타르곤', title: '용암 주먹', rarity: 'SSR', element: 'fire', cls: 'fighter',
+    id: 'targon', name: '적두', title: '업화 야차', rarity: 'SSR', element: 'fire', cls: 'fighter',
     atk: 1.08, hp: 1.05, def: 1.0, critRate: 0.1, critDmg: 0.55, owned: 'atkPct',
     skill: { name: '화산 연타', cd: 8, target: 'single', hits: 7, coef: 0.58, ramp: 0.09, effects: [{ kind: 'burn', chance: 0.35, dur: 5, val: 0.2 }], vfx: 'flame' },
     lore: '분화구 바닥에서 태어났다는 소문을 부정하지 않는다.',
-    look: { skin: '#b56b4a', hair: '#2b1b1b', hairStyle: 'spiky', armor: '#472019', trim: '#ff6a2a', head: 'horns', weapon: 'fists', metal: '#ff7a2f', bulky: true },
+    look: { base: 'vajra', head: 'horn2', skin: '#d84a28', hair: '#1c1014', cloth: '#3a1410', trim: '#ff9a2a', metal: '#ffb52e', weapon: 'fists', blade: '#ff7a1c', back: 'flags', backColor: '#c8301c' },
   },
   {
-    id: 'torben', name: '토르벤', title: '뇌격 투사', rarity: 'SSR', element: 'light', cls: 'fighter',
+    id: 'torben', name: '뇌공', title: '벼락 북잡이', rarity: 'SSR', element: 'light', cls: 'fighter',
     atk: 1.08, hp: 1.02, def: 1.0, critRate: 0.12, critDmg: 0.6, owned: 'atkPct',
     skill: { name: '번개 사슬', cd: 8, target: 'single', hits: 4, coef: 0.8, chain: { count: 3, coef: 0.9 }, buffs: [{ kind: 'haste', val: 0.15, dur: 5 }], vfx: 'lightning' },
     lore: '벼락을 피해 달리다 앞질렀다. 그 뒤로 벼락이 따라다닌다.',
-    look: { skin: '#e3b48c', hair: '#ffe27a', hairStyle: 'wild', armor: '#2f4f8a', trim: '#ffe27a', head: 'horns', weapon: 'hammer', metal: '#bcd4ff', beard: '#ffe27a', bulky: true, back: 'quiver' },
+    look: { base: 'dokkaebi', head: 'flame', mask: 'foureyes', skin: '#e8b484', hair: '#ffe25a', cloth: '#2c4ca0', trim: '#ffd60a', hat: '#c8702a', weapon: 'mallet', tassel: '#3a6ad8', back: 'drums', backColor: '#c83a2c' },
   },
   {
-    id: 'isolde', name: '이졸데', title: '빙벽의 마녀', rarity: 'SSR', element: 'water', cls: 'strategist',
+    id: 'isolde', name: '설화', title: '백면 구미호', rarity: 'SSR', element: 'water', cls: 'strategist',
     atk: 1.05, hp: 1.0, def: 1.0, critRate: 0.1, critDmg: 0.6, owned: 'skillDmg',
-    skill: { name: '절대영도', cd: 11, target: 'all', hits: 1, coef: 2.4, effects: [{ kind: 'stun', chance: 0.5, dur: 1.8 }], vfx: 'ice' },
+    skill: { name: '만년설', cd: 11, target: 'all', hits: 1, coef: 2.4, effects: [{ kind: 'stun', chance: 0.5, dur: 1.8 }], vfx: 'ice' },
     lore: '여름을 한 번도 본 적이 없다. 보고 싶지 않다고 말한다.',
-    look: { skin: '#eee0ea', hair: '#9fc4ea', hairStyle: 'long', armor: '#2c3f78', trim: '#cfe6ff', head: 'witchhat', weapon: 'staff', metal: '#a9e2ff', robe: true },
+    look: { base: 'gumiho', head: 'base', skin: '#fbe8e4', hair: '#FFFDF7', cloth: '#2c6cb0', trim: '#2CE6D8', metal: '#bff4ff', weapon: 'fan', blade: '#a8ecff', tassel: '#2CE6D8', back: 'tails', backColor: '#e4f8ff' },
   },
   // ── UR 신화 ────────────────────────
   {
-    id: 'silvar', name: '실바르', title: '세계수의 수호자', rarity: 'UR', element: 'nature', cls: 'guardian',
+    id: 'silvar', name: '단목', title: '걸어 나온 신단수', rarity: 'UR', element: 'nature', cls: 'guardian',
     atk: 1.05, hp: 1.12, def: 1.1, critRate: 0.05, critDmg: 0.5, owned: 'defPct',
     skill: { name: '뿌리의 품', cd: 11, target: 'all', hits: 1, coef: 1.2, shield: 0.2, cleanse: true, effects: [{ kind: 'stun', chance: 0.35, dur: 1.5 }], buffs: [{ kind: 'regen', val: 0.02, dur: 6 }], vfx: 'root' },
     lore: '천 년을 서 있었고, 이번에 처음 걸었다.',
-    look: { skin: '#b98d62', hair: '#5d7f34', hairStyle: 'wild', armor: '#4c3a24', trim: '#a5d15f', cape: '#2f4a20', head: 'antlers', weapon: 'towershield', metal: '#6d8f3c', beard: '#6f9440', bulky: true },
+    look: { base: 'vajra', head: 'antler', mask: 'beard', skin: '#b88a58', hair: '#7ab84a', cloth: '#3c5a24', trim: '#a8e05a', metal: '#c8e070', hat: '#8a5c30', weapon: 'treeshield', blade: '#b08048', back: 'cape', backColor: '#2c6a34' },
   },
   {
-    id: 'reivine', name: '레이바인', title: '천공의 심판자', rarity: 'UR', element: 'light', cls: 'swordsman',
+    id: 'reivine', name: '벽라', title: '낙뢰의 심판자', rarity: 'UR', element: 'light', cls: 'swordsman',
     atk: 1.12, hp: 1.0, def: 1.05, critRate: 0.18, critDmg: 0.8, owned: 'atkPct',
     skill: { name: '낙뢰 심판', cd: 9, target: 'all', hits: 3, coef: 1.05, effects: [{ kind: 'defDown', chance: 0.6, dur: 5, val: 0.25 }], buffs: [{ kind: 'sureCrit', val: 0, dur: 2.5 }], vfx: 'lightning' },
     lore: '하늘에서 떨어진 것인지 내려온 것인지, 본인은 답을 피한다.',
-    look: { skin: '#f8e2cc', hair: '#fff0b8', hairStyle: 'long', armor: '#f1ead9', trim: '#e2a93c', cape: '#d8b45a', head: 'halo', weapon: 'greatsword', metal: '#fff3c4', back: 'wings' },
+    look: { base: 'reaper', head: 'helm', skin: '#fbe4c8', hair: '#fff0b0', cloth: '#f4ecd8', trim: '#ffb81c', metal: '#ffd60a', hat: '#f8d860', weapon: 'wolgeom', blade: '#fff4b8', tassel: '#FFD60A', back: 'wings', backColor: '#ffd84a' },
   },
   {
-    id: 'elkarion', name: '엘카리온', title: '불사조 검성', rarity: 'UR', element: 'fire', cls: 'swordsman',
+    id: 'elkarion', name: '해오', title: '삼족오 검선', rarity: 'UR', element: 'fire', cls: 'swordsman',
     atk: 1.12, hp: 1.04, def: 1.02, critRate: 0.16, critDmg: 0.75, owned: 'atkPct',
-    skill: { name: '재의 귀환', cd: 10, target: 'row', hits: 3, coef: 1.35, revive: 0.35, drain: 0.15, effects: [{ kind: 'burn', chance: 0.8, dur: 5, val: 0.2 }], buffs: [{ kind: 'undying', val: 0, dur: 3.5, self: true }], vfx: 'flame' },
+    skill: { name: '업화 환생', cd: 10, target: 'row', hits: 3, coef: 1.35, revive: 0.35, drain: 0.15, effects: [{ kind: 'burn', chance: 0.8, dur: 5, val: 0.2 }], buffs: [{ kind: 'undying', val: 0, dur: 3.5, self: true }], vfx: 'flame' },
     lore: '일곱 번 죽었고 여덟 번 일어났다. 셈이 맞지 않는 이유는 말해 주지 않는다.',
-    look: { skin: '#f6d2b0', hair: '#ff7a2f', hairStyle: 'long', armor: '#8a1f2a', trim: '#ffc95a', cape: '#c23a1c', head: 'circlet', weapon: 'greatsword', metal: '#ffb060', back: 'wings' },
+    look: { base: 'reaper', head: 'samjoko', skin: '#fbd4ac', hair: '#ff6a1c', cloth: '#c0241c', trim: '#ffd24c', metal: '#ffc02e', hat: '#8c1424', weapon: 'sainsword', blade: '#ffc88a', tassel: '#FF5722', back: 'wings', backColor: '#ff5722' },
   },
   {
-    id: 'nasra', name: '나스라', title: '빙해의 창', rarity: 'UR', element: 'water', cls: 'fighter',
+    id: 'nasra', name: '아라', title: '용궁의 마지막 창', rarity: 'UR', element: 'water', cls: 'fighter',
     atk: 1.1, hp: 1.05, def: 1.0, critRate: 0.15, critDmg: 0.7, owned: 'hpPct',
     skill: { name: '삼중 해일', cd: 8, target: 'all', hits: 4, coef: 0.7, effects: [{ kind: 'slow', chance: 0.5, dur: 4, val: 0.25 }], buffs: [{ kind: 'atkUp', val: 0.2, dur: 5 }], vfx: 'wave' },
-    lore: '가라앉은 도시의 마지막 창병. 비가 오면 노래를 부른다.',
-    look: { skin: '#8f5f48', hair: '#2fa8b8', hairStyle: 'long', armor: '#125a6e', trim: '#ffd27a', cape: '#0d3f58', head: 'circlet', weapon: 'trident', metal: '#ffd98a' },
+    lore: '가라앉은 용궁의 마지막 창잡이. 비가 오면 노래를 부른다.',
+    look: { base: 'dokkaebi', head: 'coral', skin: '#f0c8b0', hair: '#1c9cb0', cloth: '#0c6078', trim: '#ffd27a', metal: '#ffd98a', weapon: 'trident', blade: '#a8f8f0', back: 'cape', backColor: '#0c4870' },
   },
   {
-    id: 'orpheon', name: '오르페온', title: '심연의 책략가', rarity: 'UR', element: 'dark', cls: 'strategist',
+    id: 'orpheon', name: '묵현', title: '황천의 책사', rarity: 'UR', element: 'dark', cls: 'strategist',
     atk: 1.12, hp: 1.0, def: 1.0, critRate: 0.12, critDmg: 0.7, owned: 'skillDmg',
-    skill: { name: '심연 개방', cd: 10, target: 'all', hits: 4, coef: 0.82, hasten: 1.5, effects: [{ kind: 'silence', chance: 0.6, dur: 3 }, { kind: 'stun', chance: 0.2, dur: 1.5 }], vfx: 'void' },
-    lore: '백 수 앞을 읽는다. 읽지 못한 단 한 수 때문에 심연에 떨어졌다.',
-    look: { skin: '#cfc4dc', hair: '#3a2a5e', hairStyle: 'long', armor: '#241a3a', trim: '#b07be0', cape: '#160f26', head: 'crown', weapon: 'orb', metal: '#c89aff', robe: true },
+    skill: { name: '황천 개방', cd: 10, target: 'all', hits: 4, coef: 0.82, hasten: 1.5, effects: [{ kind: 'silence', chance: 0.6, dur: 3 }, { kind: 'stun', chance: 0.2, dur: 1.5 }], vfx: 'void' },
+    lore: '백 수 앞을 읽는다. 읽지 못한 단 한 수 때문에 황천에 떨어졌다.',
+    look: { base: 'gumiho', head: 'myeonryu', mask: 'mustache', skin: '#d8cce4', hair: '#241640', cloth: '#2c1850', trim: '#c07aff', metal: '#e0b0ff', hat: '#120c24', weapon: 'scroll', back: 'halo', backColor: '#8a3ad8' },
   },
 ];
 

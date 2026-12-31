@@ -14,7 +14,7 @@ export interface ElementDef {
 
 export const ELEMENTS: Record<ElementId, ElementDef> = {
   fire: {
-    id: 'fire', name: '화염', color: '#ff7a3d', deep: '#6b1f12', synergyName: '들불',
+    id: 'fire', name: '업화', color: '#ff5722', deep: '#6b1f12', synergyName: '들불',
     synergy: [
       { count: 2, mods: { atkPct: 0.1 } },
       { count: 3, mods: { atkPct: 0.18, dotDmg: 0.2 } },
@@ -22,7 +22,7 @@ export const ELEMENTS: Record<ElementId, ElementDef> = {
     ],
   },
   water: {
-    id: 'water', name: '냉기', color: '#5cb8e6', deep: '#143a5c', synergyName: '결빙',
+    id: 'water', name: '빙옥', color: '#2ce6d8', deep: '#0a4650', synergyName: '결빙',
     synergy: [
       { count: 2, mods: { hpPct: 0.12 } },
       { count: 3, mods: { hpPct: 0.2, cdr: 0.08 } },
@@ -30,7 +30,7 @@ export const ELEMENTS: Record<ElementId, ElementDef> = {
     ],
   },
   nature: {
-    id: 'nature', name: '대지', color: '#8cc152', deep: '#26451c', synergyName: '뿌리내림',
+    id: 'nature', name: '청목', color: '#38e54d', deep: '#0f4a1e', synergyName: '뿌리내림',
     synergy: [
       { count: 2, mods: { defPct: 0.15 } },
       { count: 3, mods: { defPct: 0.25, healPower: 0.2 } },
@@ -38,7 +38,7 @@ export const ELEMENTS: Record<ElementId, ElementDef> = {
     ],
   },
   light: {
-    id: 'light', name: '번개', color: '#f4d06a', deep: '#5c4313', synergyName: '뇌명',
+    id: 'light', name: '벽력', color: '#ffd60a', deep: '#5a4206', synergyName: '뇌명',
     synergy: [
       { count: 2, mods: { critDmg: 0.2 } },
       { count: 3, mods: { critDmg: 0.35, shieldPower: 0.2 } },
@@ -46,7 +46,7 @@ export const ELEMENTS: Record<ElementId, ElementDef> = {
     ],
   },
   dark: {
-    id: 'dark', name: '심연', color: '#b07be0', deep: '#371c52', synergyName: '월식',
+    id: 'dark', name: '야차', color: '#b537f2', deep: '#3a0f5c', synergyName: '월식',
     synergy: [
       { count: 2, mods: { critRate: 0.08 } },
       { count: 3, mods: { critRate: 0.12, lifesteal: 0.04 } },
@@ -59,7 +59,7 @@ export const ELEMENT_IDS = Object.keys(ELEMENTS) as ElementId[];
 
 /** 다섯 속성을 모두 다르게 편성했을 때의 시너지 */
 export const RAINBOW_SYNERGY: { name: string; mods: Mods } = {
-  name: '오색 공명',
+  name: '오행 공명',
   mods: { atkPct: 0.14, hpPct: 0.14, defPct: 0.14 },
 };
 

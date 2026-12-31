@@ -6,7 +6,7 @@ export type ChatChannel = 'all' | 'guild' | 'system';
 export interface ChatMessage {
   id: number;
   channel: ChatChannel;
-  /** 가상 유저 번호. 단원·나·시스템은 null */
+  /** 가상 유저 번호. 문파원·나·시스템은 null */
   user: number | null;
   name: string;
   text: string;

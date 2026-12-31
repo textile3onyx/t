@@ -3,12 +3,12 @@ import type { ModKey, Mods } from './mods';
 
 export type RelicFamily = 'figurine' | 'ancient';
 export type RelicGrade = 'R' | 'SR' | 'SSR' | 'UR';
-export const FAMILY_NAME: Record<RelicFamily, string> = { figurine: '어처구니', ancient: '고대의 유물' };
+export const FAMILY_NAME: Record<RelicFamily, string> = { figurine: '어처구니', ancient: '고대의 신물' };
 
 export interface RelicDef {
   id: string;
   grade: RelicGrade;
-  /** 지붕을 지키는 어처구니인지, 폐허에서 나온 유물인지. 장착 칸은 가리지 않는다. */
+  /** 지붕을 지키는 어처구니인지, 폐허에서 나온 신물인지. 장착 칸은 가리지 않는다. */
   family: RelicFamily;
   name: string;
   desc: string;
@@ -21,13 +21,13 @@ export interface RelicDef {
   perLevel: number;
 }
 
-/** 프리셋마다 유물 세 개를 장착한다. 효과는 파티 전체에 걸린다. */
+/** 프리셋마다 신물 세 개를 장착한다. 효과는 파티 전체에 걸린다. */
 export const RELIC_SLOTS = 3;
 
 export const RELICS: readonly RelicDef[] = [
-  { id: 'r2', grade: 'R', family: 'ancient', name: '녹슨 왕관', desc: '왕의 무게만큼 무겁게 벤다', icon: 'crown', color: '#ffbf5a', base: { atkPct: 0.05 }, perLevel: 0.12 },
+  { id: 'r2', grade: 'R', family: 'ancient', name: '녹슨 금관', desc: '왕의 무게만큼 무겁게 벤다', icon: 'crown', color: '#ffbf5a', base: { atkPct: 0.05 }, perLevel: 0.12 },
   { id: 'r4', grade: 'R', family: 'ancient', name: '돌이 된 심장', desc: '한 번은 다시 뛴다', icon: 'heart', color: '#ff6b7d', base: { hpPct: 0.06, dmgReduce: 0.006 }, perLevel: 0.1 },
-  { id: 'n1', grade: 'R', family: 'ancient', name: '이 빠진 솥뚜껑', desc: '방패보다 먼저 만들어진 방패', icon: 'pot', color: '#b9bfca', base: { defPct: 0.08 }, perLevel: 0.12 },
+  { id: 'n1', grade: 'R', family: 'ancient', name: '이 빠진 솥뚜껑', desc: '갑주보다 먼저 만들어진 갑주', icon: 'pot', color: '#b9bfca', base: { defPct: 0.08 }, perLevel: 0.12 },
   { id: 'n2', grade: 'R', family: 'ancient', name: '젖은 부싯돌', desc: '마르기만 하면 꺼지지 않는다', icon: 'flint', color: '#ff9a4a', base: { dotDmg: 0.1, skillBurn: 0.05 }, perLevel: 0.09 },
   { id: 'f4', grade: 'R', family: 'figurine', name: '물 뿜는 거북', desc: '불을 끄고 숨을 고른다', icon: 'turtle', color: '#6fb4e6', base: { hpPct: 0.04, healPower: 0.1 }, perLevel: 0.1 },
   { id: 'f2', grade: 'R', family: 'figurine', name: '삿갓 스님', desc: '먼저 맞고 나중에 웃는다', icon: 'monk', color: '#f0c96a', base: { startShield: 0.06, shieldPower: 0.05 }, perLevel: 0.1 },
@@ -47,7 +47,7 @@ export const RELICS: readonly RelicDef[] = [
 export const RELIC_MAP: ReadonlyMap<string, RelicDef> = new Map(RELICS.map((r) => [r.id, r]));
 export const RELIC_MAX = 50;
 
-/** 확률·감소율처럼 무한히 커지면 안 되는 효과의 유물 1개당 상한 */
+/** 확률·감소율처럼 무한히 커지면 안 되는 효과의 신물 1개당 상한 */
 const RELIC_CAP: Partial<Record<ModKey, number>> = {
   chainChance: 0.45, counterRate: 0.2, critRate: 0.16, cdr: 0.12, dmgReduce: 0.06, atkSpeed: 0.18, startShield: 0.4,
   lifesteal: 0.08, extraHit: 0.2, revive: 1,
@@ -69,11 +69,11 @@ export function relicCost(level: number): number {
   return Math.ceil(5 + level * 4 + level * level * 0.6);
 }
 
-/** 이미 가진 유물이 트로피로 또 나오면 대신 받는 고대의 기억 */
+/** 이미 가진 신물이 트로피로 또 나오면 대신 받는 고대의 기억 */
 export const RELIC_OVERFLOW: Record<RelicGrade, number> = { R: 8, SR: 15, SSR: 40, UR: 120 };
 
 // ── 트로피 ─────────────────────────────────────────────────
-/** 유물은 뽑지 않는다. 챕터 보스 최초 토벌과 던전 단계 최초 클리어에 하나씩 걸려 있다. */
+/** 신물은 뽑지 않는다. 챕터 보스 최초 토벌과 던전 단계 최초 클리어에 하나씩 걸려 있다. */
 export type TrophySource = { kind: 'chapter'; chapter: number } | { kind: 'dungeon'; dungeon: DungeonId; level: number };
 
 const chapter = (n: number): TrophySource => ({ kind: 'chapter', chapter: n });

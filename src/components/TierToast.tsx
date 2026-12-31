@@ -18,7 +18,7 @@ export function TierToast() {
       <div
         key={tier}
         className="tier-up flex items-center gap-3 rounded-2xl px-5 py-2.5 shadow-[0_14px_36px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,240,210,0.4)]"
-        style={{ background: `linear-gradient(100deg, ${def.colors[1]}, #1c1319 58%, ${def.colors[1]})` }}
+        style={{ background: `linear-gradient(100deg, ${def.colors[1]}, #0e1321 58%, ${def.colors[1]})` }}
       >
         <TierBadge tier={tier} size={46} />
         <span className="leading-tight">

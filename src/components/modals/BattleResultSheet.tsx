@@ -7,7 +7,7 @@ import { Button } from '../ui/Button';
 import { Confetti } from '../ui/Confetti';
 import { Sheet } from '../ui/Sheet';
 
-const LOSE_TIP = { dungeon: '기믹에 맞는 직업을 보스·던전덱에 넣고 다시 도전하세요. 열쇠는 그대로입니다.', arena: '결투장덱의 진형과 유물을 바꿔 보세요.', trial: '1번 슬롯 장비와 골드 단련을 올린 뒤 다시 도전하세요. 도전 횟수 제한은 없습니다.', raid: '' } as const;
+const LOSE_TIP = { dungeon: '기믹에 맞는 직업을 보스·던전덱에 넣고 다시 도전하세요. 열쇠는 그대로입니다.', arena: '결투장덱의 진형과 신물을 바꿔 보세요.', trial: '1번 슬롯 장비와 엽전 단련을 올린 뒤 다시 도전하세요. 도전 횟수 제한은 없습니다.', raid: '' } as const;
 
 export function BattleResultSheet() {
   const result = useUi((s) => s.result);
@@ -35,11 +35,11 @@ function ResultBody({ result }: { result: BattleResult }) {
         </div>
       }
     >
-      <p className={`animate-pop py-2 text-center font-display text-4xl font-extrabold ${result.won ? 'text-gold' : 'text-blood'}`}>{result.raid ? `기사단 ${result.raid.place}위` : result.won ? '승리' : '패배'}</p>
+      <p className={`animate-pop py-2 text-center font-display text-4xl font-extrabold ${result.won ? 'text-gold' : 'text-blood'}`}>{result.raid ? `문파 ${result.raid.place}위` : result.won ? '승리' : '패배'}</p>
       {result.raid && result.raid.place < result.raid.before && <p className="-mt-1 text-center text-sm font-bold text-patina">▲ {result.raid.before - result.raid.place}계단 상승</p>}
       {result.raid?.place === 1 && result.raid.before > 1 && <Confetti />}
       {result.lines.length > 0 && (
-        <dl className="mt-2 rounded-xl bg-soot-800 px-4">
+        <dl className="mt-2 oriental-card px-4">
           {result.lines.map((l) => (
             <div key={l.label} className="flex justify-between border-t border-soot-700 py-2.5 text-[15px] first:border-0">
               <dt className="text-bone-dim">{l.label}</dt>

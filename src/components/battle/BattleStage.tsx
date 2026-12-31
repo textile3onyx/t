@@ -75,7 +75,7 @@ function BossHud() {
   const hud = useUi((s) => s.hud);
   const special = hud.mode !== 'boss';
   const raid = hud.mode === 'raid';
-  // 고대룡은 쓰러지지 않으므로 체력 대신 남은 시간을 보여 준다.
+  // 흑이무기는 쓰러지지 않으므로 체력 대신 남은 시간을 보여 준다.
   const gauge = raid ? Math.min(1, hud.timeLeft / RAID.time) : hud.foeHp;
   const f = useFormat();
   return (

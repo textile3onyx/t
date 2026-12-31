@@ -2,7 +2,7 @@ import { pixelBuffer } from './pixel';
 
 /**
  * 화면 전체를 쓰는 도트 장면(소환진, 등장 컷신)의 공통 틀.
- * 도트 하나를 unit(CSS 픽셀)에 가장 가까운 기기 픽셀 정수배로 잡고, 작은 버퍼에 그린 뒤 한 번에 키운다.
+ * 도트 하나를 unit(CSS 픽셀)에 가장 가까운 기기 픽셀 정수배로 잡는다. 좌표는 도트 단위이고 버퍼는 기기 해상도라 시트 그림도 또렷하다.
  * frame이 false를 돌려주면 멈춘다. 돌려준 함수를 부르면 바로 멈춘다.
  */
 export function runStage(
@@ -19,7 +19,8 @@ export function runStage(
   screen.imageSmoothingEnabled = false;
   const w = Math.max(1, Math.ceil(canvas.width / px));
   const h = Math.max(1, Math.ceil(canvas.height / px));
-  const { canvas: small, ctx } = pixelBuffer(w, h);
+  const { canvas: scene, ctx } = pixelBuffer(w * px, h * px);
+  ctx.setTransform(px, 0, 0, px, 0, 0);
   let raf = 0;
   let last = performance.now();
   const loop = (now: number) => {
@@ -27,8 +28,8 @@ export function runStage(
     last = now;
     const shake = frame(ctx, w, h, dt);
     if (shake === false) return;
-    screen.drawImage(small, 0, 0, w * px, h * px);
-    if (shake.x || shake.y) screen.drawImage(small, Math.round(shake.x) * px, Math.round(shake.y) * px, w * px, h * px);
+    screen.drawImage(scene, 0, 0);
+    if (shake.x || shake.y) screen.drawImage(scene, Math.round(shake.x) * px, Math.round(shake.y) * px);
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);

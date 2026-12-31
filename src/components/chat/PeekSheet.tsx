@@ -22,10 +22,10 @@ export function PeekSheet() {
   return (
     <Sheet title={p.user.name} onClose={close}>
       <div className="flex items-stretch gap-3">
-        <div className="relative grid w-[132px] shrink-0 place-items-end overflow-hidden rounded-xl" style={{ background: `radial-gradient(circle at 50% 40%, ${el.glow ?? el.capeTrim ?? '#c86a3a'}55, transparent 66%), linear-gradient(180deg, #3a2030, #150f17)` }}>
+        <div className="relative grid w-[132px] shrink-0 place-items-end overflow-hidden rounded-xl" style={{ background: `radial-gradient(circle at 50% 40%, ${el.glow ?? '#ff5722'}55, transparent 66%), linear-gradient(180deg, #18223f, #080c1a)` }}>
           <HeroArt id={LEADER_ID} full look={p.look} className="h-[140px] w-full object-contain" />
         </div>
-        <dl className="flex min-w-0 flex-1 flex-col justify-between rounded-xl bg-soot-800 px-3.5 py-2.5 text-sm">
+        <dl className="flex min-w-0 flex-1 flex-col justify-between oriental-card px-3.5 py-2.5 text-sm">
           {[['칭호', p.user.title], ['레벨', `Lv.${p.level}`], ['진행', `스테이지 ${p.stage}`]].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-2"><dt className="shrink-0 text-bone-dim">{k}</dt><dd className="truncate font-bold">{v}</dd></div>
           ))}

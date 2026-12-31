@@ -152,7 +152,7 @@ function Tour({ tutorial }: { tutorial: Tutorial }) {
             <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-bone px-4 py-3 text-soot-950 shadow-[0_10px_28px_rgba(0,0,0,0.55)]">
               <p className="text-[15px] leading-relaxed font-semibold">{step.text}</p>
               <div className="mt-1.5 flex items-center justify-between text-[13px]">
-                <button type="button" className="pointer-events-auto relative -ml-2 min-h-9 rounded-lg px-2 text-[#6b5a52] underline-offset-2 hover:underline" onClick={() => finish(tutorial.id)}>안내 건너뛰기</button>
+                <button type="button" className="pointer-events-auto relative -ml-2 min-h-9 rounded-lg px-2 text-[#374b86] underline-offset-2 hover:underline" onClick={() => finish(tutorial.id)}>안내 건너뛰기</button>
                 <span className="font-extrabold text-ember-deep">{tap ? '눌러서 계속' : '강조된 곳을 누르세요'}</span>
               </div>
             </div>

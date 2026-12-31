@@ -55,7 +55,7 @@ export function HeroSheet({ id, onClose }: { id: string; onClose: () => void }) 
         </Button>
       }
     >
-      <div className="flex gap-3 rounded-xl p-3" style={{ background: `radial-gradient(circle at 22% 40%, ${el.color}44, transparent 60%), linear-gradient(110deg, ${el.deep}, #1a141b 80%)` }}>
+      <div className="flex gap-3 rounded-xl p-3" style={{ background: `radial-gradient(circle at 22% 40%, ${el.color}44, transparent 60%), linear-gradient(110deg, ${el.deep}, #0e1321 80%)` }}>
         <div className="relative size-28 shrink-0" style={{ filter: state ? undefined : 'grayscale(1) brightness(0.5)' }}>
           <HeroArt key={star} id={id} full className="absolute inset-0 size-full animate-pop" />
         </div>
@@ -79,7 +79,7 @@ export function HeroSheet({ id, onClose }: { id: string; onClose: () => void }) 
       )}
       {replay && <CutsceneReplay id={id} onClose={() => setReplay(false)} />}
 
-      <section className="mt-3 rounded-xl bg-soot-800 p-3">
+      <section className="mt-3 oriental-card p-3">
         <h3 className="text-sm font-bold">보유 효과</h3>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
           <span className={state ? 'text-patina' : 'text-bone-mute'}>{modText(hero.owned, ownedValue(hero, star))}</span>
@@ -96,14 +96,14 @@ export function HeroSheet({ id, onClose }: { id: string; onClose: () => void }) 
         </p>
       </section>
 
-      <section className="mt-2 rounded-xl bg-soot-800 p-3">
+      <section className="mt-2 oriental-card p-3">
         <h3 className="flex items-baseline justify-between text-sm font-bold">
           {hero.skill.name}
           <span className="text-xs font-semibold text-bone-mute">쿨타임 {hero.skill.cd}초</span>
         </h3>
         <p className="mt-1 text-sm leading-relaxed text-bone-dim">{describeSkill(hero.skill)}</p>
       </section>
-      <section className="mt-2 rounded-xl bg-soot-800 p-3">
+      <section className="mt-2 oriental-card p-3">
         <h3 className="text-sm font-bold">{cls.passiveName}</h3>
         <p className="mt-1 text-sm leading-relaxed text-bone-dim">{cls.passive}</p>
       </section>

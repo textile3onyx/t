@@ -1,6 +1,6 @@
 import { ARENA_START, ARENA_TRIES } from '../data/arena';
 import { DAILY_KEYS } from '../data/dungeons';
-import { ANVIL_MAX, PART_IDS, type PartId } from '../data/equipment';
+import { ANVIL_MAX, PART_IDS, PARTS, titleOf, type Equip, type PartId } from '../data/equipment';
 import { FEATURE_IDS, featuresAt, openSlots } from '../data/features';
 import { COOP_CHESTS, CREST_COLORS, CRESTS, GUILD_SKILL_MAX } from '../data/guild';
 import { HERO_MAP, LEADER_ID, MAX_STAR } from '../data/heroes';
@@ -212,6 +212,11 @@ function restoreSkins(v: unknown, gear: readonly SlotGear[], pending: SaveState[
   return [...own];
 }
 
+const isEquip = (v: unknown): v is Equip => isRecord(v) && typeof v.name === 'string' && typeof v.part === 'string' && v.part in PARTS && Number.isFinite(v.grade);
+
+/** 옛 이름의 장비에 지금 세계관의 이름을 붙인다. 등급·능력치·부 옵션은 건드리지 않는다. */
+const renamed = (item: Equip): Equip => ({ ...item, name: titleOf(item) });
+
 export const SAVE_VERSION = 5;
 
 /**
@@ -261,11 +266,11 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
     const src = record(gear[i]);
     const enhance = record(src.enhance);
     return {
-      items: record(src.items) as SlotGear['items'],
+      items: Object.fromEntries(Object.entries(record(src.items)).flatMap(([part, item]) => (isEquip(item) ? [[part, renamed(item)]] : []))) as SlotGear['items'],
       enhance: Object.fromEntries(PART_IDS.map((p) => [p, num(enhance[p], g.enhance[p])])) as SlotGear['enhance'],
     };
   });
-  const pending = isRecord(s.pending) ? (s.pending as unknown as SaveState['pending']) : null;
+  const pending = isEquip(s.pending) ? renamed(s.pending) : null;
   const skins = restoreSkins(s.skins, slots, pending);
   const wear = (p: keyof Worn) => {
     const id = worn[p];
@@ -302,7 +307,7 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
     boxesOpened: num(s.boxesOpened, 0),
     pending,
     autoForge: {
-      // 접속하자마자 상자를 쓰지 않도록 자동 단조는 항상 꺼진 채로 시작한다.
+      // 접속하자마자 보따리를 쓰지 않도록 자동 벼리기는 항상 꺼진 채로 시작한다.
       on: false,
       gradeOn: bool(auto.gradeOn, base.autoForge.gradeOn),
       grade: Math.floor(num(auto.grade, base.autoForge.grade, 0, 6)),
@@ -333,7 +338,7 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
       tierClaimed: num(arena.tierClaimed, 0),
     },
     unlocked,
-    // v4에서 생긴 기사단은 이미 조건을 넘긴 세이브에도 한 번 알려 준다.
+    // v4에서 생긴 문파는 이미 조건을 넘긴 세이브에도 한 번 알려 준다.
     celebrate: FEATURE_IDS.filter((id) => (strings(s.celebrate).includes(id) || (version < 4 && id === 'guild')) && unlocked.includes(id)),
     tutorials: restoreTutorials(s.tutorials, version, unlocked),
     guide: restoreGuide(s.guide, (index) => makeGuide(index, { stage, counters, unlocked, keys: DAILY_KEYS, tries: ARENA_TRIES, raids: 0 })),

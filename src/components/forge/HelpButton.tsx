@@ -9,22 +9,22 @@ import { useUi } from '@/store/uiStore';
 
 const wait = (ms: number) => (ms >= 3600_000 ? `${Math.ceil(ms / 3600_000)}시간` : `${Math.max(1, Math.ceil(ms / 60_000))}분`);
 
-/** 모루 승급을 기사단에 부탁한다. 단원이 한 명씩 와서 승급 시간의 1%씩 줄여 준다. */
+/** 화로 승급을 문파에 부탁한다. 문파원이 한 명씩 와서 승급 시간의 1%씩 줄여 준다. */
 export function HelpButton({ compact = false }: { compact?: boolean }) {
   const now = useNow();
   const joined = useGame((s) => s.guild.id !== null);
   const rest = useGame((s) => helpWait(s, now));
   const helpers = useGame((s) => helpersOf(s).length);
   const done = useGame((s) => s.guild.help?.done ?? 0);
-  if (!joined) return compact ? null : <p className="mt-2 text-xs text-bone-mute">기사단에 들어가면 단원들이 승급을 거들어 시간을 줄여 줍니다. (2-5 클리어)</p>;
+  if (!joined) return compact ? null : <p className="mt-2 text-xs text-bone-mute">문파에 들어가면 문파원들이 승급을 거들어 시간을 줄여 줍니다. (2-5 클리어)</p>;
   const asked = rest > 0;
   const coming = asked && done < helpers;
-  const text = !asked ? '기사단 지원 요청' : coming ? `지원 ${done}/${helpers}명 도착` : `${done}명 지원 완료`;
+  const text = !asked ? '문파 지원 요청' : coming ? `지원 ${done}/${helpers}명 도착` : `${done}명 지원 완료`;
   const ask = () => {
     if (!useGame.getState().askHelp()) return play('error');
     play('unlock');
     callHelp();
-    useUi.getState().toast(`기사단에 도움을 청했습니다. 한 명이 올 때마다 승급 시간이 ${HELP.cut * 100}%씩 줄어듭니다.`, 'good');
+    useUi.getState().toast(`문파에 도움을 청했습니다. 한 명이 올 때마다 승급 시간이 ${HELP.cut * 100}%씩 줄어듭니다.`, 'good');
   };
   return (
     <button

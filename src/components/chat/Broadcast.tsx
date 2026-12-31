@@ -18,7 +18,7 @@ export function Broadcast() {
     <div className="pointer-events-none absolute inset-x-[48px] top-[44px] z-[3] h-[26px]" role="status">
       <div
         key={item.id}
-        className="broadcast flex h-full items-center justify-center gap-1.5 overflow-hidden border-2 border-[#5a2c04] bg-linear-to-r from-[#7a4308] via-[#ffc94a] to-[#7a4308] px-2 text-[#2a1404]"
+        className="broadcast flex h-full items-center justify-center gap-1.5 overflow-hidden border-2 border-[#5a2c04] bg-linear-to-r from-[#7e1b06] via-[#ffc94a] to-[#7e1b06] px-2 text-[#2a1404]"
         style={{ '--span': `${SPAN}ms` } as React.CSSProperties}
       >
         <Megaphone size={14} className="shrink-0" aria-hidden="true" />

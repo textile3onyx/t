@@ -48,11 +48,11 @@ function OfferCard({ id }: { id: string }) {
       <p className="flex items-center justify-center gap-1 text-[13px] font-extrabold text-[#ffdca8]"><Zap size={15} fill="currentColor" aria-hidden="true" />기간 한정 특가 보급</p>
       <p className="mt-1 font-display text-[23px] leading-tight font-extrabold" style={{ color: def.color }}>{def.name}</p>
       <p className="mt-1.5 text-[13px] leading-snug text-bone-dim">{def.line}</p>
-      <div className="relative mt-4 rounded-2xl px-2 pt-6 pb-3" style={{ background: `linear-gradient(180deg, ${def.color}38, #1a1118 78%)`, boxShadow: `inset 0 0 0 1.5px ${def.color}88` }}>
+      <div className="relative mt-4 rounded-2xl px-2 pt-6 pb-3" style={{ background: `linear-gradient(180deg, ${def.color}38, #0c111f 78%)`, boxShadow: `inset 0 0 0 1.5px ${def.color}88` }}>
         <span className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-2 rounded-lg bg-linear-to-b from-[#ffe27a] to-[#f08a1c] px-3 py-0.5 font-display text-lg leading-6 font-extrabold whitespace-nowrap text-[#4a1604] shadow-[0_3px_10px_rgba(0,0,0,0.5)]">{rate}% 효율!</span>
         <RewardTiles reward={reward} />
       </div>
-      <p className="mt-2 text-xs text-bone-mute">상점에서 따로 사면 레드 다이아 <s className="text-bone-dim"><Num value={value} /></s></p>
+      <p className="mt-2 text-xs text-bone-mute">상점에서 따로 사면 여의주 <s className="text-bone-dim"><Num value={value} /></s></p>
       <p className="mt-2.5 flex items-center justify-center gap-1.5 text-sm font-bold text-blood"><Timer size={15} aria-hidden="true" /><span className="font-display text-lg leading-none">{countdown((offer.until - now) / 1000)}</span> 뒤 사라집니다</p>
       <div className="mt-3 flex flex-col gap-2">
         <Button
@@ -97,27 +97,27 @@ function AdOverlay({ id }: { id: string }) {
     if (!showGain(got, offerView(id)?.def.name)) useUi.getState().toast('특가 시간이 끝났습니다.', 'bad');
   };
   return createPortal(
-    <div className="pointer-events-auto absolute inset-0 isolate flex animate-fade flex-col bg-[#efe2c4] text-[#2a1a12]" role="dialog" aria-modal="true" aria-label="가상 광고">
+    <div className="pointer-events-auto absolute inset-0 isolate flex animate-fade flex-col bg-[#efe2c4] text-[#11182b]" role="dialog" aria-modal="true" aria-label="가상 광고">
       <div className="flex items-center justify-between px-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))]">
-        <span className="rounded bg-[#2a1a12] px-2 py-1 text-xs font-bold text-[#efe2c4]">가상 광고</span>
-        <button type="button" disabled={left > 0} onClick={finish} className="h-10 rounded-full bg-[#2a1a12] px-4 text-sm font-bold text-[#efe2c4] disabled:opacity-60">
+        <span className="rounded bg-[#11182b] px-2 py-1 text-xs font-bold text-[#efe2c4]">가상 광고</span>
+        <button type="button" disabled={left > 0} onClick={finish} className="h-10 rounded-full bg-[#11182b] px-4 text-sm font-bold text-[#efe2c4] disabled:opacity-60">
           {left > 0 ? `${left}초 뒤 건너뛰기` : 'SKIP >> 보상 받기'}
         </button>
       </div>
       <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
         <svg viewBox="0 0 120 96" className="w-[220px] animate-pop" aria-hidden="true">
-          <path d="M16 42h88v48H16Z" fill="#b5763c" stroke="#2a1a12" strokeWidth="3" />
-          <path d="M8 42 20 16h80l12 26Z" fill="#c23d1c" stroke="#2a1a12" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M16 42h88v48H16Z" fill="#b5763c" stroke="#11182b" strokeWidth="3" />
+          <path d="M8 42 20 16h80l12 26Z" fill="#d93814" stroke="#11182b" strokeWidth="3" strokeLinejoin="round" />
           {[0, 1, 2, 3].map((i) => <path key={i} d={`M${24 + i * 22} 16h9l${i * 2 - 2} 26h-11Z`} fill="#f7ead0" opacity="0.85" />)}
-          <path d="M50 90V60h20v30Z" fill="#4a2a18" stroke="#2a1a12" strokeWidth="3" />
-          <circle cx="32" cy="62" r="8" fill="#ffd76a" stroke="#2a1a12" strokeWidth="3" />
-          <circle cx="88" cy="62" r="8" fill="#ffd76a" stroke="#2a1a12" strokeWidth="3" />
+          <path d="M50 90V60h20v30Z" fill="#4a2a18" stroke="#11182b" strokeWidth="3" />
+          <circle cx="32" cy="62" r="8" fill="#ffd76a" stroke="#11182b" strokeWidth="3" />
+          <circle cx="88" cy="62" r="8" fill="#ffd76a" stroke="#11182b" strokeWidth="3" />
         </svg>
         <p className="mt-6 font-display text-[34px] leading-tight font-extrabold">{ad?.title}</p>
         <p className="mt-3 text-lg leading-snug font-semibold [text-wrap:balance]">{ad?.line}</p>
         <p className="mt-4 text-sm text-[#6a5038]">{ad?.tag}</p>
       </div>
-      <div className="h-1.5 bg-[#d3bf96]"><div className="h-full bg-[#c23d1c] transition-[width] duration-1000 ease-linear" style={{ width: `${((AD_SECONDS - left) / AD_SECONDS) * 100}%` }} /></div>
+      <div className="h-1.5 bg-[#d3bf96]"><div className="h-full bg-[#d93814] transition-[width] duration-1000 ease-linear" style={{ width: `${((AD_SECONDS - left) / AD_SECONDS) * 100}%` }} /></div>
     </div>,
     root,
   );

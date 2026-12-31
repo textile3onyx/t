@@ -20,7 +20,7 @@ export function ChatTicker() {
       {last && (
         <span key={last.id} className="flex min-w-0 flex-1 animate-log items-center gap-1.5">
           <span className={`shrink-0 font-bold ${last.me ? 'text-ember' : last.channel === 'system' ? 'text-gold' : last.channel === 'guild' ? 'text-[#8fc3ff]' : 'text-bone-dim'}`}>
-            {last.channel === 'system' ? '[시스템]' : last.channel === 'guild' ? `[기사단] ${last.name}` : last.name}
+            {last.channel === 'system' ? '[시스템]' : last.channel === 'guild' ? `[문파] ${last.name}` : last.name}
           </span>
           <span className="min-w-0 truncate text-bone">{last.text}</span>
         </span>

@@ -78,7 +78,7 @@ function GearTile({ slot, part, onOpen }: { slot: number; part: PartId; onOpen: 
         onOpen();
       }}
       aria-label={`${PARTS[part].name} ${item ? item.name : '비어 있음'}, 강화 ${enhance}. 눌러서 강화`}
-      className="relative flex min-h-0 flex-1 items-center gap-1.5 rounded-xl bg-soot-850 px-1.5 text-left hover:bg-soot-800"
+      className="relative flex min-h-0 flex-1 items-center gap-1.5 oriental-card px-1.5 text-left hover:brightness-125"
     >
       <span className="relative aspect-square h-[min(78%,46px)] shrink-0">
         <EquipFace item={item} part={part} className="size-full" iconSize="66%" />
@@ -102,7 +102,7 @@ function RecentStrip() {
   return (
     <ul className="no-bar mt-2 flex shrink-0 gap-1.5 overflow-x-auto [@media(max-height:760px)]:hidden" aria-label="최근에 연 장비">
       {recent.map((r) => (
-        <li key={r.id} className="flex shrink-0 animate-pop items-center gap-1 rounded-lg bg-soot-850 py-1 pr-2 pl-1 text-xs">
+        <li key={r.id} className="flex shrink-0 animate-pop items-center gap-1 oriental-card py-1 pr-2 pl-1 text-xs">
           <EquipFace item={r.item} part={r.item.part} className="size-6 !rounded-md" iconSize={15} />
           <GameIcon name="gold" size={12} />
           <Num value={r.gold} />
@@ -112,7 +112,7 @@ function RecentStrip() {
   );
 }
 
-/** 모루 레벨과 승급 상태. 승급할 수 있으면 색이 바뀌고, 승급 중이면 남은 시간을 보여 준다. */
+/** 화로 레벨과 승급 상태. 승급할 수 있으면 색이 바뀌고, 승급 중이면 남은 시간을 보여 준다. */
 function AnvilBar({ onOpen }: { onOpen: () => void }) {
   const level = useGame((s) => s.anvilLevel);
   const exp = useGame((s) => s.anvilExp);
@@ -129,22 +129,22 @@ function AnvilBar({ onOpen }: { onOpen: () => void }) {
         play('tap');
         onOpen();
       }}
-      className={`w-full shrink-0 rounded-lg px-2 py-1.5 text-xs font-bold ${a.full ? 'bg-[#1f4a3b] text-[#d3f7e4]' : 'bg-soot-850 hover:bg-soot-800'}`}
+      className={`w-full shrink-0 rounded-lg px-2 py-1.5 text-xs font-bold ${a.full ? 'bg-[#0e4a52] text-[#d6fffb]' : 'bg-soot-850 hover:bg-soot-800'}`}
     >
       <span className="flex items-center justify-between gap-1 leading-none">
-        <span className="text-[13px] whitespace-nowrap">모루 Lv.{level}</span>
+        <span className="text-[13px] whitespace-nowrap">화로 Lv.{level}</span>
         <CircleHelp size={14} className="shrink-0 text-bone-mute" aria-label="승급과 확률 보기" />
       </span>
-      <Bar value={level >= ANVIL_MAX ? 1 : a.need > 0 ? exp / a.need : 1} color={a.full ? '#7fdcae' : '#ff7a35'} className="mt-1 h-1.5" label="모루 경험치" />
+      <Bar value={level >= ANVIL_MAX ? 1 : a.need > 0 ? exp / a.need : 1} color={a.full ? '#2ce6d8' : '#ff5722'} className="mt-1 h-1.5" label="화로 경험치" />
       <span className={`mt-1 block truncate leading-none ${a.full ? '' : 'text-bone-mute'}`}>{text}</span>
     </button>
   );
 }
 
-/** 한 번 눌러 이만큼 넘게 쓰게 되면 바로 결제하지 않고 모루 창에서 확인한다. */
+/** 한 번 눌러 이만큼 넘게 쓰게 되면 바로 결제하지 않고 화로 창에서 확인한다. */
 const QUICK_DIA = 300;
 
-/** 승급 대기 중: 남은 시간과 함께 가속권·즉시 완료를 바로 누를 수 있다. */
+/** 승급 대기 중: 남은 시간과 함께 풀무질 부적·즉시 완료를 바로 누를 수 있다. */
 function AnvilTimer({ end, level, onOpen }: { end: number; level: number; onOpen: () => void }) {
   const now = useNow();
   const haste = useGame((s) => s.haste);
@@ -154,19 +154,19 @@ function AnvilTimer({ end, level, onOpen }: { end: number; level: number; onOpen
   const cost = hasteDia(left);
   const pay = (kind: 'haste' | 'dia') => play(useGame.getState().hasteAnvil(kind, 1) ? 'enhance' : 'error');
   return (
-    <div className="w-full shrink-0 rounded-lg bg-soot-850 p-1.5 [@media(max-height:700px)]:p-1" data-tour="anvil-info">
-      <button type="button" onClick={() => { play('tap'); onOpen(); }} aria-label={`모루 Lv.${level + 1} 승급 중, ${countdown(left)} 남음. 자세히 보기`} className="block w-full">
+    <div className="w-full shrink-0 oriental-card p-1.5 [@media(max-height:700px)]:p-1" data-tour="anvil-info">
+      <button type="button" onClick={() => { play('tap'); onOpen(); }} aria-label={`화로 Lv.${level + 1} 승급 중, ${countdown(left)} 남음. 자세히 보기`} className="block w-full">
         <span className="flex items-baseline justify-between gap-1 leading-none">
           <span className="text-[11px] font-bold whitespace-nowrap">Lv.{level + 1}</span>
           <span className="font-display text-sm font-extrabold text-ember">{countdown(left)}</span>
         </span>
-        <Bar value={1 - left / total} color="#ff7a35" className="mt-1 h-1.5" label="모루 승급 진행" />
+        <Bar value={1 - left / total} color="#ff5722" className="mt-1 h-1.5" label="화로 승급 진행" />
       </button>
       <div className="mt-1.5 grid grid-cols-2 gap-1 text-[11px] [@media(max-height:700px)]:mt-1 leading-none font-bold">
-        <button type="button" disabled={haste < 1} onClick={() => pay('haste')} aria-label={`가속권 1장 사용, 보유 ${haste}장`} className="flex h-8 flex-col items-center justify-center gap-0.5 rounded-md [@media(max-height:700px)]:h-7 [@media(max-height:700px)]:gap-0 bg-soot-600 disabled:bg-soot-800 disabled:text-bone-mute">
-          가속권<span className="flex items-center gap-0.5 text-[10px]"><GameIcon name="haste" size={11} />{haste.toLocaleString('en-US')}</span>
+        <button type="button" disabled={haste < 1} onClick={() => pay('haste')} aria-label={`풀무질 부적 1장 사용, 보유 ${haste}장`} className="flex h-8 flex-col items-center justify-center gap-0.5 rounded-md [@media(max-height:700px)]:h-7 [@media(max-height:700px)]:gap-0 bg-soot-600 disabled:bg-soot-800 disabled:text-bone-mute">
+          부적 사용<span className="flex items-center gap-0.5 text-[10px]"><GameIcon name="haste" size={11} />{haste.toLocaleString('en-US')}</span>
         </button>
-        <button type="button" disabled={dia < cost && cost <= QUICK_DIA} onClick={() => (cost > QUICK_DIA ? onOpen() : pay('dia'))} aria-label={`레드 다이아 ${cost}개로 즉시 완료`} className="flex h-8 flex-col items-center justify-center gap-0.5 rounded-md [@media(max-height:700px)]:h-7 [@media(max-height:700px)]:gap-0 bg-ember-deep text-white disabled:bg-soot-800 disabled:text-bone-mute">
+        <button type="button" disabled={dia < cost && cost <= QUICK_DIA} onClick={() => (cost > QUICK_DIA ? onOpen() : pay('dia'))} aria-label={`여의주 ${cost}개로 즉시 완료`} className="flex h-8 flex-col items-center justify-center gap-0.5 rounded-md [@media(max-height:700px)]:h-7 [@media(max-height:700px)]:gap-0 bg-ember-deep text-white disabled:bg-soot-800 disabled:text-bone-mute">
           즉시 완료<span className="flex items-center gap-0.5 text-[10px]"><GameIcon name="dia" size={11} />{cost.toLocaleString('en-US')}</span>
         </button>
       </div>
@@ -239,12 +239,12 @@ export function ForgeTab() {
       <RecentStrip />
 
       <div className="mt-auto flex shrink-0 gap-2 pt-2">
-        <Button className={`min-h-13 w-[84px] flex-col !gap-0.5 !px-1 !text-[13px] ${auto.on ? '!bg-[#1f4a3b] !text-[#d3f7e4]' : ''}`} onClick={() => (auto.on ? setAuto({ on: false }) : setAutoSheet(true))}>
+        <Button className={`min-h-13 w-[84px] flex-col !gap-0.5 !px-1 !text-[13px] ${auto.on ? '!bg-[#0e4a52] !text-[#d6fffb]' : ''}`} onClick={() => (auto.on ? setAuto({ on: false }) : setAutoSheet(true))}>
           <span className="flex items-center gap-1"><Settings2 size={15} aria-hidden="true" />{auto.on ? '멈추기' : '자동'}</span>
           <span className="line-clamp-1 text-xs font-medium opacity-80">{stopText || '전부 분해'}</span>
         </Button>
         <Button variant="primary" sfx={null} data-tour="forge-open" className="min-h-13 min-w-0 flex-1 flex-col !gap-0.5 !px-1" disabled={box < 1 || auto.on} onClick={forge}>
-          <span className="text-[17px]">{auto.on ? '자동 단조 중' : box < 1 ? '상자 없음' : '모루 단조'}</span>
+          <span className="text-[17px]">{auto.on ? '자동 벼리기 중' : box < 1 ? '보따리 없음' : '신기 벼리기'}</span>
           <span className="flex items-center gap-1 text-[13px]"><GameIcon name="box" size={16} />{box.toLocaleString('en-US')}</span>
         </Button>
         <Button data-tour="forge-enhance" className="relative min-h-13 w-[84px] flex-col !gap-0.5 !px-1 !text-[13px]" onClick={() => showEnhance(true)}>

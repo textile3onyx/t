@@ -5,8 +5,7 @@ import { launchDungeon, rewardLines } from '@/engine/launch';
 import { partyOf } from '@/engine/stats';
 import { useBusy } from '@/hooks/useBusy';
 import { play } from '@/core/sound';
-import type { Grid } from '@/render/pixel';
-import { dungeonGrid } from '@/render/props';
+import { paintDungeon } from '@/render/props';
 import { useGame } from '@/store/gameStore';
 import type { DungeonId } from '@/store/types';
 import { useUi } from '@/store/uiStore';
@@ -15,7 +14,7 @@ import { GameIcon } from '../ui/GameIcon';
 import { PixelArt } from '../ui/PixelArt';
 import { Num, useFormat } from '../ui/bits';
 
-const ART = Object.fromEntries(DUNGEON_IDS.map((id) => [id, dungeonGrid(id)])) as Record<DungeonId, Grid>;
+const PAINT = Object.fromEntries(DUNGEON_IDS.map((id) => [id, (ctx: CanvasRenderingContext2D, w: number, h: number) => paintDungeon(ctx, w, h, id)])) as Record<DungeonId, (ctx: CanvasRenderingContext2D, w: number, h: number) => void>;
 
 function DungeonCard({ id }: { id: DungeonId }) {
   const def = DUNGEONS[id];
@@ -29,9 +28,11 @@ function DungeonCard({ id }: { id: DungeonId }) {
   const next = nextDungeonTrophy(id, best);
   const trophy = next && RELIC_MAP.get(next.id);
   return (
-    <li className="rounded-2xl bg-soot-850 p-3">
+    <li className="oriental-card p-3">
       <div className="flex gap-3">
-        <PixelArt art={ART[id]} cover className="size-[72px] shrink-0 rounded-xl" />
+        <span className="block size-[72px] shrink-0 overflow-hidden rounded-lg" style={{ background: `radial-gradient(circle at 50% 78%, ${def.color}66, transparent 70%), #080c1a`, boxShadow: `inset 0 0 0 1px ${def.color}88` }}>
+          <PixelArt paint={PAINT[id]} className="size-full" />
+        </span>
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-[17px] leading-tight font-bold" style={{ color: def.color }}>{def.name}</h3>
           <p className="mt-1 text-[13px] text-bone-dim">최고 {best > 0 ? `${best}단계` : '기록 없음'} · 보상 {def.rewardName}</p>
@@ -68,7 +69,7 @@ function DungeonCard({ id }: { id: DungeonId }) {
       <p className="mt-2 text-xs text-bone-mute">{level}단계 보상: {lines}</p>
       {next && trophy && (
         <p className="mt-1 flex items-center gap-1.5 text-xs text-bone-dim">
-          <Trophy size={13} className="shrink-0 text-gold" aria-hidden="true" />{next.level}단계를 처음 깨면 유물 <b style={{ color: trophy.color }}>{trophy.name}</b>
+          <Trophy size={13} className="shrink-0 text-gold" aria-hidden="true" />{next.level}단계를 처음 깨면 신물 <b style={{ color: trophy.color }}>{trophy.name}</b>
         </p>
       )}
     </li>

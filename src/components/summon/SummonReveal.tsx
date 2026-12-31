@@ -49,7 +49,7 @@ function Charge({ best, onDone }: { best: number; onDone: () => void }) {
       return circle.offset;
     });
   }, [best]);
-  return <canvas ref={ref} className="absolute inset-0 size-full" style={{ imageRendering: 'pixelated' }} aria-hidden="true" />;
+  return <canvas ref={ref} className="pixel-canvas absolute inset-0 size-full" aria-hidden="true" />;
 }
 
 function Card({ result, open, onOpen, small, order }: { result: SummonResult; open: boolean; onOpen: () => void; small: boolean; order: number }) {
@@ -84,10 +84,10 @@ function Card({ result, open, onOpen, small, order }: { result: SummonResult; op
       <span className="flip-inner block">
         <span
           className="flip-face grid place-items-center rounded-lg"
-          style={{ background: 'repeating-linear-gradient(45deg, #2a1f2c 0 6px, #231a25 6px 12px)', boxShadow: `inset 0 0 0 2px ${rank >= 1 ? r.color : '#6b5a66'}` }}
+          style={{ background: 'repeating-linear-gradient(45deg, #18223f 0 6px, #11182e 6px 12px)', boxShadow: `inset 0 0 0 2px ${rank >= 1 ? r.color : '#435488'}` }}
         >
           <svg viewBox="0 0 24 24" className="w-1/2" aria-hidden="true">
-            <path d="M12 2c2 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 0 2 1 3 2 3 1-2-1-5 2-9.500Z" fill={rank >= 1 ? r.color : '#8f8088'} />
+            <path d="M12 2c2 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 0 2 1 3 2 3 1-2-1-5 2-9.500Z" fill={rank >= 1 ? r.color : '#9aa7c7'} />
           </svg>
         </span>
         <span
@@ -101,7 +101,7 @@ function Card({ result, open, onOpen, small, order }: { result: SummonResult; op
               {result.sure ? '확정' : result.isNew ? '신규' : `조각 +${result.shards}`}
             </span>
           </span>
-          <span className="absolute top-1 left-1 rounded px-1 text-[11px] leading-4 font-extrabold" style={{ background: r.color, color: '#1a1018' }}>{hero.rarity}</span>
+          <span className="absolute top-1 left-1 rounded px-1 text-[11px] leading-4 font-extrabold" style={{ background: r.color, color: '#07090f' }}>{hero.rarity}</span>
         </span>
       </span>
     </button>
@@ -114,7 +114,7 @@ function Spotlight({ result, onClose }: { result: SummonResult; onClose: () => v
   const r = RARITY[hero.rarity];
   return (
     <button type="button" onClick={onClose} className="absolute inset-0 z-10 grid place-items-center overflow-hidden bg-black/85" aria-label={`${r.label} 등급 ${hero.name} 획득. 눌러서 계속`}>
-      <span className="absolute size-[760px]" aria-hidden="true" style={{ background: `repeating-conic-gradient(from 0deg, ${r.color}55 0 9deg, transparent 9deg 24deg)`, maskImage: 'radial-gradient(circle, #000 12%, transparent 58%)', WebkitMaskImage: 'radial-gradient(circle, #000 12%, transparent 58%)', animation: 'ray 14s linear infinite' }} />
+      <span className="absolute size-[760px]" aria-hidden="true" style={{ background: `radial-gradient(circle, ${r.color}88, ${r.color}22 40%, transparent 62%)`, animation: 'heat 1.6s ease-in-out infinite' }} />
       <span className="relative flex w-full flex-col items-center">
         <HeroArt id={hero.id} full className="size-64 animate-pop" />
         <span className="relative -mt-5 w-full animate-banner py-3 text-center" style={{ background: `linear-gradient(90deg, transparent, ${r.deep} 22%, ${r.deep} 78%, transparent)`, boxShadow: `inset 0 2px 0 ${r.color}, inset 0 -2px 0 ${r.color}` }}>
@@ -197,7 +197,7 @@ export function SummonReveal({ results, onClose, onAgain, againLabel }: { result
       {scene ? <CutsceneScreen key={scene} id={scene} onEnd={skip} /> : phase === 'charge' ? (
         <>
           <Charge best={best} onDone={() => setPhase('cards')} />
-          <p className="pointer-events-none absolute inset-x-0 bottom-[16%] text-center font-display text-lg font-bold text-bone/85">불씨가 응답하고 있습니다</p>
+          <p className="pointer-events-none absolute inset-x-0 bottom-[16%] text-center font-display text-lg font-bold text-bone/85">도깨비불이 응답하고 있습니다</p>
         </>
       ) : (
         <>
@@ -240,7 +240,7 @@ export function SummonReveal({ results, onClose, onAgain, againLabel }: { result
 export function SkipCheck({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   return (
     <label className="flex min-h-9 shrink-0 cursor-pointer items-center gap-2 text-[13px] font-semibold text-bone-dim">
-      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="size-[18px] accent-ember-deep" />
+      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="check" />
       연출 자동 스킵
     </label>
   );

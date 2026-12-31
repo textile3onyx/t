@@ -74,7 +74,7 @@ export interface UiState {
   guildView: 'attend' | 'raid' | 'skill' | 'shop';
   benefitView: 'attend' | 'pass';
   anvilOpen: boolean;
-  /** 단조 탭의 슬롯 강화 창 */
+  /** 벼리기 탭의 슬롯 강화 창 */
   enhanceOpen: boolean;
   powerSave: boolean;
   /** 전투 화면의 접이식 옵션이 펼쳐져 있는지 */

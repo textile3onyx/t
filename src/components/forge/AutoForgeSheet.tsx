@@ -10,7 +10,7 @@ export function AutoForgeSheet({ onClose }: { onClose: () => void }) {
   const set = useGame((s) => s.setAutoForge);
   return (
     <Sheet
-      title="자동 단조 설정"
+      title="자동 벼리기 설정"
       onClose={onClose}
       footer={
         <Button
@@ -23,13 +23,13 @@ export function AutoForgeSheet({ onClose }: { onClose: () => void }) {
             onClose();
           }}
         >
-          {auto.on ? '자동 단조 멈추기' : box < 1 ? '단조 상자가 없습니다' : '이 조건으로 시작'}
+          {auto.on ? '자동 벼리기 멈추기' : box < 1 ? '도깨비 보따리가 없습니다' : '이 조건으로 시작'}
         </Button>
       }
     >
       <p className="text-[13px] text-bone-dim">조건에 걸린 장비가 나오면 멈추고, 나머지는 바로 분해합니다.</p>
 
-      <div className="mt-3 rounded-xl bg-soot-800 p-3">
+      <div className="mt-3 oriental-card p-3">
         <div className="flex items-center justify-between">
           <div>
             <p className="font-bold">전투력이 오르면 멈춤</p>
@@ -51,7 +51,7 @@ export function AutoForgeSheet({ onClose }: { onClose: () => void }) {
         )}
       </div>
 
-      <div className="mt-2 rounded-xl bg-soot-800 p-3">
+      <div className="mt-2 oriental-card p-3">
         <div className="flex items-center justify-between">
           <div>
             <p className="font-bold">목표 등급 이상이면 멈춤</p>
@@ -68,7 +68,7 @@ export function AutoForgeSheet({ onClose }: { onClose: () => void }) {
                 aria-pressed={auto.grade === i + 1}
                 onClick={() => set({ grade: i + 1 })}
                 className="min-h-10 rounded-lg text-[13px] font-bold"
-                style={auto.grade === i + 1 ? { background: g.color, color: '#1a1018' } : { background: '#141017', color: g.color }}
+                style={auto.grade === i + 1 ? { background: g.color, color: '#0c111e' } : { background: '#0b0f1c', color: g.color }}
               >
                 {g.name}
               </button>

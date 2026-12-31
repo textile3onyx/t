@@ -7,9 +7,9 @@ const SHIELD = 'M16 3.500 27 7v9.500c0 6.500-4.500 10.500-11 13-6.500-2.500-11-6
 export function TierBadge({ tier, size = 24, className = '' }: { tier: number; size?: number; className?: string }) {
   const id = useId();
   const def = cpTier(tier);
-  const [light, dark] = def?.colors ?? ['#6f6270', '#332934'];
+  const [light, dark] = def?.colors ?? ['#4a5988', '#1b2542'];
   const shape = def?.shape ?? -1;
-  const edge = { stroke: '#150e14', strokeWidth: 1.6, strokeLinejoin: 'round' as const };
+  const edge = { stroke: '#0a0e19', strokeWidth: 1.6, strokeLinejoin: 'round' as const };
   return (
     <svg viewBox="0 0 32 32" width={size} height={size} className={`shrink-0 overflow-visible ${className}`} role="img" aria-label={def ? `${def.name} 휘장` : '휘장 없음'}>
       <defs>

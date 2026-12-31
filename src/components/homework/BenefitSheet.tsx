@@ -20,7 +20,7 @@ function Day({ day, reward, state }: { day: number; reward: Reward; state: 'done
   const last = day === 7;
   return (
     <li
-      className={`relative flex flex-col items-center gap-1 rounded-xl px-1 py-2.5 ${last ? 'col-span-2 !flex-row justify-center !gap-3' : ''} ${state === 'today' ? 'bg-[#4a2c10] shadow-[inset_0_0_0_2px_#f0b849]' : last ? 'bg-[#332236]' : 'bg-soot-800'}`}
+      className={`relative flex flex-col items-center gap-1 rounded-xl px-1 py-2.5 ${last ? 'col-span-2 !flex-row justify-center !gap-3' : ''} ${state === 'today' ? 'bg-[#2a1a34] shadow-[inset_0_0_0_2px_#ffc940]' : last ? 'bg-[#1a233e]' : 'bg-soot-800'}`}
     >
       <span className={`flex flex-col items-center gap-1 ${state === 'done' ? 'opacity-35' : ''}`}>
         <span className="text-xs font-bold text-bone-dim">{day}일차</span>
@@ -42,7 +42,7 @@ function AttendView() {
   const filled = ready ? count % 7 : ((count - 1 + 7) % 7) + (count > 0 ? 1 : 0);
   return (
     <>
-      <section className="flex items-center gap-3 rounded-xl bg-[linear-gradient(110deg,#4a2a12,#211a22_80%)] p-3">
+      <section className="flex items-center gap-3 rounded-xl bg-[linear-gradient(110deg,#4a1428,#18223f_80%)] p-3">
         <GameIcon name="box" size={48} />
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-base font-bold">오늘의 무료 보급</h3>
@@ -83,7 +83,7 @@ function PassView() {
             <li key={step.stage} ref={i === taken ? here : undefined} className="relative flex items-center gap-3 py-1 pl-1">
               {i < PASS_LENGTH - 1 && <span className={`absolute top-1/2 left-[25px] h-full w-1 ${cleared >= step.stage ? 'bg-ember-deep' : 'bg-soot-700'}`} aria-hidden="true" />}
               <span className={`relative z-[1] grid h-8 w-[46px] shrink-0 place-items-center rounded-lg text-[13px] font-extrabold ${cleared >= step.stage ? 'bg-ember-deep text-white' : 'bg-soot-700 text-bone-dim'}`}>{stageLabel(step.stage)}</span>
-              <span className={`flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-3 ${open ? 'bg-[#4a2c10]' : step.big ? 'bg-[#332236]' : 'bg-soot-800'} ${done ? 'opacity-45' : ''}`}>
+              <span className={`flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-3 ${open ? 'bg-[#2a1a34]' : step.big ? 'bg-[#1a233e]' : 'bg-soot-800'} ${done ? 'opacity-45' : ''}`}>
                 <RewardLine reward={step.reward} size={step.big ? 24 : 19} className="text-sm" />
                 {done ? <Check size={18} className="text-patina" aria-label="받음" /> : open ? <span className="text-[13px] font-extrabold text-gold">수령 가능</span> : <Lock size={15} className="text-bone-mute" aria-label="잠김" />}
               </span>

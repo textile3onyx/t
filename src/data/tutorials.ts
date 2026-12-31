@@ -33,19 +33,19 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     id: 'intro',
     steps: [
-      { text: '꺼진 왕국의 마지막 불씨를 품고 길을 나섭니다. 동료도 장비도 동전 한 닢도 없습니다.', until: { type: 'tap' } },
+      { text: '도깨비불 하나로 눈을 떴습니다. 동료도 장비도 엽전 한 닢도 없습니다.', until: { type: 'tap' } },
       { target: 'battle', text: '싸움은 저절로 이어집니다. 웨이브를 모두 정리하면 보스가 나타납니다.', until: { type: 'tap' } },
-      { target: 'guide', text: '무엇을 할지는 길잡이 퀘스트가 알려 줍니다. 몬스터 3마리를 처치해 보세요.', until: { type: 'tap' } },
+      { target: 'guide', text: '무엇을 할지는 길잡이 임무가 알려 줍니다. 요괴 3마리를 처치해 보세요.', until: { type: 'tap' } },
     ],
   },
   {
     id: 'claim',
-    steps: [{ target: 'guide', text: '첫 퀘스트를 끝냈습니다. 막대를 눌러 보상을 받으세요.', until: { type: 'guide', index: 1 } }],
+    steps: [{ target: 'guide', text: '첫 임무를 끝냈습니다. 막대를 눌러 보상을 받으세요.', until: { type: 'guide', index: 1 } }],
   },
   {
     id: 'growth', after: 'growth',
     steps: [
-      { target: 'nav-growth', text: '모은 골드를 쓸 곳이 생겼습니다. 성장 탭을 여세요.', until: { type: 'tab', tab: 'growth' } },
+      { target: 'nav-growth', text: '모은 엽전을 쓸 곳이 생겼습니다. 성장 탭을 여세요.', until: { type: 'tab', tab: 'growth' } },
       { target: 'growth-atk', text: '공격력을 올리세요. 길게 누르면 계속 올라갑니다.', until: { type: 'growth', level: 1 } },
       { target: 'growth-hp', text: '생명력도 중요합니다. 보스에게 쓰러진다면 여기부터 올리세요.', until: { type: 'tap' } },
     ],
@@ -53,10 +53,10 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     id: 'forge', after: 'forge',
     steps: [
-      { target: 'nav-forge', text: '낡은 상자 5개를 받았습니다. 단조 탭을 여세요.', until: { type: 'tab', tab: 'forge' } },
-      { target: 'forge-open', text: '모루를 두드리면 상자에서 장비가 나옵니다.', until: { type: 'boxOpened' } },
+      { target: 'nav-forge', text: '낡은 보따리 5개를 받았습니다. 벼리기 탭을 여세요.', until: { type: 'tab', tab: 'forge' } },
+      { target: 'forge-open', text: '방망이를 뚝딱 내리치면 보따리에서 장비가 나옵니다.', until: { type: 'boxOpened' } },
       { target: 'compare-equip', text: '초록 ▲는 강해진다는 뜻입니다. 장비는 영웅이 아니라 출격 슬롯에 남습니다.', until: { type: 'pendingDone' } },
-      { target: 'anvil-info', text: '상자를 열수록 모루 경험치가 찹니다. 가득 차면 골드와 시간을 들여 모루를 올릴 수 있습니다.', until: { type: 'tap' } },
+      { target: 'anvil-info', text: '보따리를 열수록 화로 경험치가 찹니다. 가득 차면 엽전과 시간을 들여 화로를 승급할 수 있습니다.', until: { type: 'tap' } },
     ],
   },
   {

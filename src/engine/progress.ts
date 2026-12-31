@@ -61,7 +61,7 @@ export function grant(s: SaveState, r: Reward): Partial<SaveState> {
   };
 }
 
-/** 트로피 유물을 건넨다. 이미 가진 유물이면 등급에 맞는 고대의 기억으로 바꿔 준다. */
+/** 트로피 신물을 건넨다. 이미 가진 신물이면 등급에 맞는 고대의 기억으로 바꿔 준다. */
 export function giveTrophies(s: Pick<SaveState, 'relics' | 'memory'>, ids: readonly string[]): Pick<SaveState, 'relics' | 'memory'> {
   const relics = { ...s.relics };
   let memory = s.memory;
@@ -124,7 +124,7 @@ export function activity(board: Board, tally: Tally): number {
   return QUESTS[board].reduce((sum, q) => sum + (tally.claimed.includes(q.id) ? q.points : 0), 0);
 }
 
-/** 지금 받을 수 있는 활약도 상자 수 */
+/** 지금 받을 수 있는 활약도 보따리 수 */
 export function chestsReady(board: Board, tally: Tally): number {
   const points = activity(board, tally);
   return CHEST_POINTS.filter((p, i) => i >= tally.chests && points >= p).length;
@@ -177,10 +177,10 @@ export function trialReady(s: SaveState): boolean {
   return isOpen(s, 'promotion') && next !== undefined && s.userLevel >= next.level && s.stage - 1 >= next.stage;
 }
 
-// ── 모루 ───────────────────────────────────────────────────
+// ── 화로 ───────────────────────────────────────────────────
 export function anvilState(s: Pick<SaveState, 'anvilLevel' | 'anvilExp' | 'anvilEnd' | 'gold'>): { max: boolean; need: number; full: boolean; gold: number; working: boolean } {
   const working = s.anvilEnd > 0;
-  // 승급하는 동안에도 상자 경험치는 다음 레벨 몫으로 쌓인다.
+  // 승급하는 동안에도 보따리 경험치는 다음 레벨 몫으로 쌓인다.
   const level = s.anvilLevel + (working ? 1 : 0);
   const max = level >= ANVIL_MAX;
   const need = max ? 0 : (ANVIL_EXP[level - 1] ?? 0);

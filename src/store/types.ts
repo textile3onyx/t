@@ -24,7 +24,7 @@ export interface Preset {
   heroes: (string | null)[];
   /** 각 슬롯이 서 있는 칸(0~8). 칸 번호 = 행 * 3 + 열, 열 0 후열 · 1 중열 · 2 전열 */
   cells: number[];
-  /** 유물 장착 칸 3개 */
+  /** 신물 장착 칸 3개 */
   relics: (string | null)[];
 }
 
@@ -82,7 +82,7 @@ export interface Settings {
   skipSummon: boolean;
   /** 처음 얻은 고등급 영웅의 등장 컷신. 자동 스킵과 따로 끈다 */
   cutscene: boolean;
-  /** 잿불 폭주가 가득 차면 스스로 터진다. 끄면 눌러서 터뜨린다 */
+  /** 신명 폭주가 가득 차면 스스로 터진다. 끄면 눌러서 터뜨린다 */
   autoFever: boolean;
 }
 
@@ -91,7 +91,7 @@ export interface Tally {
   key: string;
   counts: Counts;
   claimed: string[];
-  /** 받은 활약도 상자 수. 낮은 점수부터 차례로 받는다. */
+  /** 받은 활약도 보따리 수. 낮은 점수부터 차례로 받는다. */
   chests: number;
 }
 
@@ -140,18 +140,18 @@ export interface Notice {
   benched: string[];
   /** 사라진 콘텐츠의 재화를 바꿔 준 것 */
   paid: Reward | null;
-  /** 지난 기록으로 소급해 받은 트로피 유물 */
+  /** 지난 기록으로 소급해 받은 트로피 신물 */
   trophies: string[];
 }
 
 export interface GuildState {
-  /** 가입한 기사단. 직접 세웠으면 'own', 없으면 null */
+  /** 가입한 문파. 직접 세웠으면 'own', 없으면 null */
   id: string | null;
   name: string;
   crest: CrestId;
   color: string;
   joined: number;
-  /** 입단할 때 잰 내 토벌 피해. 단원들의 전력을 여기에 맞춘다 */
+  /** 입단할 때 잰 내 토벌 피해. 문파원들의 전력을 여기에 맞춘다 */
   basis: number;
   coin: number;
   /** 오늘의 활동. key가 오늘이 아니면 비운다 */
@@ -162,7 +162,7 @@ export interface GuildState {
   skills: GuildSkillLevels;
   /** 이번 주 상점 구매 횟수 */
   shop: Record<string, number>;
-  /** 모루 승급 지원 부탁: 부탁한 때의 모루 레벨과 시각, 지금까지 도운 단원 수 */
+  /** 화로 승급 지원 부탁: 부탁한 때의 화로 레벨과 시각, 지금까지 도운 문파원 수 */
   help: { anvil: number; at: number; done: number } | null;
 }
 
@@ -177,7 +177,7 @@ export interface SaveState {
   stone: number;
   scroll: number;
   memory: number;
-  /** 모루 승급 가속권 */
+  /** 화로 승급 풀무질 부적 */
   haste: number;
   /** 픽업 소환권 */
   pickup: number;
@@ -200,7 +200,7 @@ export interface SaveState {
 
   anvilLevel: number;
   anvilExp: number;
-  /** 모루 승급이 끝나는 시각(ms). 0이면 승급 중이 아니다. */
+  /** 화로 승급이 끝나는 시각(ms). 0이면 승급 중이 아니다. */
   anvilEnd: number;
   boxesOpened: number;
   pending: Equip | null;

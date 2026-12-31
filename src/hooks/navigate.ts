@@ -51,7 +51,7 @@ function toBattle(): void {
   }
 }
 
-/** 길잡이와 퀘스트의 바로가기 */
+/** 길잡이와 임무의 바로가기 */
 export function goTo(go: GuideGo): void {
   play('tap');
   switch (go) {

@@ -4,7 +4,7 @@ export type Sfx =
   | 'tap' | 'error' | 'buy' | 'coin' | 'flip'
   // 전투
   | 'hit' | 'slash' | 'crit' | 'skill' | 'thunder' | 'boss' | 'win' | 'lose'
-  // 단조·성장
+  // 벼리기·성장
   | 'hammer' | 'drop' | 'rare' | 'equip' | 'enhance' | 'scrap' | 'level'
   // 해금·서임
   | 'levelup' | 'unlock' | 'oath'
@@ -132,6 +132,18 @@ function brass(freq: number, dur: number, gain: number, delay = 0): void {
   tone(freq / 2, dur, { gain: gain * 0.6, delay, attack: 0.02 });
 }
 
+/** 북: 가죽이 처지는 낮은 울림과 채가 닿는 소리 */
+function buk(delay: number, gain: number): void {
+  tone(148, 0.34, { type: 'sine', to: 52, gain, delay, attack: 0.002 });
+  noise(0.06, 900, { gain: gain * 0.5, delay });
+}
+
+/** 징: 어긋난 배음이 천천히 퍼지며 음이 살짝 내려앉는다 */
+function jing(delay: number, gain: number): void {
+  ([[138, 1], [207, 0.55], [283, 0.42], [391, 0.24], [562, 0.14]] as const).forEach(([f, k]) => tone(f, 2.4 - k * 0.4, { type: 'sine', to: f * 0.965, gain: gain * k, delay, attack: 0.03 }));
+  noise(0.9, 2400, { filter: 'bandpass', to: 700, gain: gain * 0.25, delay, attack: 0.02 });
+}
+
 const RECIPES: Record<Sfx, () => void> = {
   tap: () => { tone(880, 0.045, { gain: 0.07, to: 660 }); noise(0.018, 3200, { filter: 'highpass', gain: 0.04 }); },
   error: () => { tone(196, 0.09, { type: 'square', gain: 0.06 }); tone(156, 0.13, { type: 'square', gain: 0.06, delay: 0.09 }); },
@@ -152,7 +164,7 @@ const RECIPES: Record<Sfx, () => void> = {
   win: () => { brass(392, 0.14, 0.2); brass(523, 0.14, 0.2, 0.12); brass(659, 0.5, 0.24, 0.24); chord([784, 1046], 0.05, 0.5, 0.08, { delay: 0.26 }); },
   lose: () => chord([392, 349, 294, 220], 0.17, 0.44, 0.13),
 
-  // 깡! 망치가 닿는 순간의 짧은 파열음 뒤로 쇳소리가 남는다.
+  // 깡! 방망이가 닿는 순간의 짧은 파열음 뒤로 쇳소리가 남는다.
   hammer: () => { noise(0.03, 4200, { filter: 'highpass', gain: 0.34 }); tone(190, 0.07, { to: 90, gain: 0.22 }); clang(1080 + Math.random() * 90, 0.42, 0.2); },
   drop: () => { tone(420, 0.1, { to: 640, gain: 0.13 }); noise(0.05, 1500, { gain: 0.08 }); },
   rare: () => chord([523, 659, 880], 0.06, 0.3, 0.14),
@@ -194,12 +206,16 @@ const RECIPES: Record<Sfx, () => void> = {
   jackpotSSR: () => { chord([392, 494, 587, 784, 988], 0.07, 0.7, 0.14); brass(784, 0.7, 0.18, 0.34); clang(1568, 0.8, 0.07, 0.36); },
   // 등장 장면: 어둠을 가르는 섬광 → 일격과 함께 터지는 팡파르
   entrance: () => {
+    buk(0.02, 0.4);
     noise(0.55, 500, { filter: 'bandpass', to: 5200, gain: 0.3, attack: 0.12 });
     tone(1400, 0.5, { type: 'sawtooth', to: 180, gain: 0.08, delay: 0.08 });
     tone(55, 1.2, { type: 'sine', to: 98, gain: 0.26, attack: 0.5, delay: 0.3 });
     [0.62, 0.84, 1.0, 1.12].forEach((d, i) => noise(0.12, 170, { gain: 0.16 + i * 0.04, delay: d }));
   },
   unveil: () => {
+    buk(0, 0.5);
+    jing(0.02, 0.2);
+    [0.36, 0.48, 0.54].forEach((d) => buk(d, 0.26));
     noise(0.5, 300, { gain: 0.36 });
     clang(740, 0.9, 0.16);
     [330, 415, 494].forEach((n, i) => brass(n, 0.16, 0.2, 0.1 + i * 0.12));
@@ -207,6 +223,10 @@ const RECIPES: Record<Sfx, () => void> = {
     chord([659, 831, 988], 0.05, 0.9, 0.08, { delay: 0.5 });
   },
   unveilUR: () => {
+    buk(0, 0.6);
+    jing(0.02, 0.28);
+    [0.24, 0.36, 0.42, 0.54, 0.6].forEach((d, i) => buk(d, 0.22 + i * 0.05));
+    jing(0.66, 0.22);
     noise(0.8, 220, { gain: 0.42 });
     clang(587, 1.3, 0.18);
     clang(1174, 1.5, 0.1, 0.05);

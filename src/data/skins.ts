@@ -1,5 +1,5 @@
-import { PARTS, type Equip, type NounDef, type PartId } from './equipment';
-import type { BackGear, HeadGear, HeroLook, WeaponKind } from './heroes';
+import { nounOf, PARTS, type Equip, type NounDef, type PartId } from './equipment';
+import type { BackGear, HeadPart, HeroLook, MaskPart, WeaponKind } from './heroes';
 import type { Mods } from './mods';
 
 /**
@@ -8,7 +8,7 @@ import type { Mods } from './mods';
  */
 export type SkinPart = 'weapon' | 'helmet' | 'armor';
 export const SKIN_PARTS: readonly SkinPart[] = ['weapon', 'helmet', 'armor'];
-export const SKIN_PART_NAME: Record<SkinPart, string> = { weapon: '무기', helmet: '투구', armor: '갑옷·망토' };
+export const SKIN_PART_NAME: Record<SkinPart, string> = { weapon: '무기', helmet: '탈·관모', armor: '도포·갑주' };
 
 export type Worn = Record<SkinPart, string | null>;
 export const NO_WORN: Worn = { weapon: null, helmet: null, armor: null };
@@ -52,8 +52,7 @@ export function parseSkin(id: string | null | undefined): SkinRef | null {
 /** 장비가 보여 줄 외형. 종류는 이름의 마지막 낱말로 찾는다(옛 세이브의 장비도 그대로 읽힌다). */
 export function skinOf(item: Equip | null | undefined): string | null {
   if (!item || !isSkinPart(item.part)) return null;
-  const last = item.name.split(' ').pop();
-  const noun = PARTS[item.part].nouns.find((x) => x.name === last) ?? PARTS[item.part].nouns[1];
+  const noun = nounOf(item) ?? PARTS[item.part].nouns[1];
   const id = noun ? skinId(item.part, noun.id, item.grade) : null;
   return id && VALID.has(id) ? id : null;
 }
@@ -100,45 +99,53 @@ export function skinMods(owned: readonly string[]): Mods {
 }
 
 // ── 외형 → 그림 ────────────────────────────────────────────
-const WEAPON_SHAPE: Record<string, WeaponKind> = {
-  dagger: 'dagger', sword: 'sword', axe: 'woodaxe', spear: 'spear', mace: 'mace', great: 'greatsword', rune: 'runeblade',
+/** 종류마다 [낮은 등급, 영웅 등급부터]의 생김새 */
+const WEAPON_SHAPE: Record<string, readonly [WeaponKind, WeaponKind]> = {
+  dagger: ['dagger', 'dagger'], sword: ['hwando', 'hwando'], axe: ['axe', 'bigaxe'], spear: ['spear', 'trident'], mace: ['club', 'greatclub'],
+  great: ['wolgeom', 'wolgeom'], rune: ['sainsword', 'sainsword'],
 };
-const HEAD_SHAPE: Record<string, HeadGear> = { hood: 'hood', helm: 'helm', visor: 'visor', horn: 'hornhelm', crown: 'crown' };
+const HEAD_SHAPE: Record<string, readonly [{ head: HeadPart; mask?: MaskPart }, { head: HeadPart; mask?: MaskPart }]> = {
+  hood: [{ head: 'dugeon' }, { head: 'jeonrip' }],
+  helm: [{ head: 'helm' }, { head: 'haetae' }],
+  visor: [{ head: 'sangtu', mask: 'hahoe' }, { head: 'wild', mask: 'hahoe' }],
+  horn: [{ head: 'horn2' }, { head: 'horn3' }],
+  crown: [{ head: 'crown' }, { head: 'crown' }],
+};
 
-/** 등급별 무기 금속·장식·빛 */
-const WEAPON_FINISH: readonly { metal: string; trim: string; glow?: string }[] = [
-  { metal: '#9b938c', trim: '#6b4f3a' },
-  { metal: '#c3cbbd', trim: '#5f8f4e' },
-  { metal: '#a9d4f2', trim: '#2f6ea8' },
-  { metal: '#cdb0ff', trim: '#6a3fb0', glow: '#a56bff' },
-  { metal: '#ffe08a', trim: '#b5721c', glow: '#ffb52e' },
-  { metal: '#ff9a86', trim: '#8c1426', glow: '#ff3b3b' },
-  { metal: '#d8fff4', trim: '#148a80', glow: '#43f0d0' },
+/** 등급별 날의 색·수술·새는 빛 */
+const WEAPON_FINISH: readonly { blade: string; tassel: string; glow?: string }[] = [
+  { blade: '#8d93a6', tassel: '#6b4a34' },
+  { blade: '#b8d8b4', tassel: '#2f8a4a' },
+  { blade: '#8fd0ff', tassel: '#1f6ec8' },
+  { blade: '#d0a4ff', tassel: '#7a3ad8', glow: '#B537F2' },
+  { blade: '#FFD24C', tassel: '#D93829', glow: '#FFC940' },
+  { blade: '#ff8a7a', tassel: '#F42C56', glow: '#FF5722' },
+  { blade: '#b4fff4', tassel: '#2CE6D8', glow: '#2CE6D8' },
 ];
 
-const HEAD_FINISH: readonly { metal: string; trim: string }[] = [
-  { metal: '#86797a', trim: '#5c4a44' },
-  { metal: '#8fa585', trim: '#3f6b34' },
-  { metal: '#7fa9cc', trim: '#24507a' },
-  { metal: '#9a7ac8', trim: '#e2cbff' },
-  { metal: '#e8b64a', trim: '#b3261e' },
-  { metal: '#a32034', trim: '#ffb54a' },
-  { metal: '#8fe6d4', trim: '#fff3c4' },
+const HEAD_FINISH: readonly { hat: string; trim: string }[] = [
+  { hat: '#5a6078', trim: '#8a6a4a' },
+  { hat: '#3f7a4e', trim: '#d8c48a' },
+  { hat: '#2f6aa8', trim: '#e8f4ff' },
+  { hat: '#6a3fb0', trim: '#FFD24C' },
+  { hat: '#e0a83a', trim: '#D93829' },
+  { hat: '#c0283a', trim: '#FFC940' },
+  { hat: '#2fb8ac', trim: '#FFF1A8' },
 ];
 
-const ARMOR_FINISH: readonly { armor: string; trim: string; metal: string; cape?: string; capeTrim?: string; back?: BackGear }[] = [
-  { armor: '#5e4f49', trim: '#8a7767', metal: '#7c7370' },
-  { armor: '#47573f', trim: '#a3b98a', metal: '#8d9c84', cape: '#3a4a34' },
-  { armor: '#2f4a66', trim: '#9cc9ec', metal: '#7fa9cc', cape: '#1f3d63', capeTrim: '#7fb8e6' },
-  { armor: '#3f2c5e', trim: '#caa6ff', metal: '#8f6fc4', cape: '#4e2a86', capeTrim: '#c9a4ff' },
-  { armor: '#6b3f16', trim: '#ffd772', metal: '#e8b64a', cape: '#a3231b', capeTrim: '#ffd772' },
-  { armor: '#3a0f18', trim: '#ff8a4a', metal: '#c22b38', cape: '#d13a1a', capeTrim: '#ffc061', back: 'wings' },
-  { armor: '#1d5a58', trim: '#fff1bd', metal: '#7fe3d0', cape: '#e6f7ee', capeTrim: '#4fd9c2', back: 'wings' },
+const ARMOR_FINISH: readonly { cloth: string; trim: string; plate: string; metal: string; back?: BackGear; backColor?: string }[] = [
+  { cloth: '#3f465e', trim: '#8a6a4a', plate: '#7a8096', metal: '#b89a5a' },
+  { cloth: '#25583c', trim: '#d8c48a', plate: '#6fae7a', metal: '#d8c48a' },
+  { cloth: '#1f4a86', trim: '#e8f4ff', plate: '#6fb4e8', metal: '#dfe8f4' },
+  { cloth: '#45258a', trim: '#e0a8ff', plate: '#a070e0', metal: '#FFD24C', back: 'cape', backColor: '#6a2fc0' },
+  { cloth: '#8c1d14', trim: '#FFD24C', plate: '#e8b040', metal: '#FFD24C', back: 'cape', backColor: '#D93829' },
+  { cloth: '#5a0c1c', trim: '#FF7A3A', plate: '#e0384a', metal: '#FFC940', back: 'flags', backColor: '#F42C56' },
+  { cloth: '#0e5a62', trim: '#FFF1A8', plate: '#4fe0d0', metal: '#FFE9A8', back: 'halo', backColor: '#2CE6D8' },
 ];
 
-/** 아무것도 걸치지 않은 모습. 재투성이 옷과 이 빠진 칼뿐이다. */
+/** 아무것도 걸치지 않은 모습. 남색 도포에 붉은 머리띠, 나무 방망이 하나뿐이다. */
 const BARE: Partial<HeroLook> = {
-  armor: '#4d423f', trim: '#7d6653', metal: '#6d625e', cape: undefined, head: 'ember', weapon: 'sword', bladeMetal: '#847b76', bladeTrim: '#54423a',
+  head: 'base', mask: undefined, cloth: '#233052', trim: '#D93829', metal: '#FFD24C', weapon: 'club', tassel: '#8a5a34', blade: '#8d93a6', bladeTier: 0, back: undefined, mail: undefined,
 };
 
 export type SkinSet = Partial<Record<SkinPart, string | null>>;
@@ -153,28 +160,27 @@ export function lookFromKey(base: HeroLook, key: string): HeroLook {
   const look: HeroLook = { ...base, ...BARE };
   if (a) {
     const f = ARMOR_FINISH[a.grade];
-    if (f) Object.assign(look, { armor: f.armor, trim: f.trim, metal: f.metal, cape: f.cape, capeTrim: f.capeTrim, back: f.back });
+    if (f) Object.assign(look, { cloth: f.cloth, trim: f.trim, metal: f.metal, mailColor: f.plate, back: f.back, backColor: f.backColor });
     look.mail = a.noun.id as HeroLook['mail'];
-    look.bulky = a.noun.id === 'plate' && a.grade >= 2;
-    // 전투망토는 갑옷보다 망토가 주인공이다.
-    if (a.noun.id === 'mantle') look.back = a.grade >= 5 ? 'wings' : undefined;
+    // 용포는 갑옷 대신 자락이 주인공이라 언제나 등 뒤로 펄럭인다.
+    if (a.noun.id === 'mantle' && a.grade < 5) look.back = 'cape';
     look.armorTier = a.grade;
   }
   if (h) {
     const f = HEAD_FINISH[h.grade];
-    look.head = HEAD_SHAPE[h.noun.id] ?? 'helm';
-    look.headMetal = f?.metal;
+    const shape = HEAD_SHAPE[h.noun.id]?.[h.grade >= 3 ? 1 : 0];
+    look.head = shape?.head ?? 'helm';
+    look.mask = shape?.mask;
+    look.hat = f?.hat;
     look.headTrim = f?.trim;
   }
   if (w) {
     const f = WEAPON_FINISH[w.grade];
-    look.weapon = WEAPON_SHAPE[w.noun.id] ?? 'sword';
-    look.bladeMetal = f?.metal;
-    look.bladeTrim = f?.trim;
+    look.weapon = WEAPON_SHAPE[w.noun.id]?.[w.grade >= 3 ? 1 : 0] ?? 'club';
+    look.blade = f?.blade;
+    look.tassel = f?.tassel;
     look.glow = f?.glow;
     look.bladeTier = w.grade;
-    // 전투도끼는 영웅 등급부터 양날이다.
-    if (w.noun.id === 'axe' && w.grade >= 3) look.weapon = 'axes';
   }
   return look;
 }

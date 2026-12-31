@@ -3,7 +3,7 @@ import { dither, Grid, ink, toCanvas } from './pixel';
 import { dot, pixelBolt, pixelFlame, pixelLine, pixelRing } from './vfx';
 
 /** 소환진이 품을 수 있는 빛의 단계: 흰빛 → 파랑 → 보라 → 금빛 번개 → 진홍 */
-export const CHARGE_COLORS = ['#efe6d8', '#5fb0ff', '#b377ff', '#ffc94a', '#ff3a52'] as const;
+export const CHARGE_COLORS = ['#f4f1ea', '#4db4ff', '#c07aff', '#ffc940', '#f42c56'] as const;
 
 export interface ChargePlan {
   /** 시간순 단계. fake는 끝난 척 어두워졌다가 다음 단계로 치솟는 구간이다. */
@@ -74,7 +74,7 @@ export class SummonCircle {
     if (hit) return hit;
     const g = new Grid(w, h);
     const color = CHARGE_COLORS[tier] ?? '#fff';
-    const tones = [ink(mix(color, '#0b070c', 0.35)), ink(mix(color, '#0b070c', 0.6)), ink(mix(color, '#0b070c', 0.8))];
+    const tones = [ink(mix(color, '#070b1a', 0.35)), ink(mix(color, '#070b1a', 0.6)), ink(mix(color, '#070b1a', 0.8))];
     const reach = R * (2 + tier * 0.28) * (0.45 + level * 0.14);
     const red = ink('#6a0716');
     for (let y = 0; y < h; y++) {
@@ -144,13 +144,13 @@ export class SummonCircle {
     this.flash = Math.max(0, this.flash - dt * 2.4);
     this.shake = Math.max(0, this.shake - dt * 8);
 
-    ctx.fillStyle = '#0b070c';
+    ctx.fillStyle = '#070b1a';
     ctx.fillRect(0, 0, w, h);
     const pulse = Math.sin(this.t * 9) > 0 ? 1 : 0;
     ctx.drawImage(this.glow(w, h, cx, cy, R, tier, Math.max(0, Math.round(fade * 4) - (fade >= 1 && !this.calm ? pulse : 0))), 0, 0);
 
     this.drawMotes(ctx, cx, cy, R, color, dt, fade);
-    const dim = fade < 0.5 ? mix(color, '#0b070c', 0.55) : color;
+    const dim = fade < 0.5 ? mix(color, '#070b1a', 0.55) : color;
     this.drawCircle(ctx, cx, cy, R, dim, tier);
     if (crack > 0) {
       for (let i = 0; i < 6; i++) pixelBolt(ctx, cx, cy, cx + Math.cos(i * 1.05 + 0.4) * R * 1.1 * crack, cy + Math.sin(i * 1.05 + 0.4) * R * 1.1 * crack, CHARGE_COLORS[3], 1, i + Math.floor(this.t * 20));
@@ -207,7 +207,7 @@ export class SummonCircle {
     const points = 5 + tier;
     const hop = points === 8 ? 3 : 2; // 꼭짓점 여덟 개는 셋씩 건너야 끊기지 않는 별이 된다
     for (const dir of [-1, 1]) {
-      ctx.fillStyle = dir > 0 ? mix(color, '#ffffff', 0.45) : mix(color, '#0b070c', 0.3);
+      ctx.fillStyle = dir > 0 ? mix(color, '#ffffff', 0.45) : mix(color, '#070b1a', 0.3);
       for (let i = 0; i < points; i++) {
         const at = (k: number) => ((k * hop) % points) * ((Math.PI * 2) / points) - Math.PI / 2 + this.spin * dir;
         const a = at(i);

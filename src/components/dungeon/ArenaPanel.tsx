@@ -84,7 +84,7 @@ export function ArenaPanel() {
 
   return (
     <div>
-      <section className="rounded-2xl p-3" style={{ background: `linear-gradient(115deg, ${tier.deep}, #1f1920 78%)` }}>
+      <section className="rounded-2xl p-3" style={{ background: `linear-gradient(115deg, ${tier.deep}, #111728 78%)` }}>
         <div className="mb-2.5 flex items-center gap-2.5">
           <Avatar className="size-10" />
           <p className="min-w-0 flex-1 leading-tight">

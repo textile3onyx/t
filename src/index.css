@@ -9,35 +9,144 @@
   src: url('./assets/fonts/Galmuri11-Bold.woff2') format('woff2');
 }
 
+/* 제목 글꼴이 걸린 자리에서도 숫자와 영문은 Pretendard로 찍는다. */
+@font-face {
+  font-family: 'Pretendard Figures';
+  font-weight: 45 920;
+  font-display: swap;
+  src: url('../node_modules/pretendard/dist/web/variable/woff2-dynamic-subset/PretendardVariable.subset.91.woff2') format('woff2-variations');
+  unicode-range: U+28-29, U+2C-39, U+3A, U+41-5A, U+61-7A;
+}
+@font-face {
+  font-family: 'Pretendard Figures';
+  font-weight: 45 920;
+  font-display: swap;
+  src: url('../node_modules/pretendard/dist/web/variable/woff2-dynamic-subset/PretendardVariable.subset.87.woff2') format('woff2-variations');
+  unicode-range: U+23, U+25;
+}
+@font-face {
+  font-family: 'Pretendard Figures';
+  font-weight: 45 920;
+  font-display: swap;
+  src: url('../node_modules/pretendard/dist/web/variable/woff2-dynamic-subset/PretendardVariable.subset.88.woff2') format('woff2-variations');
+  unicode-range: U+2B;
+}
+
+:root {
+  --bg-night: #080C1A;        /* 자정 심연 배경 */
+  --bg-panel: #11182E;        /* 기와 남색 메인 패널 */
+  --bg-panel-inner: #18223F;  /* 내부 슬롯/카드 배경 */
+  --border-wood: #2C3A63;     /* 기본 청석 테두리 */
+  --border-gold: #D4A24C;     /* 신기 황금 장식 테두리 */
+  --accent-lantern: #FF5722;  /* 청사초롱 주홍 포인트 (주요 CTA 버튼) */
+  --accent-jade: #2CE6D8;     /* 옥색 도깨비불 (보호막/버프/보조 강조) */
+  --accent-coin: #FFC940;     /* 황금 엽전 */
+  --accent-crimson: #F42C56;  /* 여의주/UR 진홍 */
+  --text-main: #F4F1EA;       /* 한지 미색 본문 텍스트 */
+  --text-sub: #9AA7C7;        /* 보조 청회색 텍스트 */
+}
+
+/* 픽셀 캔버스 칼선 렌더링 강제 */
+canvas.pixel-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* 동양풍 명패/패널 공통 프레임 */
+.oriental-card {
+  background: linear-gradient(180deg, #151E38 0%, #0E1428 100%);
+  border: 1px solid #2D3C66;
+  box-shadow: inset 0 1px 0 rgba(212, 162, 76, 0.22), 0 6px 16px rgba(0, 0, 0, 0.55);
+  border-radius: 10px;
+}
+
+/* 도깨비 화로/단조 등 핵심 주홍 청사초롱 버튼 */
+.btn-lantern {
+  background: linear-gradient(180deg, #FF6E3A 0%, #D93814 100%);
+  border: 1px solid #FFA06A;
+  box-shadow: 0 3px 0 #7E1B06, 0 0 14px rgba(255, 87, 34, 0.4);
+  color: #FFFDF9;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.btn-lantern:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #7E1B06;
+}
+
+
+/* 위 토큰에 얹는 보조 규칙 */
+.btn-lantern:disabled {
+  background: linear-gradient(180deg, #2c3a63 0%, #18223f 100%);
+  border-color: #3a4a7a;
+  box-shadow: none;
+  color: var(--text-sub);
+}
+/* 체크박스: 청석 칸에 주홍 불을 켠다 */
+.check {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid #5a6da6;
+  border-radius: 5px;
+  background: var(--bg-panel-inner);
+}
+.check::after {
+  content: '';
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid #fffdf9;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  opacity: 0;
+}
+.check:checked { border-color: #ffa06a; background: linear-gradient(180deg, #ff6e3a, #d93814); }
+.check:checked::after { opacity: 1; }
+.check:focus-visible { outline: 2px solid var(--accent-jade); outline-offset: 2px; }
+/* 창 위쪽의 처마: 금빛 한 줄 */
+.eaves {
+  border-top: 2px solid var(--border-gold);
+}
+.ttukttak {
+  -webkit-text-stroke: 4px #07090f;
+  paint-order: stroke fill;
+  animation: ttukttak 0.5s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @theme {
   --font-pixel: Galmuri11, 'Pretendard Variable', monospace;
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
-  --font-display: 'Hahmlet Variable', 'Nanum Myeongjo', serif;
+  --font-display: 'Pretendard Figures', 'Noto Serif KR Variable', 'Noto Serif KR', 'Nanum Myeongjo', serif;
 
-  /* 그을음: 배경에서 표면까지 */
-  --color-soot-950: #100c12;
-  --color-soot-900: #181319;
-  --color-soot-850: #1f1920;
-  --color-soot-800: #282029;
-  --color-soot-700: #372c38;
-  --color-soot-600: #4d3f4e;
+  /* 밤과 기와: 배경에서 표면까지 */
+  --color-soot-950: #080c1a;
+  --color-soot-900: #0d1326;
+  --color-soot-850: #11182e;
+  --color-soot-800: #18223f;
+  --color-soot-700: #2c3a63;
+  --color-soot-600: #435488;
 
-  /* 뼈: 글자 */
-  --color-bone: #f2e9da;
-  --color-bone-dim: #c4b6ab;
-  --color-bone-mute: #9d8f8c;
+  /* 한지: 글자 */
+  --color-bone: #f4f1ea;
+  --color-bone-dim: #c3cbe0;
+  --color-bone-mute: #9aa7c7;
 
-  /* 잿불: 주요 행동 */
-  --color-ember: #ff7a35;
-  --color-ember-deep: #c23d12;
-  --color-ember-ink: #3a1207;
+  /* 청사초롱: 주요 행동 */
+  --color-ember: #ff5722;
+  --color-ember-deep: #d93814;
+  --color-ember-ink: #3d0f04;
 
-  /* 녹청: 상승·보호 */
-  --color-patina: #7fdcae;
-  --color-blood: #ff7d74;
-  --color-gold: #f3c55f;
-  --color-ruby: #ff5f7c;
+  /* 옥색 도깨비불: 상승·보호 */
+  --color-patina: #2ce6d8;
+  --color-blood: #ff7d8c;
+  --color-gold: #ffc940;
+  --color-brass: #d4a24c;
+  --color-ruby: #f42c56;
 
+  --animate-scroll-open: scroll-open 0.42s cubic-bezier(0.2, 0.8, 0.25, 1) both;
   --animate-toast: toast 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-cp: cp 1.7s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-sheet: sheet 0.28s cubic-bezier(0.16, 1, 0.3, 1);
@@ -51,6 +160,12 @@
   --animate-banner: banner 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-slot: slot 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-unlock: unlock 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes scroll-open {
+  from { opacity: 0; clip-path: inset(46% -12px 46% -12px); transform: translateY(10px); }
+  40% { opacity: 1; }
+  to { clip-path: inset(-6px -12px -6px -12px); transform: none; }
 }
 
 @keyframes toast {
@@ -77,8 +192,8 @@
   from { opacity: 0; transform: scale(0.88); }
 }
 @keyframes retry {
-  0%, 100% { filter: brightness(1); box-shadow: 0 0 0 0 rgba(255, 122, 53, 0.75); }
-  50% { filter: brightness(1.35); box-shadow: 0 0 0 7px rgba(255, 122, 53, 0); }
+  0%, 100% { filter: brightness(1); box-shadow: 0 0 0 0 rgba(255, 87, 34, 0.75); }
+  50% { filter: brightness(1.35); box-shadow: 0 0 0 7px rgba(255, 87, 34, 0); }
 }
 @keyframes shine {
   from { transform: translateX(-100%); }
@@ -90,8 +205,8 @@
   100% { opacity: 0; transform: translateY(-22px); }
 }
 @keyframes spot {
-  0%, 100% { box-shadow: 0 0 0 2px #ffd9b0, 0 0 0 5px rgba(255, 122, 53, 0.55); }
-  50% { box-shadow: 0 0 0 2px #ffd9b0, 0 0 0 11px rgba(255, 122, 53, 0); }
+  0%, 100% { box-shadow: 0 0 0 2px #ffe3a0, 0 0 0 5px rgba(255, 87, 34, 0.55); }
+  50% { box-shadow: 0 0 0 2px #ffe3a0, 0 0 0 11px rgba(255, 87, 34, 0); }
 }
 @keyframes aura {
   0%, 100% { opacity: 0.45; transform: scale(0.98); }
@@ -136,8 +251,10 @@
   18%, 88% { opacity: 1; transform: none; }
   100% { opacity: 0; transform: translateY(-12px); }
 }
-@keyframes ray {
-  to { transform: rotate(360deg); }
+@keyframes ttukttak {
+  0% { opacity: 0; transform: scale(1.7) rotate(-12deg); }
+  20%, 60% { opacity: 1; transform: rotate(-8deg); }
+  100% { opacity: 0; transform: translateY(-14px) rotate(-8deg); }
 }
 @keyframes flare {
   0% { opacity: 0; transform: scale(0.3); }

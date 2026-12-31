@@ -26,14 +26,14 @@ export function SummonBonus({ onResults }: { onResults: (list: SummonResult[] | 
   return (
     <div className="mt-2 space-y-1.5">
       {owned.map((r: PickRarity) => (
-        <button key={r} type="button" onClick={() => onResults(usePick(r))} className="flex min-h-14 w-full items-center gap-3 rounded-xl bg-[linear-gradient(100deg,#4a2c10,#211a22_80%)] px-3 text-left">
+        <button key={r} type="button" onClick={() => onResults(usePick(r))} className="flex min-h-14 w-full items-center gap-3 rounded-xl bg-[linear-gradient(100deg,#4a2c10,#11182b_80%)] px-3 text-left">
           <GameIcon name={PICK_ICON[r]} size={30} />
           <span className="min-w-0 flex-1 text-sm font-bold"><span style={{ color: RARITY[r].color }}>{r}</span> 확정 소환권 {picks[r]}장</span>
           <span className="flex items-center text-[13px] font-extrabold text-gold">사용<ChevronRight size={16} aria-hidden="true" /></span>
         </button>
       ))}
       {reward && (
-        <div className="flex items-center gap-3 rounded-xl bg-soot-850 py-2 pr-2 pl-3">
+        <div className="flex items-center gap-3 oriental-card py-2 pr-2 pl-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold">소환 Lv.{claimed + 2} 달성 보상</p>
             <RewardLine reward={reward} size={15} className="mt-0.5 text-[13px]" />
@@ -41,7 +41,7 @@ export function SummonBonus({ onResults }: { onResults: (list: SummonResult[] | 
           <Button variant={ready ? 'primary' : 'secondary'} className="w-[76px] shrink-0 !px-0" sfx={null} disabled={!ready} onClick={() => showGain(claimSummonLevel(), '소환 레벨 보상')}>{ready ? '받기' : `Lv.${claimed + 2}`}</Button>
         </div>
       )}
-      <div className="rounded-xl bg-soot-850 px-3 py-2.5">
+      <div className="oriental-card px-3 py-2.5">
         <p className="flex items-center gap-1.5 text-sm font-bold">
           <GameIcon name="mileage" size={18} />소환 마일리지 {mileage.toLocaleString('en-US')}
           <span className="ml-auto text-xs font-medium text-bone-mute">소환 1회마다 1점</span>

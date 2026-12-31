@@ -1,5 +1,8 @@
-import { Grid, ink, pixelBuffer, toCanvas, type Ink } from './pixel';
-import { crescent, SIGIL_PHASES, sigil, SMEAR_PHASES, spark, SPARK_PHASES, wedge, type Stamp } from './smear';
+import { pixelBuffer } from './pixel';
+import { bakePixelSprite, type Palette } from './pixelArtKit';
+import { sheetSmear, type SheetSmear, arc, ARC_PHASES, crack, CRACK_PHASES, pillar, PILLAR_PHASES, spark, SPARK_PHASES, talisman, type Cut, type Stamp } from './smear';
+import { fitHeight, sprite, type CellId } from './spriteAssets';
+import type { KitElement } from './sprites';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -55,17 +58,19 @@ export interface Particle {
 export const newParticle = (): Particle => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, g: 0, t: 0, dur: 1, r: 1, color: '#fff' });
 
 // ── 스미어와 타격 ───────────────────────────────────────────
-export type SmearKind = 'crescent' | 'wedge' | 'sigil' | 'spark';
+export type SmearKind = 'arc' | 'spark' | 'talisman' | 'pillar' | 'crack';
 
 export interface Smear {
   on: boolean;
   kind: SmearKind;
+  el: KitElement;
+  cut: Cut;
   x: number;
   y: number;
-  r: number;
-  color: string;
-  tilt: number;
-  up: boolean;
+  /** Scale2x로 두 배 크게 찍은 그림을 쓴다 */
+  big: boolean;
+  /** 베지 않고 찌른다(번개야차). 시트의 연속 찌르기를 쓴다 */
+  stab: boolean;
   /** 왼쪽을 향하면 -1 */
   flip: 1 | -1;
   /** 음수면 아직 기다리는 중 */
@@ -73,24 +78,51 @@ export interface Smear {
   dur: number;
 }
 
-export const newSmear = (): Smear => ({ on: false, kind: 'crescent', x: 0, y: 0, r: 12, color: '#ffffff', tilt: 0, up: false, flip: 1, t: 0, dur: 0.2 });
+export const newSmear = (): Smear => ({ on: false, kind: 'arc', el: 'fire', cut: 'slash', x: 0, y: 0, big: false, stab: false, flip: 1, t: 0, dur: 0.2 });
 
-const PHASES: Record<SmearKind, number> = { crescent: SMEAR_PHASES, wedge: SMEAR_PHASES, sigil: SIGIL_PHASES, spark: SPARK_PHASES };
+/** 시트 이펙트의 높이(도트)와 회전 */
+const SHEET_FX: Partial<Record<SmearKind, (s: Smear) => { kind: SheetSmear; h: number; deg: number; lift: number }>> = {
+  arc: (s) => (s.stab ? { kind: 'stab', h: s.big ? 24 : 15, deg: 0, lift: 0 } : { kind: 'slash', h: s.big ? 34 : 21, deg: s.cut === 'slam' ? 62 : s.cut === 'rise' ? -28 : 0, lift: 0 }),
+  pillar: (s) => ({ kind: 'blast', h: s.big ? 26 : 18, deg: 0, lift: 0.42 }),
+};
+
+/** 앞머리가 튀어나오며 커졌다가, 제 크기로 머물고, 늘어나며 옅어진다. */
+function drawSheetSmear(ctx: Ctx, s: Smear, p: number): boolean {
+  const spec = SHEET_FX[s.kind]?.(s);
+  if (!spec) return false;
+  const px = ctx.getTransform().a;
+  const img = sheetSmear(spec.kind, s.el, spec.h * px);
+  if (!img) return false;
+  const grow = p < 0.22 ? 0.72 + (p / 0.22) * 0.36 : 1.08 + (p - 0.22) * 0.12;
+  const w = img.width / px;
+  const h = img.height / px;
+  ctx.save();
+  ctx.globalAlpha = p < 0.55 ? 1 : 1 - (p - 0.55) / 0.45;
+  ctx.translate(Math.round(s.x), Math.round(s.y - spec.lift * h));
+  ctx.scale(s.flip * grow, (s.kind === 'arc' && s.cut === 'rise' ? -1 : 1) * grow);
+  if (spec.deg) ctx.rotate((spec.deg * Math.PI) / 180);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+  return true;
+}
 
 export function drawSmear(ctx: Ctx, s: Smear): void {
-  const phase = Math.min(PHASES[s.kind] - 1, Math.floor((s.t / s.dur) * PHASES[s.kind]));
-  const st: Stamp = s.kind === 'crescent' ? crescent(s.r, s.color, phase, s.tilt, s.up)
-    : s.kind === 'wedge' ? wedge(s.r, s.color, phase)
-      : s.kind === 'sigil' ? sigil(s.r, s.color, phase) : spark(s.r, s.color, phase);
+  const p = Math.min(0.999, s.t / s.dur);
+  if (drawSheetSmear(ctx, s, p)) return;
+  const at = (n: number) => Math.floor(p * n);
+  const st: Stamp = s.kind === 'arc' ? arc(s.el, s.cut, at(ARC_PHASES), s.big)
+    : s.kind === 'spark' ? spark(s.el, s.big, at(SPARK_PHASES))
+      : s.kind === 'pillar' ? pillar(s.el, at(PILLAR_PHASES), s.big)
+        : s.kind === 'crack' ? crack(s.el, at(CRACK_PHASES), s.big) : talisman(s.el, at(8));
   const x = Math.round(s.x);
   const y = Math.round(s.y);
-  if (s.flip < 0) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(-1, 1);
-    ctx.drawImage(st.img, -st.x, -st.y);
-    ctx.restore();
-  } else ctx.drawImage(st.img, x - st.x, y - st.y);
+  // 시트 그림과 함께 쓰는 불꽃·부적·균열은 도트를 2/3로 줄여 찍는다.
+  const k = sprite('smearFire') ? 2 / 3 : 1;
+  ctx.save();
+  ctx.translate(s.flip < 0 ? x + 1 : x, y);
+  ctx.scale(s.flip * k, k);
+  ctx.drawImage(st.img, -st.x, -st.y);
+  ctx.restore();
 }
 
 // ── 재화 자석 ───────────────────────────────────────────────
@@ -126,7 +158,7 @@ export function moveLoot(l: Loot, dt: number, tx: number, ty: number): boolean {
   l.t += dt;
   l.spin += dt * 11;
   if (l.t < l.wait) {
-    l.vy += 450 * dt;
+    l.vy += 300 * dt;
     l.x += l.vx * dt;
     l.y += l.vy * dt;
     if (l.y > l.floor) {
@@ -148,29 +180,30 @@ export function moveLoot(l: Loot, dt: number, tx: number, ty: number): boolean {
   return p >= 1;
 }
 
-const LOOT_PAL: Record<string, Ink> = {
-  k: ink('#3a1a08'), g: ink('#f2b533'), G: ink('#ffe58a'), d: ink('#b8741a'), w: ink('#fffbe0'),
-  r: ink('#f0304a'), R: ink('#ff8a96'), m: ink('#8e1430'), b: ink('#58b4ee'), B: ink('#c4ecff'), n: ink('#24608e'),
-  c: ink('#8a5426'), C: ink('#b87a3c'), s: ink('#5a3216'),
+const LOOT_PAL: Palette = {
+  G: '#FFC940', L: '#FFF0A8', D: '#A67914', K: '#5a3a08', W: '#FFFDF7',
+  R: '#F42C56', P: '#FF9DB4', C: '#8C1238', J: '#2CE6D8', j: '#0E7C86', I: '#C8FFF8',
+  B: '#C8402C', b: '#7E1B06', F: '#FF7A4A',
 };
 
+/** 네모 구멍이 뚫린 엽전, 여의주, 도깨비 보따리, 강화석 */
 const LOOT_ART: Record<LootKind, readonly (readonly string[])[]> = {
   gold: [
-    ['..kkk..', '.kGGGk.', 'kGwggdk', 'kGgGgdk', 'kGgGgdk', 'kgggddk', '.kddddk', '..kkk..'].map((r) => r.slice(0, 7)),
-    ['..kkk..', '..kGgk.', '.kGwdk.', '.kGgdk.', '.kGgdk.', '.kGgdk.', '..kgdk.', '..kkk..'].map((r) => r.slice(0, 7)),
-    ['...k...', '..kGk..', '..kGk..', '..kGk..', '..kgk..', '..kgk..', '..kdk..', '...k...'],
-    ['..kkk..', '.kgGk..', '.kdwGk.', '.kdgGk.', '.kdgGk.', '.kdgGk.', '.kdgk..', '..kkk..'],
+    ['.LLL.', 'LGGGD', 'LGKGD', 'LGGGD', '.DDD.'],
+    ['.LL..', '.LGD.', '.LKD.', '.LGD.', '..DD.'],
+    ['..L..', '..G..', '..G..', '..G..', '..D..'],
+    ['..LL.', '.LGD.', '.LKD.', '.LGD.', '.DD..'],
   ],
   gem: [
-    ['..kkk..', '.kRwRk.', 'kRwRrrk', 'krRrrmk', '.krrmk.', '..krk..', '...k...'],
-    ['..kkk..', '.kRRwk.', 'kRRwrrk', 'krrRrmk', '.krrmk.', '..krk..', '...k...'],
+    ['.PRR.', 'PWRRC', 'RRRRC', 'RRRCC', '.CCC.'],
+    ['.PPR.', 'PRWRC', 'RRRRC', 'RRRCC', '.CCC.'],
   ],
   shard: [
-    ['..kk.', '.kBwk', '.kBbk', 'kBbbk', 'kBbnk', 'kbbnk', '.kbnk', '..kk.'],
-    ['..kk.', '.kwBk', '.kBbk', 'kwbbk', 'kBbnk', 'kbbnk', '.kbnk', '..kk.'],
+    ['..I.', '.IJ.', 'IJJj', 'IJJj', 'JJjj', '.jj.'],
+    ['..J.', '.WJ.', 'IWJj', 'JIJj', 'JJjj', '.jj.'],
   ],
   box: [
-    ['..kkkkkkk..', '.kCCCCCCCk.', 'kCcccgcccsk', 'kCcccgcccsk', 'kkkkkGkkkkk', 'kCccgwgccsk', 'kCcccgcccsk', 'kccccccccsk', 'kssssssssssk'.slice(0, 11), '.kkkkkkkkk.'],
+    ['..G...G..', '...GGG...', '..FBBBb..', '.FBBGBBb.', 'FBBGGGBBb', 'FBBBGBBBb', 'BBBBBBBbb', '.bbbbbbb.'],
   ],
 };
 
@@ -178,16 +211,28 @@ const lootArt = new Map<LootKind, HTMLCanvasElement[]>();
 function lootFrames(kind: LootKind): HTMLCanvasElement[] {
   const hit = lootArt.get(kind);
   if (hit) return hit;
-  const made = LOOT_ART[kind].map((rows) => {
-    const g = new Grid(rows[0]?.length ?? 7, rows.length);
-    g.stamp(0, 0, rows, LOOT_PAL);
-    return toCanvas(g);
-  });
+  const made = LOOT_ART[kind].map((rows, i) => bakePixelSprite(`loot:${kind}:${i}`, [...rows], LOOT_PAL));
   lootArt.set(kind, made);
   return made;
 }
 
-const TAIL: Record<LootKind, string> = { gold: '#ffd873', gem: '#ff6a7a', shard: '#a9dcff', box: '#e8b64a' };
+const TAIL: Record<LootKind, string> = { gold: '#FFC940', gem: '#F42C56', shard: '#2CE6D8', box: '#FF7A4A' };
+
+/** 시트의 엽전·여의주와 도깨비 보따리 */
+const LOOT_CELL: Partial<Record<LootKind, { cell: CellId; h: number }>> = { gold: { cell: 'coin', h: 5 }, gem: { cell: 'orb', h: 6 }, box: { cell: 'bundle', h: 8 } };
+const lootSheets = new Map<string, HTMLCanvasElement>();
+
+function lootSheet(kind: LootKind, px: number): HTMLCanvasElement | null {
+  const spec = LOOT_CELL[kind];
+  const src = spec && sprite(spec.cell);
+  if (!src) return null;
+  const key = `${kind}:${px}`;
+  const hit = lootSheets.get(key);
+  if (hit) return hit;
+  const made = fitHeight(src, spec.h * px);
+  lootSheets.set(key, made);
+  return made;
+}
 
 export function drawLoot(ctx: Ctx, l: Loot): void {
   const all = lootFrames(l.kind);
@@ -198,9 +243,14 @@ export function drawLoot(ctx: Ctx, l: Loot): void {
   if (l.fly > 0) {
     // 날아가는 동안 뒤로 끊기는 빛 꼬리
     ctx.fillStyle = TAIL[l.kind];
-    for (let i = 1; i <= 3; i++) ctx.fillRect(Math.round(l.x + (l.sx - l.x) * i * 0.07), Math.round(l.y + (l.sy - l.y) * i * 0.07), i === 3 ? 1 : 2, i === 3 ? 1 : 2);
+    for (let i = 1; i <= 3; i++) ctx.fillRect(Math.round(l.x + (l.sx - l.x) * i * 0.07), Math.round(l.y + (l.sy - l.y) * i * 0.07), i === 1 ? 1 : 2 / 3, i === 1 ? 1 : 2 / 3);
   }
-  ctx.drawImage(img, x - (img.width >> 1), y - img.height + 2);
+  const px = ctx.getTransform().a;
+  const sheet = lootSheet(l.kind, px);
+  if (sheet) {
+    const [w, h] = [sheet.width / px, sheet.height / px];
+    ctx.drawImage(sheet, Math.round(l.x - w / 2), Math.round(l.y - h + 1), w, h);
+  } else ctx.drawImage(img, x - (img.width >> 1), y - img.height + 2);
 }
 
 // ── 축하 폭죽 ───────────────────────────────────────────────
@@ -218,14 +268,14 @@ interface Paper {
   color: string;
 }
 
-const GOLDS = ['#ffe9a0', '#ffc94a', '#f0a030', '#fff6d8', '#ff7a4a', '#ffd873'];
+const GOLDS = ['#FFF1A8', '#FFC940', '#D4A24C', '#FFFDF7', '#FF5722', '#2CE6D8'];
 
 /** 캔버스를 금빛 색종이와 폭죽 도트로 채운다. 돌려준 함수를 부르면 멈춘다. */
 export function playConfetti(canvas: HTMLCanvasElement, calm: boolean): () => void {
   const screen = canvas.getContext('2d');
   if (!screen) return () => undefined;
-  const dpr = Math.min(3, window.devicePixelRatio || 1);
-  const px = Math.max(2, Math.round(dpr * 2));
+  const dpr = window.devicePixelRatio || 1;
+  const px = Math.max(2, Math.round(dpr * 3));
   const w = Math.ceil((canvas.clientWidth * dpr) / px);
   const h = Math.ceil((canvas.clientHeight * dpr) / px);
   canvas.width = Math.round(canvas.clientWidth * dpr);
@@ -245,12 +295,12 @@ export function playConfetti(canvas: HTMLCanvasElement, calm: boolean): () => vo
   };
   // 양쪽 아래에서 쏘아 올리고, 이어서 공중에서 세 번 터진다.
   const shots: [number, () => void][] = calm
-    ? [[0, () => launch(w / 2, h * 0.3, 40, 80, -Math.PI / 2, 3)]]
+    ? [[0, () => launch(w / 2, h * 0.3, 40, 55, -Math.PI / 2, 3)]]
     : [
-      [0, () => { launch(0, h * 0.75, 45, 310, -1.05, 0.7); launch(w, h * 0.75, 45, 310, -2.09, 0.7); }],
-      [0.35, () => launch(w * 0.28, h * 0.22, 40, 130, 0, Math.PI * 2)],
-      [0.7, () => launch(w * 0.74, h * 0.18, 40, 130, 0, Math.PI * 2)],
-      [1.15, () => launch(w * 0.5, h * 0.14, 50, 150, 0, Math.PI * 2)],
+      [0, () => { launch(0, h * 0.75, 45, 210, -1.05, 0.7); launch(w, h * 0.75, 45, 210, -2.09, 0.7); }],
+      [0.35, () => launch(w * 0.28, h * 0.22, 40, 88, 0, Math.PI * 2)],
+      [0.7, () => launch(w * 0.74, h * 0.18, 40, 88, 0, Math.PI * 2)],
+      [1.15, () => launch(w * 0.5, h * 0.14, 50, 100, 0, Math.PI * 2)],
     ];
   let raf = 0;
   let last = performance.now();
@@ -271,7 +321,7 @@ export function playConfetti(canvas: HTMLCanvasElement, calm: boolean): () => vo
       }
       live += 1;
       p.vx *= 1 - 1.7 * dt;
-      p.vy = p.vy * (1 - 1.7 * dt) + 165 * dt;
+      p.vy = p.vy * (1 - 1.7 * dt) + 110 * dt;
       p.x += p.vx * dt + Math.sin(p.spin) * 0.25;
       p.y += p.vy * dt;
       p.spin += p.vs * dt;

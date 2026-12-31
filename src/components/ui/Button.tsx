@@ -6,9 +6,9 @@ type Size = 'sm' | 'md' | 'lg';
 
 const VARIANT: Record<Variant, string> = {
   primary:
-    'bg-linear-to-b from-[#e8622a] to-ember-deep text-white shadow-[inset_0_1px_0_rgba(255,220,190,0.45),0_2px_6px_rgba(0,0,0,0.45)] hover:brightness-110 disabled:from-soot-700 disabled:to-soot-700 disabled:text-bone-mute disabled:shadow-none',
+    'btn-lantern hover:brightness-110',
   secondary:
-    'bg-soot-700 text-bone shadow-[inset_0_1px_0_rgba(255,240,220,0.13)] hover:bg-soot-600 disabled:bg-soot-800 disabled:text-bone-mute disabled:shadow-none',
+    'bg-soot-800 text-bone shadow-[inset_0_0_0_1px_var(--border-wood),inset_0_1px_0_rgba(212,162,76,0.3)] hover:bg-soot-700 disabled:bg-soot-850 disabled:text-bone-mute disabled:shadow-[inset_0_0_0_1px_#1d2747]',
   quiet: 'bg-transparent text-bone-dim hover:bg-soot-800 hover:text-bone disabled:text-soot-600',
   danger: 'bg-[#6d1a22] text-[#ffe3df] shadow-[inset_0_1px_0_rgba(255,200,190,0.2)] hover:bg-[#85222b] disabled:bg-soot-800 disabled:text-bone-mute',
 };

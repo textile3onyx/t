@@ -11,16 +11,16 @@ export interface CpTier {
 const BASE: readonly CpTier[] = [
   { name: '청동', at: 1e4, colors: ['#d8935a', '#6b3a1c'], shape: 0 },
   { name: '강철', at: 5e4, colors: ['#c9d3de', '#4a5666'], shape: 1 },
-  { name: '미스릴', at: 2.5e5, colors: ['#8fe3f0', '#1f5a78'], shape: 2 },
-  { name: '오리할콘', at: 1e6, colors: ['#ffd76a', '#8a4b10'], shape: 3 },
-  { name: '잿불 군주', at: 1e7, colors: ['#ff7a3d', '#7a1220'], shape: 4 },
+  { name: '현철', at: 2.5e5, colors: ['#8fe3f0', '#1f5a78'], shape: 2 },
+  { name: '금강', at: 1e6, colors: ['#ffd76a', '#8a4b10'], shape: 3 },
+  { name: '신명 군주', at: 1e7, colors: ['#ff7a3d', '#7a1220'], shape: 4 },
 ];
 const ROMAN = ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
-/** 잿불 군주 뒤로는 열 배마다 한 단계씩 이어진다. */
+/** 신명 군주 뒤로는 열 배마다 한 단계씩 이어진다. */
 export const CP_TIERS: readonly CpTier[] = [
   ...BASE,
-  ...ROMAN.map((r, i): CpTier => ({ name: `잿불 군주 ${r}`, at: 10 ** (8 + i), colors: ['#ff7a3d', '#7a1220'], shape: 4 })),
+  ...ROMAN.map((r, i): CpTier => ({ name: `신명 군주 ${r}`, at: 10 ** (8 + i), colors: ['#ff7a3d', '#7a1220'], shape: 4 })),
 ];
 
 /** 0은 휘장 없음, 1부터 CP_TIERS의 순서 */

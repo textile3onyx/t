@@ -11,10 +11,10 @@ import { RedDot } from '../ui/bits';
 
 type MenuId = 'quest' | 'achievement' | 'benefit' | 'guild';
 const MENU: { id: MenuId & SheetId; label: string; icon: LucideIcon; color: string; need: FeatureId }[] = [
-  { id: 'quest', label: '퀘스트', icon: ClipboardList, color: '#ffb35c', need: 'menu' },
-  { id: 'achievement', label: '업적', icon: Trophy, color: '#f3c55f', need: 'menu' },
-  { id: 'benefit', label: '혜택', icon: Gift, color: '#7fdcae', need: 'menu' },
-  { id: 'guild', label: '기사단', icon: Shield, color: '#8fc3ff', need: 'guild' },
+  { id: 'quest', label: '임무', icon: ClipboardList, color: '#ffb35c', need: 'menu' },
+  { id: 'achievement', label: '업적', icon: Trophy, color: '#ffc940', need: 'menu' },
+  { id: 'benefit', label: '혜택', icon: Gift, color: '#2ce6d8', need: 'menu' },
+  { id: 'guild', label: '문파', icon: Shield, color: '#8fc3ff', need: 'guild' },
 ];
 
 /** 도트 화면 위의 단추는 모서리를 둥글리지 않는다. */
@@ -41,7 +41,7 @@ function MenuButton({ item }: { item: (typeof MENU)[number] }) {
   );
 }
 
-/** 전투 화면 왼쪽의 아이콘 열. 1-10을 클리어하면 나타나고, 2-5부터 기사단이 붙는다. 특가는 열려 있을 때만 맨 아래에 불이 들어온다. */
+/** 전투 화면 왼쪽의 아이콘 열. 1-10을 클리어하면 나타나고, 2-5부터 문파가 붙는다. 특가는 열려 있을 때만 맨 아래에 불이 들어온다. */
 export function SideMenu() {
   const unlocked = useGame((s) => s.unlocked);
   return (

@@ -58,7 +58,7 @@ export function CompareSheet({ item }: { item: Equip }) {
             <span className="flex items-center gap-1.5 text-xs font-semibold opacity-90">
               <GameIcon name="gold" size={13} />
               <Num value={scrap.gold} />
-              <Hammer size={12} aria-label="모루 경험치" /> +{scrap.exp}
+              <Hammer size={12} aria-label="화로 경험치" /> +{scrap.exp}
             </span>
           </Button>
           <Button
@@ -78,7 +78,7 @@ export function CompareSheet({ item }: { item: Equip }) {
                 <>
                   <GameIcon name="gold" size={13} />
                   <Num value={oldScrap.gold} />
-                  <Hammer size={12} aria-label="모루 경험치" /> +{oldScrap.exp}
+                  <Hammer size={12} aria-label="화로 경험치" /> +{oldScrap.exp}
                 </>
               ) : (
                 '빈 부위에 바로 장착'
@@ -88,7 +88,7 @@ export function CompareSheet({ item }: { item: Equip }) {
         </div>
       }
     >
-      <div className="flex items-center gap-3 rounded-xl p-3" style={{ background: `linear-gradient(100deg, ${grade.deep}, #1a141b 85%)` }}>
+      <div className="flex items-center gap-3 rounded-xl p-3" style={{ background: `linear-gradient(100deg, ${grade.deep}, #0e1321 85%)` }}>
         <EquipFace item={item} part={item.part} className="size-16 animate-pop" iconSize={36} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-lg leading-tight font-bold" style={{ color: grade.color }}>{item.name}</p>
@@ -129,7 +129,7 @@ export function CompareSheet({ item }: { item: Equip }) {
       {enhance > 0 && <p className="mt-2 text-xs text-bone-mute">{slot + 1}번 슬롯의 강화 +{enhance}이 양쪽 수치에 반영되어 있습니다.</p>}
       {autoOn && (
         <Button size="sm" variant="quiet" className="mt-2 w-full" onClick={() => setAutoForge({ on: false })}>
-          자동 단조 끄기
+          자동 벼리기 끄기
         </Button>
       )}
     </Sheet>

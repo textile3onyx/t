@@ -1,44 +1,210 @@
 import type { ClassId } from '../data/classes';
-import { getHero, type HeroLook } from '../data/heroes';
+import type { ElementId } from '../data/elements';
+import { getHero, LEADER_ID, RARITIES, type BodyBase, type HeroLook } from '../data/heroes';
+import type { MonsterShape } from '../data/monsters';
 import { lookFromKey } from '../data/skins';
-import type { UnitInit } from '../engine/battle';
+import type { UnitInit, YokaiRank } from '../engine/battle';
+import { dyeLeader } from './dye';
 import { drawHero, HERO_BOX, type Motion, type PoseId } from './heroSprite';
-import { beastBox, drawBeast, type BeastPose } from './monsterSprite';
-import { dither, Grid, ink, toCanvas } from './pixel';
+import { WISPS } from './heroParts';
+import { dither } from './pixel';
+import { bakePixelSprite, ELEMENT_PALETTES } from './pixelArtKit';
+import type { Sheet } from './sheet';
+import { fitHeight, sprite, type CellId } from './spriteAssets';
+import { drawYokai, yokaiBox } from './yokaiSprite';
 
-/** 도트 한 장. x·y는 발밑 좌표 */
+/** 구워 낸 도트 한 장. x·y는 그림 안에서 발밑이 놓이는 자리 */
 export interface Frame {
-  grid: Grid;
+  key: string;
   img: HTMLCanvasElement;
-  /** 피격 순간의 하얀 실루엣 */
+  /** 피격 순간의 순백 실루엣 */
   white: HTMLCanvasElement;
   x: number;
   y: number;
+  /** 몸의 키와 폭(도트). 무기와 외곽선은 뺀 크기 */
+  tall: number;
+  wide: number;
+  /** 그림의 한 픽셀이 차지하는 도트 수. 매트릭스 그림은 1이다 */
+  k: number;
+  /** 시트 그림의 자세. 한 장을 눌러 늘이고 기울여 움직인다. 매트릭스 그림은 자세마다 따로 찍으므로 없다 */
+  stance?: Stance;
 }
+
+interface Stance {
+  sx: number;
+  sy: number;
+  /** 한 칸 올라갈 때마다 앞으로 미는 양 */
+  lean: number;
+  lift: number;
+}
+
+/** 준비 1.12×0.88 → 타격 1.18×0.92 → 잔심 */
+const STANCE: Record<PoseId, Stance> = {
+  idle0: { sx: 1, sy: 1, lean: 0, lift: 0 },
+  idle1: { sx: 1.012, sy: 0.982, lean: 0, lift: 0 },
+  idle2: { sx: 1.024, sy: 0.964, lean: 0, lift: 0 },
+  idle3: { sx: 1.012, sy: 0.982, lean: 0, lift: 0 },
+  walk0: { sx: 1, sy: 1, lean: 0.07, lift: 1.4 },
+  walk1: { sx: 1.03, sy: 0.96, lean: 0.03, lift: 0 },
+  walk2: { sx: 1, sy: 1, lean: 0.07, lift: 1.4 },
+  walk3: { sx: 1.03, sy: 0.96, lean: 0.03, lift: 0 },
+  wind0: { sx: 1.06, sy: 0.94, lean: -0.08, lift: 0 },
+  wind1: { sx: 1.12, sy: 0.88, lean: -0.15, lift: 0 },
+  smear0: { sx: 1.18, sy: 0.92, lean: 0.3, lift: 2 },
+  smear1: { sx: 1.18, sy: 0.92, lean: 0.2, lift: 0.7 },
+  follow: { sx: 1.04, sy: 0.96, lean: 0.1, lift: 0 },
+  hit: { sx: 0.95, sy: 1.02, lean: -0.18, lift: 0 },
+};
 
 export const POSES: readonly PoseId[] = ['idle0', 'idle1', 'idle2', 'idle3', 'walk0', 'walk1', 'walk2', 'walk3', 'wind0', 'wind1', 'smear0', 'smear1', 'follow', 'hit'];
 
-const MOTION: Record<ClassId, Motion> = { guardian: 'slash', swordsman: 'slash', fighter: 'thrust', strategist: 'cast' };
+const MOTION: Record<ClassId, Motion> = { guardian: 'slam', swordsman: 'slash', fighter: 'rush', strategist: 'cast' };
 export const motionOf = (cls: ClassId | null): Motion => (cls ? MOTION[cls] : 'slash');
 
-const BEAST: Record<PoseId, BeastPose> = {
-  idle0: 'idle0', idle1: 'idle1', idle2: 'idle2', idle3: 'idle3', walk0: 'idle0', walk1: 'idle1', walk2: 'idle2', walk3: 'idle3',
-  wind0: 'wind', wind1: 'wind', smear0: 'smear', smear1: 'smear', follow: 'follow', hit: 'hit',
-};
+/** 게임의 속성과 pixelArtKit 오행 팔레트의 짝 */
+export type KitElement = keyof typeof ELEMENT_PALETTES;
+export const KIT: Record<ElementId, KitElement> = { fire: 'fire', water: 'ice', nature: 'wind', light: 'thunder', dark: 'abyss' };
 
-const WHITE = ink('#fffaf0');
 const frames = new Map<string, Frame>();
-const LIMIT = 520;
 
-function keep(key: string, make: () => { grid: Grid; x: number; y: number }): Frame {
+/** 그림을 복사해 한 점씩 고친다. paint가 false를 돌려주면 그 점을 지운다. */
+export function repaint(img: HTMLCanvasElement, paint: (x: number, y: number) => boolean, tint?: string): HTMLCanvasElement {
+  const out = document.createElement('canvas');
+  out.width = img.width;
+  out.height = img.height;
+  const ctx = out.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return out;
+  ctx.drawImage(img, 0, 0);
+  if (tint) {
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  const data = ctx.getImageData(0, 0, out.width, out.height);
+  for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) if (!paint(x, y)) data.data[(y * out.width + x) * 4 + 3] = 0;
+  ctx.putImageData(data, 0, 0);
+  return out;
+}
+
+const all = () => true;
+
+function keep(key: string, make: () => { sheet: Sheet; x: number; y: number; tall: number; wide: number }): Frame {
   const hit = frames.get(key);
   if (hit) return hit;
-  const { grid, x, y } = make();
-  const frame: Frame = { grid, img: toCanvas(grid), white: toCanvas(grid.silhouette(WHITE)), x, y };
-  // 외형 조합이 쌓여도 오래된 그림부터 버린다.
-  if (frames.size >= LIMIT) frames.delete(frames.keys().next().value ?? '');
+  const { sheet, x, y, tall, wide } = make();
+  const img = sheet.bake(key);
+  // bakePixelSprite가 외곽선 자리로 한 칸을 덧대므로 발밑도 한 칸 밀린다.
+  const frame: Frame = { key, img, white: repaint(img, all, '#FFFFFF'), x: x + 1, y: y + 1, tall, wide, k: 1 };
   frames.set(key, frame);
   return frame;
+}
+
+// ── 스프라이트 시트 ─────────────────────────────────────────────
+/** 도트 하나가 기기 픽셀 몇 개인지. 시트 그림을 이 크기에 맞춰 미리 줄여 둔다. */
+let density = 3;
+/** 시트 영웅의 기준 키(도트). 진형의 줄 간격에 맞춰 뒷줄이 앞줄에 묻히지 않게 한다 */
+let stand = 20;
+
+export function setDensity(px: number, tall: number): void {
+  if (px === density && tall === stand) return;
+  density = px;
+  stand = tall;
+  for (const [key, f] of frames) if (f.stance) frames.delete(key);
+  tints.clear();
+}
+
+/** 밝기와 흰 부분은 그대로 두고 색조만 옮긴다. */
+export function hueTint(img: HTMLCanvasElement, color: string, strength: number): HTMLCanvasElement {
+  const out = document.createElement('canvas');
+  out.width = img.width;
+  out.height = img.height;
+  const ctx = out.getContext('2d');
+  if (!ctx) return img;
+  ctx.drawImage(img, 0, 0);
+  ctx.globalCompositeOperation = 'color';
+  ctx.globalAlpha = strength;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, out.width, out.height);
+  // 색을 덮는 동안 칠해진 투명한 바깥을 다시 오려 낸다.
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(img, 0, 0);
+  return out;
+}
+
+const HERO_CELL: Record<ClassId, CellId> = { fighter: 'dokkaebi', swordsman: 'reaper', strategist: 'gumiho', guardian: 'vajra' };
+/** 등급이 높을수록 몸집이 커진다 */
+const RARITY_SCALE = [0.94, 0.97, 1, 1.04, 1.08, 1.13] as const;
+
+const heroCell = (id: string): CellId => (id === LEADER_ID ? 'dokkaebi' : HERO_CELL[getHero(id).cls]);
+
+/** 시트에서 오려 낸 영웅 한 명. 높이를 기기 픽셀로 받아 그 크기에 맞춘 그림을 돌려준다. 시트가 없으면 null */
+export function heroPicture(id: string, worn: string | undefined, h: number): HTMLCanvasElement | null {
+  const src = sprite(heroCell(id));
+  if (!src) return null;
+  const size = Math.max(1, Math.round(h));
+  return tinted(`p:${id}:${worn ?? ''}:${size}`, () => {
+    const look = lookOf(id, worn);
+    // 내 캐릭터는 무기·탈·도포의 색을 부위마다 따로 입고, 동료는 타고난 옷 색을 옅게 입는다.
+    if (id === LEADER_ID) return fitHeight(worn ? dyeLeader(src, worn, look) : src, size);
+    return hueTint(fitHeight(src, size), look.cloth, 0.2);
+  });
+}
+
+function sheetFrame(key: string, pose: PoseId, tall: number, make: (h: number) => HTMLCanvasElement): Frame {
+  const id = `${key}:${pose}`;
+  const hit = frames.get(id);
+  if (hit) return hit;
+  const img = make(Math.round(tall * density));
+  const k = tall / img.height;
+  const frame: Frame = { key, img, white: tinted(`white:${key}`, () => repaint(img, all, '#FFFFFF')), x: img.width / 2, y: img.height, tall, wide: Math.min(img.width * k, tall), k, stance: STANCE[pose] };
+  frames.set(id, frame);
+  return frame;
+}
+
+/** 등장 장면의 큰 그림. 매트릭스 도트는 정수 배로 키우고, 시트는 그 크기로 다시 오려 온다. px는 도트 하나의 기기 픽셀 */
+export function heroFigure(id: string, pose: PoseId, zoom: number, px: number): Frame {
+  const f = heroFrame(id, undefined, pose);
+  if (!f.stance) return { ...f, k: zoom };
+  const tall = TALL * 1.4 * (f.tall / stand) * zoom;
+  const img = heroPicture(id, undefined, tall * px)!;
+  const k = tall / img.height;
+  return { ...f, key: `big:${id}`, img, white: img, x: img.width / 2, y: img.height, tall, wide: img.width * k, k };
+}
+
+/** 실루엣에서 빛나는 두 눈. 발밑 가운데에서 잰 [왼눈 x, 오른눈 x, 높이] (키에 대한 비율) */
+const EYES: Record<BodyBase, { matrix: readonly [number, number, number]; sheet: readonly [number, number, number] }> = {
+  dokkaebi: { matrix: [-4, 2, 12], sheet: [-0.09, 0.065, 0.625] },
+  reaper: { matrix: [-3, 2, 10], sheet: [-0.1, 0.045, 0.623] },
+  gumiho: { matrix: [-4, 2, 9], sheet: [0.073, 0.212, 0.635] },
+  vajra: { matrix: [-4, 2, 9], sheet: [0, 0.12, 0.727] },
+};
+
+export function eyesOf(id: string, f: Frame): { x: number; y: number; w: number }[] {
+  const e = EYES[f.stance ? HERO_CELL_BASE[heroCell(id)] ?? 'dokkaebi' : getHero(id).look.base];
+  const [l, r, up] = f.stance ? e.sheet.map((v) => v * f.tall) as [number, number, number] : e.matrix.map((v) => v * f.k) as [number, number, number];
+  const w = f.stance ? f.tall * 0.04 : f.k * 2;
+  return [l, r].map((x) => ({ x: f.stance ? x - w / 2 : x, y: -up, w }));
+}
+const HERO_CELL_BASE: Partial<Record<CellId, BodyBase>> = { dokkaebi: 'dokkaebi', reaper: 'reaper', gumiho: 'gumiho', vajra: 'vajra' };
+
+/** 프레임을 발밑 (x, y)에 찍는다. img는 원본·실루엣·잔상처럼 같은 크기의 그림이면 무엇이든 된다. */
+export function drawFrame(ctx: CanvasRenderingContext2D, img: HTMLCanvasElement, f: Frame, x: number, y: number, dir: 1 | -1): void {
+  if (!f.stance && dir > 0 && f.k === 1) {
+    ctx.drawImage(img, x - f.x, y - f.y);
+    return;
+  }
+  ctx.save();
+  if (f.stance) {
+    const { sx, sy, lean, lift } = f.stance;
+    ctx.transform(dir * sx * f.k, 0, -dir * lean * f.k, sy * f.k, x, y - lift);
+  } else {
+    ctx.translate(x, y);
+    ctx.scale(dir * f.k, f.k);
+  }
+  ctx.drawImage(img, -f.x, -f.y);
+  ctx.restore();
 }
 
 /** 장비 외형 열쇠가 있으면 그 모습으로, 없으면 타고난 모습으로 */
@@ -47,82 +213,145 @@ export function lookOf(id: string, look?: string): HeroLook {
   return look === undefined ? base : lookFromKey(base, look);
 }
 
-export function heroGrid(id: string, worn: string | undefined, pose: PoseId): Grid {
-  const hero = getHero(id);
-  return drawHero(lookOf(id, worn), pose, motionOf(hero.cls), hero.element);
-}
+/** 영웅 한 명의 키(도트) */
+export const TALL = 22;
 
 export function heroFrame(id: string, worn: string | undefined, pose: PoseId): Frame {
-  return keep(`h:${id}:${worn ?? ''}:${pose}`, () => ({ grid: heroGrid(id, worn, pose), x: HERO_BOX.x, y: HERO_BOX.y }));
+  if (sprite(heroCell(id))) {
+    const tall = stand * (id === LEADER_ID ? 1.05 : (RARITY_SCALE[RARITIES.indexOf(getHero(id).rarity)] ?? 1));
+    return sheetFrame(`h:${id}:${worn ?? ''}`, pose, tall, (h) => heroPicture(id, worn, h)!);
+  }
+  return keep(`h:${id}:${worn ?? ''}:${pose}`, () => ({
+    sheet: drawHero(lookOf(id, worn), pose, motionOf(getHero(id).cls)), x: HERO_BOX.x, y: HERO_BOX.y, tall: TALL, wide: 18,
+  }));
+}
+
+/** 요괴의 생김새와 시트 칸의 짝. 보스는 encounterBuilder가 정한 등급을 따른다. */
+const YOKAI_CELL: Record<MonsterShape, CellId> = {
+  oneeye: 'oneeye', imp: 'oneeye', shroom: 'oneeye', jar: 'oneeye', mirror: 'oneeye',
+  skullgat: 'skullspear', husk: 'skullspear', wraith: 'skullspear', monk: 'skullspear',
+  firefox: 'blacktiger', crow: 'blacktiger', tree: 'blacktiger',
+  duoksini: 'duoksini', gatekeeper: 'duoksini', imugi: 'duoksini', totem: 'duoksini', brazier: 'duoksini',
+};
+
+/** 시트에 제 그림이 없어 두억시니를 빌리는 요괴는 색을 짙게 입혀 구분한다 */
+const HUE: Partial<Record<MonsterShape, number>> = { totem: 0.8, imugi: 0.7, gatekeeper: 0.62 };
+
+export function yokaiFrame(shape: MonsterShape, color: string, accent: string, size: number, pose: PoseId, rank?: YokaiRank): Frame {
+  const cell: CellId = rank === 'chapter' ? 'duoksini' : rank === 'elite' ? 'blacktiger' : YOKAI_CELL[shape];
+  const src = sprite(cell);
+  if (src) {
+    // 두억시니는 1.5배로 크게, 흑호는 납작한 네발짐승이라 키를 낮춘다.
+    const tall = stand * (cell === 'duoksini' ? 1.5 * Math.max(1, Math.min(size / 1.6, 1.15)) : (cell === 'blacktiger' ? 0.84 : 0.94) * Math.min(size, 1.45));
+    // 시트의 요괴는 왼쪽을 본다. 렌더러는 오른쪽을 보는 그림을 받아 적 쪽에서 뒤집으므로 먼저 뒤집어 둔다.
+    return sheetFrame(`m:${cell}:${shape}:${color}:${tall}`, pose, tall, (h) => mirrored(hueTint(fitHeight(src, h), color, HUE[shape] ?? 0.2)));
+  }
+  return keep(`m:${shape}:${color}:${accent}:${size}:${pose}`, () => {
+    const box = yokaiBox(shape, size);
+    return { sheet: drawYokai(shape, color, accent, size, pose), x: box.x, y: box.y, tall: box.tall, wide: box.wide };
+  });
 }
 
 export function unitFrame(init: UnitInit, pose: PoseId): Frame {
   const sp = init.sprite;
-  if (sp.type === 'hero') return heroFrame(sp.id, sp.look, pose);
-  const size = init.size ?? 1;
-  const act = BEAST[pose];
-  return keep(`m:${sp.shape}:${sp.color}:${sp.accent}:${size}:${act}`, () => {
-    const box = beastBox(size);
-    return { grid: drawBeast(sp.shape, sp.color, sp.accent, size, act), x: box.x, y: box.y };
-  });
+  return sp.type === 'hero' ? heroFrame(sp.id, sp.look, pose) : yokaiFrame(sp.shape, sp.color, sp.accent, init.size ?? 1, pose, sp.rank);
+}
+
+function mirrored(img: HTMLCanvasElement): HTMLCanvasElement {
+  const out = document.createElement('canvas');
+  out.width = img.width;
+  out.height = img.height;
+  const ctx = out.getContext('2d');
+  ctx?.translate(img.width, 0);
+  ctx?.scale(-1, 1);
+  ctx?.drawImage(img, 0, 0);
+  return out;
 }
 
 const tints = new Map<string, HTMLCanvasElement>();
-let tintOf = new WeakMap<Grid, number>();
-let tintSerial = 0;
 
-function tinted(key: string, make: () => Grid): HTMLCanvasElement {
+function tinted(key: string, make: () => HTMLCanvasElement): HTMLCanvasElement {
   const hit = tints.get(key);
   if (hit) return hit;
-  const canvas = toCanvas(make());
-  if (tints.size > 260) {
-    tints.clear();
-    tintOf = new WeakMap();
-  }
+  if (tints.size > 260) tints.clear();
+  const canvas = make();
   tints.set(key, canvas);
   return canvas;
 }
 
-function serial(g: Grid): number {
-  let n = tintOf.get(g);
-  if (n === undefined) {
-    n = ++tintSerial;
-    tintOf.set(g, n);
-  }
-  return n;
-}
+/** 시트 그림은 촘촘하므로 디더링 무늬도 도트 하나 크기로 묶는다. */
+const grain = (f: Frame, v: number) => Math.floor(v * f.k);
 
-/** 돌진이 남기는 성긴 잔상 */
-export function ghost(f: Frame, color: string, density: number): HTMLCanvasElement {
-  return tinted(`${serial(f.grid)}:${color}:${density}`, () => f.grid.silhouette(ink(color), density));
+/** 돌진이 남기는 바둑판 잔상 */
+export function ghost(f: Frame, color: string, amount: number): HTMLCanvasElement {
+  // 시트 그림은 촘촘하므로 바둑판으로 솎지 않고 색을 입힌 반투명한 분신을 남긴다.
+  if (f.stance) {
+    return tinted(`g:${f.key}:${color}:${amount}`, () => {
+      const out = document.createElement('canvas');
+      out.width = f.img.width;
+      out.height = f.img.height;
+      const ctx = out.getContext('2d');
+      if (ctx) {
+        ctx.globalAlpha = amount;
+        ctx.drawImage(hueTint(f.img, color, 0.75), 0, 0);
+      }
+      return out;
+    });
+  }
+  return tinted(`g:${f.key}:${color}:${amount}`, () => repaint(f.img, (x, y) => dither(grain(f, x), grain(f, y), amount), color));
 }
 
 /** 나타나거나 쓰러질 때 다섯 단계로 성글어지는 그림. level 5가 온전한 모습 */
 export function dissolve(f: Frame, level: number): HTMLCanvasElement {
   if (level >= 5) return f.img;
-  return tinted(`d:${serial(f.grid)}:${level}`, () => {
-    const out = new Grid(f.grid.w, f.grid.h);
-    for (let y = 0; y < out.h; y++) for (let x = 0; x < out.w; x++) if (dither(x, y, level / 5)) out.d[y * out.w + x] = f.grid.get(x, y);
-    return out;
-  });
+  return tinted(`d:${f.key}:${level}`, () => repaint(f.img, (x, y) => dither(grain(f, x), grain(f, y), level / 5)));
+}
+
+/** 안광만 남긴 칠흑 실루엣. 등장 장면에서 쓴다. */
+export function shade(f: Frame, color: string): HTMLCanvasElement {
+  return tinted(`s:${f.key}:${color}`, () => repaint(f.img, all, color));
 }
 
 /** 강화 단계가 오를수록 두꺼워지는 무기 빛 */
 export function weaponGlow(id: string, worn: string | undefined, pose: PoseId, color: string, tier: number): HTMLCanvasElement {
-  return tinted(`g:${id}:${worn ?? ''}:${pose}:${color}:${tier}`, () => {
-    const hero = getHero(id);
-    const src = drawHero(lookOf(id, worn), pose, motionOf(hero.cls), hero.element, true);
-    const out = new Grid(src.w, src.h);
-    const c = ink(color);
-    const reach = tier >= 5 ? 3 : tier >= 3 ? 2 : 1;
-    for (let y = 0; y < src.h; y++) {
-      for (let x = 0; x < src.w; x++) {
-        if (src.get(x, y)) continue;
-        let near = 99;
-        for (let j = -reach; j <= reach; j++) for (let i = -reach; i <= reach; i++) if (src.get(x + i, y + j)) near = Math.min(near, Math.abs(i) + Math.abs(j));
-        if (near <= reach && dither(x, y, near === 1 ? 0.45 + tier * 0.1 : near === 2 ? 0.45 : 0.22)) out.d[y * out.w + x] = c;
+  const f = heroFrame(id, worn, pose);
+  if (f.stance) {
+    // 시트 그림에서는 무기만 따로 떼어 낼 수 없으므로 온몸의 윤곽에서 빛이 샌다.
+    return tinted(`rim:${f.key}:${color}:${tier}`, () => {
+      const flat = repaint(f.img, all, color);
+      const out = document.createElement('canvas');
+      out.width = flat.width;
+      out.height = flat.height;
+      const ctx = out.getContext('2d');
+      const reach = Math.max(1, Math.round((0.16 + tier * 0.06) / f.k));
+      if (ctx) {
+        ctx.globalAlpha = 0.34 + tier * 0.05;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) ctx.drawImage(flat, dx * reach, dy * reach);
       }
-    }
-    return out;
+      return out;
+    });
+  }
+  return tinted(`w:${id}:${worn ?? ''}:${pose}:${color}:${tier}`, () => {
+    const src = drawHero(lookOf(id, worn), pose, motionOf(getHero(id).cls), true);
+    const reach = tier >= 4 ? 2 : 1;
+    const out = src.warp((x, y) => [x, y]).each((c, x, y) => {
+      if (c) return '';
+      let near = 9;
+      for (let j = -reach; j <= reach; j++) for (let i = -reach; i <= reach; i++) if (src.get(x + i, y + j)) near = Math.min(near, Math.abs(i) + Math.abs(j));
+      return near <= reach && dither(x, y, near === 1 ? 0.5 + tier * 0.09 : 0.3) ? color : undefined;
+    });
+    // 외곽선 없이 구우면 여백이 없으므로 같은 자리에 오도록 한 칸 밀어 옮긴다.
+    const baked = out.bake(`glow:${id}:${worn ?? ''}:${pose}:${color}:${tier}`, false);
+    const canvas = document.createElement('canvas');
+    canvas.width = baked.width + 2;
+    canvas.height = baked.height + 2;
+    canvas.getContext('2d')?.drawImage(baked, 1, 1);
+    return canvas;
   });
+}
+
+/** 등 뒤를 떠다니는 4×4 도깨비불 두 장 */
+export function wispFrames(el: KitElement): HTMLCanvasElement[] {
+  const p = ELEMENT_PALETTES[el];
+  return WISPS.map((rows, i) => bakePixelSprite(`wisp:${el}:${i}`, [...rows], { L: p.L, M: p.M, W: '#FFFFFF' }, false));
 }

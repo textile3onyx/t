@@ -43,7 +43,7 @@ export function RateSheet({ onClose }: { onClose: () => void }) {
         {RARITIES.map((r, i) => {
           const rate = row[i] ?? 0;
           return (
-            <li key={r} className="rounded-xl bg-soot-800 px-3 py-2">
+            <li key={r} className="oriental-card px-3 py-2">
               <p className="flex items-baseline justify-between text-sm font-bold">
                 <span style={{ color: RARITY[r].color }}>{r} {RARITY[r].label}</span>
                 <span>{rate === 0 ? <span className="text-[13px] font-semibold text-bone-mute">나오지 않음</span> : `각 ${(rate / SUMMON_POOL[r].length).toFixed(4)}%`}</span>

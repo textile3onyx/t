@@ -27,7 +27,7 @@ function Rename({ onDone }: { onDone: () => void }) {
   const free = renames === 0;
   return (
     <form
-      className="mt-2 rounded-xl bg-soot-800 p-3"
+      className="mt-2 oriental-card p-3"
       onSubmit={(e) => {
         e.preventDefault();
         const problem = useGame.getState().setName(name);
@@ -67,7 +67,7 @@ function TitleList() {
               className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-left ${on ? 'bg-soot-600' : own ? 'bg-soot-800 hover:bg-soot-700' : 'bg-soot-900'}`}
             >
               <span className="min-w-0 flex-1">
-                <span className="block font-display text-[15px] font-bold" style={{ color: own ? t.color : '#9d8f8c' }}>{t.name}</span>
+                <span className="block font-display text-[15px] font-bold" style={{ color: own ? t.color : '#7585b4' }}>{t.name}</span>
                 <span className="block text-[13px] text-bone-dim">{own ? effect || '효과 없음' : t.how}{!own && effect && <span className="text-bone-mute"> · {effect}</span>}</span>
               </span>
               {on ? <span className="flex shrink-0 items-center gap-1 text-[13px] font-bold text-patina"><Check size={15} aria-hidden="true" />장착 중</span> : own ? <span className="shrink-0 text-[13px] font-bold text-ember">장착</span> : <Lock size={15} className="shrink-0 text-bone-mute" aria-label="미획득" />}
@@ -140,7 +140,7 @@ export function ProfileSheet() {
       <button
         type="button"
         onClick={() => { play('tap'); openSheet('rank'); }}
-        className={`relative mt-2 flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left ${trial ? 'bg-[#5a3208]' : 'bg-soot-800 hover:bg-soot-700'}`}
+        className={`relative mt-2 flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left ${trial ? 'bg-[#2a1a34]' : 'bg-soot-800 hover:bg-soot-700'}`}
       >
         {canTrial ? <Swords size={20} className="text-ember" aria-hidden="true" /> : <Lock size={18} className="text-bone-mute" aria-hidden="true" />}
         <span className="min-w-0 flex-1">
@@ -156,12 +156,12 @@ export function ProfileSheet() {
       <button
         type="button"
         onClick={() => { play('tap'); openSheet('skins'); }}
-        className="mt-2 flex min-h-14 w-full items-center gap-3 rounded-xl bg-soot-800 px-3 text-left hover:bg-soot-700"
+        className="mt-2 flex min-h-14 w-full items-center gap-3 oriental-card px-3 text-left hover:brightness-125"
       >
         <Shirt size={20} className="text-gold" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold">외형 도감 · 형상변환</span>
-          <span className="block text-[13px] text-bone-dim">{skins}/{ALL_SKINS.length}종 수집 · 무기, 투구, 망토의 모습을 고릅니다</span>
+          <span className="block text-[13px] text-bone-dim">{skins}/{ALL_SKINS.length}종 수집 · 무기, 탈·관모, 도포의 모습을 고릅니다</span>
         </span>
         <ChevronRight size={18} className="text-bone-mute" aria-hidden="true" />
       </button>

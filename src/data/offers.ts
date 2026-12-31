@@ -1,6 +1,6 @@
 import { mergeRewards, type Reward, type RewardKey } from './rewards';
 
-/** 특가의 정가. 상점에서 같은 물건을 살 때 드는 레드 다이아로 환산한다(1개당). */
+/** 특가의 정가. 상점에서 같은 물건을 살 때 드는 여의주로 환산한다(1개당). */
 export const DIA_VALUE: Partial<Record<RewardKey, number>> = {
   kills: 0.15, dia: 1, ticket: 100, box: 12, stone: 3, scroll: 7.5, haste: 13, pickup: 150, key: 150, memory: 20, pickSR: 3000,
 };
@@ -33,15 +33,15 @@ export const OFFERS: Record<OfferKind, OfferDef> = {
     reward: (c) => ({ pickup: up(3, c, 1, 8), box: up(15, c, 5, 50), haste: up(6, c, 2, 20) }),
   },
   firstSSR: {
-    kind: 'firstSSR', name: '전설을 맞는 연회', line: '전설이 문을 두드린 날에만 여는 창고입니다.', color: '#f0b849', ratio: 10,
+    kind: 'firstSSR', name: '전설을 맞는 연회', line: '전설이 문을 두드린 날에만 여는 창고입니다.', color: '#ffc940', ratio: 10,
     reward: () => ({ pickup: 8, ticket: 10, stone: 80 }),
   },
   firstUR: {
-    kind: 'firstUR', name: '신화의 봉헌물', line: '왕국 전체가 소식을 듣고 보내온 공물입니다.', color: '#ff5d5d', ratio: 12,
+    kind: 'firstUR', name: '신화의 봉헌물', line: '팔도의 도깨비가 소식을 듣고 보내온 공물입니다.', color: '#ff5d5d', ratio: 12,
     reward: () => ({ pickup: 15, memory: 50, box: 60, haste: 20 }),
   },
   anvil5: {
-    kind: 'anvil5', name: '장인의 밤샘 작업', line: '여기부터는 몇 시간씩 걸립니다. 풀무와 상자를 넉넉히 보냅니다.', color: '#ff8a4a', ratio: 10,
+    kind: 'anvil5', name: '장인의 밤샘 작업', line: '여기부터는 몇 시간씩 걸립니다. 풀무와 보따리를 넉넉히 보냅니다.', color: '#ff8a4a', ratio: 10,
     reward: () => ({ box: 45, haste: 18, stone: 50 }),
   },
 };
@@ -78,8 +78,8 @@ export function offerView(id: string): OfferView | null {
 // ── 가상 광고 ───────────────────────────────────────────────
 /** 화면 속 세계의 광고. 실제 상품이나 회사는 나오지 않는다. */
 export const ADS: readonly { title: string; line: string; tag: string }[] = [
-  { title: '칠칠맞은 대장간', line: '망치를 놓쳐도 웃으며 다시 만들어 드립니다.', tag: '성벽 남문 앞 · 해 뜰 때부터' },
+  { title: '칠칠맞은 대장간', line: '방망이를 놓쳐도 웃으며 다시 만들어 드립니다.', tag: '장터 남문 앞 · 해 뜰 때부터' },
   { title: '허수아비 대여소', line: '밤새 대신 서 있습니다. 까마귀는 별도 문의.', tag: '보초 근무자 우대' },
-  { title: '잿물 온천', line: '골렘도 들어갈 수 있는 큰 탕이 새로 열렸습니다.', tag: '갑옷은 벗고 입장해 주세요' },
-  { title: '늑대단 이삿짐', line: '성이 무너지기 전에 부르세요. 무너진 뒤는 두 배.', tag: '계단 추가 요금 없음' },
+  { title: '잿물 온천', line: '장승도 들어갈 수 있는 큰 탕이 새로 열렸습니다.', tag: '두정갑은 벗고 입장해 주세요' },
+  { title: '두꺼비 이삿짐', line: '헌 집 무너지기 전에 부르세요. 무너진 뒤는 두 배.', tag: '계단 추가 요금 없음' },
 ];

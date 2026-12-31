@@ -89,7 +89,7 @@ export interface GameActions {
   setAutoForge: (patch: Partial<AutoForge>) => void;
   enhance: (slot: number, part: PartId, count: number) => boolean;
   startAnvil: () => boolean;
-  /** 가속권을 count장까지(없으면 필요한 만큼) 쓰거나, 다이아로 남은 시간을 모두 건너뛴다 */
+  /** 풀무질 부적을 count장까지(없으면 필요한 만큼) 쓰거나, 여의주로 남은 시간을 모두 건너뛴다 */
   hasteAnvil: (pay: 'haste' | 'dia', count?: number) => boolean;
   /** 시간이 다 된 승급을 마무리한다. 레벨이 올랐으면 새 레벨을 돌려준다. */
   finishAnvil: () => number | null;
@@ -125,7 +125,7 @@ export interface GameActions {
   claimTier: () => boolean;
 
   claimGuide: () => Reward | null;
-  /** id를 주면 그 퀘스트만, 없으면 활약도 상자까지 한꺼번에 받는다 */
+  /** id를 주면 그 임무만, 없으면 활약도 보따리까지 한꺼번에 받는다 */
   claimQuests: (board: Board, id?: string) => Reward | null;
   claimChests: (board: Board) => Reward | null;
   claimAchievements: (id?: string) => Reward | null;
@@ -146,9 +146,9 @@ export interface GameActions {
   setCpTier: (tier: number) => void;
   seeOffer: (id: string) => void;
   dropOffers: () => void;
-  /** 특가를 다이아나 광고 티켓으로 산다 */
+  /** 특가를 여의주나 광고 티켓으로 산다 */
   buyOffer: (id: string, pay: 'dia' | 'ad') => Reward | null;
-  /** 오늘 첫 자랑이면 다이아를 받고 true */
+  /** 오늘 첫 자랑이면 여의주를 받고 true */
   brag: () => boolean;
 
   joinGuild: (id: string) => boolean;
@@ -162,7 +162,7 @@ export interface GameActions {
   /** 오늘의 최고 피해로 남은 토벌을 끝낸다 */
   raidSweep: () => { runs: number; place: number; reward: Reward } | null;
   askHelp: () => boolean;
-  /** 그동안 도우러 온 단원들의 몫을 승급 시간에서 던다. 새로 온 단원과 줄어든 시간(초)을 돌려준다 */
+  /** 그동안 도우러 온 문파원들의 몫을 승급 시간에서 던다. 새로 온 문파원과 줄어든 시간(초)을 돌려준다 */
   takeHelp: () => { helpers: { name: string; line: string }[]; seconds: number } | null;
   learnGuildSkill: (id: GuildSkillId) => boolean;
   buyGuildGood: (id: string) => { reward: Reward } | { heroId: string } | { title: string } | null;
@@ -218,7 +218,7 @@ const sumDungeon = (list: readonly DungeonReward[]): DungeonReward => {
   return out;
 };
 
-/** 경험치를 모루에 넣는다. 승급 중이면 다음 레벨 몫으로 쌓인다. */
+/** 경험치를 화로에 넣는다. 승급 중이면 다음 레벨 몫으로 쌓인다. */
 function anvilExp(s: SaveState, gain: number): number {
   return gainAnvilExp(s.anvilLevel + (s.anvilEnd > 0 ? 1 : 0), s.anvilExp, gain);
 }
@@ -272,12 +272,12 @@ export function surplusEssence(heroes: SaveState['heroes']): number {
   return sum;
 }
 
-/** 조각 상자가 고를 수 있는 영웅: 가지고 있고 아직 ★5가 아닌 해당 등급 */
+/** 조각 보따리가 고를 수 있는 영웅: 가지고 있고 아직 ★5가 아닌 해당 등급 */
 export function shardTargets(heroes: SaveState['heroes'], rarity: 'SSR' | 'UR'): HeroDef[] {
   return COMPANIONS.filter((h) => h.rarity === rarity && (heroes[h.id]?.star ?? MAX_STAR) < MAX_STAR);
 }
 
-/** 지금 레벨에서 다음 레벨까지 걸리는 승급 시간(초). 기사단 기술이 줄여 준다. */
+/** 지금 레벨에서 다음 레벨까지 걸리는 승급 시간(초). 문파 기술이 줄여 준다. */
 export function anvilSeconds(s: Pick<SaveState, 'anvilLevel' | 'guild'>): number {
   return Math.max(30, Math.round((ANVIL_TIME[s.anvilLevel - 1] ?? 60) * (1 - guildSkill(s.guild.skills, 'forge'))));
 }
@@ -390,7 +390,7 @@ export const useGame = create<GameState>()(
               ticket: s.ticket + (isOpen(s, 'summon') ? d.ticket : 0),
               dia: s.dia + (isOpen(s, 'summon') ? d.dia : 0),
               scroll: s.scroll + (isOpen(s, 'tactic') ? d.scroll : 0),
-              // 유물이 하나도 없으면 고대의 기억을 쓸 곳이 없다. 첫 유물은 첫 챕터 보스가 준다.
+              // 신물이 하나도 없으면 고대의 기억을 쓸 곳이 없다. 첫 신물은 첫 챕터 보스가 준다.
               memory: s.memory + (stage >= STAGES_PER_CHAPTER ? d.memory : 0),
               heroes: isOpen(s, 'summon') ? { ...s.heroes, [LEADER_ID]: { ...leader, shards: leader.shards + d.leaderShards } } : s.heroes,
               ...grantExp(s, killExp(stage) * 12),
@@ -399,7 +399,7 @@ export const useGame = create<GameState>()(
             const opened: SaveState = { ...next, ...unlockAt(next) };
             const chapter = stage / STAGES_PER_CHAPTER;
             if (!Number.isInteger(chapter) || chapter <= s.firsts.chapter) return opened;
-            // 챕터 보스 최초 토벌: 트로피와 다이아를 더 받고 전리품 특가가 열린다.
+            // 챕터 보스 최초 토벌: 트로피와 여의주를 더 받고 전리품 특가가 열린다.
             announce({ kind: 'boss', what: stageLabel(stage) });
             const trophy = chapterTrophy(chapter);
             return {
@@ -410,7 +410,7 @@ export const useGame = create<GameState>()(
         setAutoBoss: (autoBoss) => set({ autoBoss }),
         toggleSpeed: () => set((s) => ({ speed: s.speed === 1 ? 2 : s.speed === 2 && buffOn(s, 'speed3') ? 3 : 1 })),
 
-        // ── 단조 ────────────────────────────────
+        // ── 벼리기 ────────────────────────────────
         selectSlot: (slot) => set((s) => ({ selectedSlot: clamp(slot, 0, openSlots(s.unlocked) - 1) })),
         openBox: () => {
           const s = get();
@@ -536,7 +536,7 @@ export const useGame = create<GameState>()(
         // ── 소환 ────────────────────────────────
         summon: (count) => {
           const s = get();
-          // 소환권을 먼저 쓰고 모자란 만큼만 다이아로 낸다.
+          // 소환권을 먼저 쓰고 모자란 만큼만 여의주로 낸다.
           const tickets = Math.min(s.ticket, count);
           const dia = (count - tickets) * SUMMON_COST_DIA;
           if (s.dia < dia) return null;
@@ -799,7 +799,7 @@ export const useGame = create<GameState>()(
           }
           if (name === s.profile.name) return '지금 쓰는 이름입니다.';
           const dia = s.profile.renames > 0 ? RENAME_DIA : 0;
-          if (s.dia < dia) return '레드 다이아가 모자랍니다.';
+          if (s.dia < dia) return '여의주가 모자랍니다.';
           set({ dia: s.dia - dia, profile: { ...s.profile, name, renames: s.profile.renames + 1 } });
           return null;
         },
@@ -846,7 +846,7 @@ export const useGame = create<GameState>()(
           return true;
         },
 
-        // ── 기사단 ───────────────────────────────
+        // ── 문파 ───────────────────────────────
         joinGuild: (id) => {
           const s = get();
           const def = GUILDS.find((g) => g.id === id);

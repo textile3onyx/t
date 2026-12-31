@@ -60,7 +60,7 @@ export function DealsPanel() {
   const spent = refreshed >= REFRESH_MAX;
   return (
     <>
-      <section className="relative flex items-center gap-3 rounded-2xl bg-[linear-gradient(110deg,#5a2a16,#282029_75%)] p-3">
+      <section className="relative flex items-center gap-3 rounded-2xl bg-[linear-gradient(110deg,#4a1428,#18223f_75%)] p-3">
         <GameIcon name="box" size={42} />
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-base font-bold">오늘의 무료 보급</h2>

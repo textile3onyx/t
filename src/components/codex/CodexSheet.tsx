@@ -39,7 +39,7 @@ function HeroGrid({ onDetail }: { onDetail: (id: string) => void }) {
               type="button"
               onClick={() => { play('tap'); onDetail(h.id); }}
               aria-label={`${h.rarity} ${nameOf(h.id)}${st ? ` ${st.star}성` : ' 미보유'}${ready ? ', 승급 가능' : ''}`}
-              className="relative flex flex-col items-center gap-1 rounded-xl bg-soot-800 px-1.5 pt-1.5 pb-2 hover:bg-soot-700"
+              className="relative flex flex-col items-center gap-1 oriental-card px-1.5 pt-1.5 pb-2 hover:brightness-125"
             >
               <span className="relative block w-full">
                 <HeroPortrait id={h.id} locked={!st} className="aspect-square w-full" />
@@ -50,7 +50,7 @@ function HeroGrid({ onDetail }: { onDetail: (id: string) => void }) {
               {st ? (
                 <>
                   <Stars star={st.star} size={10} />
-                  <Bar value={maxed ? 1 : st.shards / cost} color={ready ? '#7fdcae' : RARITY[h.rarity].color} className="h-1.5 w-full" label="승급 조각" />
+                  <Bar value={maxed ? 1 : st.shards / cost} color={ready ? '#2ce6d8' : RARITY[h.rarity].color} className="h-1.5 w-full" label="승급 조각" />
                   <span className={`text-xs leading-none ${ready ? 'font-bold text-patina' : 'text-bone-mute'}`}>{maxed ? (st.shards > 0 ? `잉여 ${st.shards}` : '최대') : ready ? '승급 가능' : `${st.shards}/${cost}`}</span>
                 </>
               ) : (
@@ -72,7 +72,7 @@ function BondCard({ bond, onDetail }: { bond: BondDef; onDetail: (id: string) =>
   const now = scaled(bond.mods, BOND_SCALE[st.level - 1] ?? 0);
   const next = scaled(bond.mods, BOND_SCALE[st.level] ?? 0);
   return (
-    <li className={`rounded-xl p-3 ${on ? 'bg-[linear-gradient(110deg,#3d2618,#282029_70%)]' : 'bg-soot-800'}`}>
+    <li className={`rounded-xl p-3 ${on ? 'bg-[linear-gradient(110deg,#3d2618,#151d34_70%)]' : 'bg-soot-800'}`}>
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="font-display text-base font-bold">{bond.name}</h3>
         <span className={`shrink-0 text-[13px] font-extrabold ${on ? 'text-gold' : 'text-bone-mute'}`}>{on ? `Lv.${st.level}${st.level >= BOND_MAX ? ' 최대' : ''}` : `${st.owned}/${n}인`}</span>
@@ -94,7 +94,7 @@ function BondCard({ bond, onDetail }: { bond: BondDef; onDetail: (id: string) =>
       </ul>
       {st.next > 0 && (
         <div className="mt-2">
-          <Bar value={on ? st.stars / st.next : st.owned / n} color={on ? '#f3c55f' : '#8fa2b8'} className="h-1.5" label="다음 인연 레벨까지" />
+          <Bar value={on ? st.stars / st.next : st.owned / n} color={on ? '#ffc940' : '#8fa2b8'} className="h-1.5" label="다음 인연 레벨까지" />
           <p className="mt-1 text-xs text-bone-dim">{on ? `별 합계 ★${st.stars} / ★${st.next}이면 Lv.${st.level + 1}` : `${n}인을 모두 모으면 Lv.1`}</p>
         </div>
       )}

@@ -11,7 +11,7 @@ import { useWorld, type ChatChannel, type ChatMessage } from '@/store/worldStore
 import { Segmented } from '../ui/bits';
 import { useDialog } from '../ui/useDialog';
 
-const TABS: { value: ChatChannel; label: string }[] = [{ value: 'all', label: '전체' }, { value: 'guild', label: '기사단' }, { value: 'system', label: '시스템' }];
+const TABS: { value: ChatChannel; label: string }[] = [{ value: 'all', label: '전체' }, { value: 'guild', label: '문파' }, { value: 'system', label: '시스템' }];
 const time = (at: number) => new Date(at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 function Line({ m }: { m: ChatMessage }) {
@@ -101,9 +101,9 @@ function Drawer({ channel }: { channel: ChatChannel }) {
           {messages.map((m) => <Line key={m.id} m={m} />)}
           {messages.length === 0 && (
             <li className="flex flex-col items-center gap-3 py-8 text-center text-sm text-bone-dim">
-              {channel === 'guild' ? (guild ? '단원들이 곧 말을 겁니다.' : guildOpen ? '기사단에 들어가면 단원들과 이야기할 수 있습니다.' : '기사단은 스테이지 2-5를 클리어하면 열립니다.') : '아직 올라온 글이 없습니다.'}
+              {channel === 'guild' ? (guild ? '문파원들이 곧 말을 겁니다.' : guildOpen ? '문파에 들어가면 문파원들과 이야기할 수 있습니다.' : '문파는 스테이지 2-5를 클리어하면 열립니다.') : '아직 올라온 글이 없습니다.'}
               {channel === 'guild' && !guild && guildOpen && (
-                <button type="button" onClick={() => { close(); openSheet('guild'); }} className="h-10 rounded-lg bg-ember-deep px-4 text-sm font-bold text-white">기사단 보기</button>
+                <button type="button" onClick={() => { close(); openSheet('guild'); }} className="h-10 rounded-lg bg-ember-deep px-4 text-sm font-bold text-white">문파 보기</button>
               )}
             </li>
           )}
@@ -125,13 +125,13 @@ function Drawer({ channel }: { channel: ChatChannel }) {
               maxLength={CHAT_MAX_LEN}
               enterKeyHint="send"
               aria-label="채팅 입력"
-              placeholder={channel === 'guild' ? '기사단에 말하기' : '전체 채팅에 말하기'}
+              placeholder={channel === 'guild' ? '문파에 말하기' : '전체 채팅에 말하기'}
               className="h-11 min-w-0 flex-1 rounded-xl bg-soot-950 px-3.5 text-base text-bone outline-none placeholder:text-bone-mute focus-visible:shadow-[inset_0_0_0_2px_#ff9d57]"
             />
             <button type="submit" disabled={text.trim() === ''} aria-label="보내기" className="grid size-11 shrink-0 place-items-center rounded-xl bg-ember-deep text-white disabled:bg-soot-700 disabled:text-bone-mute"><Send size={18} /></button>
           </form>
         ) : (
-          <p className="shrink-0 bg-soot-800 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] text-center text-xs text-bone-mute">{channel === 'system' ? '서버 소식만 모아 보여 줍니다.' : '기사단에 들어가면 말할 수 있습니다.'}</p>
+          <p className="shrink-0 bg-soot-800 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] text-center text-xs text-bone-mute">{channel === 'system' ? '서버 소식만 모아 보여 줍니다.' : '문파에 들어가면 말할 수 있습니다.'}</p>
         )}
       </div>
     </div>,

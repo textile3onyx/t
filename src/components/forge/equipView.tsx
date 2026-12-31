@@ -18,11 +18,11 @@ export function EquipFace({ item, part, className = 'size-14', iconSize = 28 }: 
       className={`relative grid shrink-0 place-items-center rounded-[10px] ${className}`}
       style={
         grade
-          ? { background: `linear-gradient(160deg, ${grade.color}55, ${grade.deep} 55%, #140f16)`, boxShadow: `inset 0 0 0 2px ${grade.color}` }
-          : { background: '#141017', boxShadow: 'inset 0 0 0 1px #3b303c' }
+          ? { background: `linear-gradient(160deg, ${grade.color}55, ${grade.deep} 55%, #0b0f1a)`, boxShadow: `inset 0 0 0 2px ${grade.color}` }
+          : { background: '#0b0f1c', boxShadow: 'inset 0 0 0 1px #1f2b4d' }
       }
     >
-      <PartIcon part={part} size={iconSize} color={grade ? '#f7efe2' : '#7d6f7c'} dim={!item} />
+      <PartIcon part={part} size={iconSize} color={grade ? '#f7efe2' : '#536499'} dim={!item} />
     </span>
   );
 }

@@ -19,7 +19,7 @@ export function RoadMap() {
           return (
             <li key={f.id} className="relative flex items-center gap-3 py-1.5">
               {i < FEATURES.length - 1 && <span className={`absolute top-1/2 left-[17px] h-full w-0.5 ${open ? 'bg-ember-deep' : 'bg-soot-700'}`} aria-hidden="true" />}
-              <span className={`relative z-[1] grid size-9 shrink-0 place-items-center rounded-full ${open ? 'bg-ember-deep text-white' : on ? 'bg-soot-700 text-gold shadow-[0_0_0_2px_#f0b849]' : 'bg-soot-800 text-bone-mute'}`}>
+              <span className={`relative z-[1] grid size-9 shrink-0 place-items-center rounded-full ${open ? 'bg-ember-deep text-white' : on ? 'bg-soot-700 text-gold shadow-[0_0_0_2px_#ffc940]' : 'bg-soot-800 text-bone-mute'}`}>
                 {open ? <Check size={17} aria-label="해금됨" /> : <Lock size={15} aria-label="잠김" />}
               </span>
               <span className="min-w-0 flex-1">

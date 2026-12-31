@@ -1,11 +1,25 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+/** public/sprites/의 시트를 확장자와 상관없이 찾는다. 이름만 맞으면 png·jpg·webp 어느 것이든 된다. */
+function sheets(): Record<string, string> {
+  const dir = fileURLToPath(new URL('./public/sprites', import.meta.url));
+  const files = existsSync(dir) ? readdirSync(dir) : [];
+  const found: Record<string, string> = {};
+  for (const id of ['bg_night', 'heroes_sheet', 'monsters_sheet', 'smear_vfx', 'forge_props', 'gear_icons']) {
+    const file = files.find((f) => f.toLowerCase().startsWith(id) && /\.(png|jpe?g|webp)$/i.test(f));
+    if (file) found[id] = file;
+  }
+  return found;
+}
+
 export default defineConfig({
   // GitHub Pages 하위 경로(/<repo>/)와 로컬 파일 배포 모두에서 동작하도록 상대 경로를 쓴다.
   base: './',
+  define: { __SHEETS__: JSON.stringify(sheets()) },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
@@ -13,6 +27,6 @@ export default defineConfig({
   build: {
     target: 'es2022',
     assetsInlineLimit: 0,
-    chunkSizeWarningLimit: 800,
+    chunkSizeWarningLimit: 900,
   },
 });

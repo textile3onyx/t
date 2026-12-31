@@ -20,7 +20,7 @@ export function NameField({ value, onChange, error, autoFocus = false }: { value
             placeholder="2~8자"
             aria-invalid={error !== null}
             onChange={(e) => onChange(e.target.value.replace(/\s/g, ''))}
-            className={`h-13 w-full rounded-xl bg-soot-950 pr-12 pl-4 text-lg font-bold outline-none placeholder:font-medium placeholder:text-bone-mute ${error ? 'shadow-[inset_0_0_0_2px_#ff7d74]' : 'shadow-[inset_0_0_0_2px_#6b4a34] focus:shadow-[inset_0_0_0_2px_#ff7a35]'}`}
+            className={`h-13 w-full rounded-xl bg-soot-950 pr-12 pl-4 text-lg font-bold outline-none placeholder:font-medium placeholder:text-bone-mute ${error ? 'shadow-[inset_0_0_0_2px_#ff7d74]' : 'shadow-[inset_0_0_0_2px_#6b4a34] focus:shadow-[inset_0_0_0_2px_#ff5722]'}`}
             style={{ userSelect: 'text' }}
           />
           <span className={`pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold ${n > NAME_MAX ? 'text-blood' : 'text-bone-mute'}`}>{n}/{NAME_MAX}</span>
