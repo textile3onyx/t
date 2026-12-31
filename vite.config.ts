@@ -9,7 +9,12 @@ function sheets(): Record<string, string> {
   const dir = fileURLToPath(new URL('./public/sprites', import.meta.url));
   const files = existsSync(dir) ? readdirSync(dir) : [];
   const found: Record<string, string> = {};
-  for (const id of ['bg_night', 'heroes_sheet', 'monsters_sheet', 'smear_vfx', 'forge_props', 'gear_icons']) {
+  const ids = [
+    'bg_night', 'heroes_sheet', 'monsters_sheet', 'smear_vfx', 'forge_props', 'gear_icons',
+    'allies_sheet', 'item_icons', 'bosses_sheet', 'yokai_wild', 'yokai_haunt',
+    'bg_frost', 'bg_fungal', 'bg_cathedral', 'bg_abyss',
+  ];
+  for (const id of ids) {
     const file = files.find((f) => f.toLowerCase().startsWith(id) && /\.(png|jpe?g|webp)$/i.test(f));
     if (file) found[id] = file;
   }

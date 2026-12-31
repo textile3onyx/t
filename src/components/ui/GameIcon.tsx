@@ -7,8 +7,13 @@ export type CurrencyIcon = ItemId;
 
 const INK = '#07090f';
 
-/** 시트의 그림을 쓰는 재화. 나머지는 선 그림이다. */
-const SHEET_ICON: Partial<Record<CurrencyIcon, CellId>> = { box: 'bundle', gold: 'coin', dia: 'orb' };
+/** 시트의 그림을 쓰는 재화. 시트를 불러오지 못하면 아래의 선 그림이 대신한다. */
+const SHEET_ICON: Partial<Record<CurrencyIcon, CellId>> = {
+  box: 'bundle', gold: 'coin', dia: 'orb',
+  ticket: 'itemTicket', stone: 'itemStone', scroll: 'itemScroll', memory: 'itemMemory', key: 'itemKey', exp: 'itemExp',
+  haste: 'itemHaste', guildCoin: 'itemGuildCoin', pickup: 'itemPickup', duel: 'itemDuel', essence: 'itemEssence', mileage: 'itemMileage',
+  pickSR: 'itemPickSR', pickSSR: 'itemPickSSR', pickUR: 'itemPickUR',
+};
 
 /** 재화 아이콘. 같은 굵기의 어두운 윤곽과 두 톤 채색으로 통일한다. `data-item`은 `ItemTip`이 설명을 띄울 자리를 찾는 표식이다. */
 export function GameIcon({ name, size = 16, className }: { name: CurrencyIcon; size?: number; className?: string }) {
