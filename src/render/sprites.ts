@@ -137,7 +137,21 @@ const HERO_CELL: Record<ClassId, CellId> = { fighter: 'dokkaebi', swordsman: 're
 /** 등급이 높을수록 몸집이 커진다 */
 const RARITY_SCALE = [0.94, 0.97, 1, 1.04, 1.08, 1.13] as const;
 
-const heroCell = (id: string): CellId => (id === LEADER_ID ? 'dokkaebi' : HERO_CELL[getHero(id).cls]);
+/** 제 그림이 있는 동료와 그 몸집. 나머지는 직업의 그림을 나눠 쓴다 */
+const HERO_ART: Partial<Record<string, { cell: CellId; scale: number }>> = {
+  greta: { cell: 'haetae', scale: 1.04 },
+  doto: { cell: 'sansam', scale: 0.92 },
+  bronte: { cell: 'bulgasari', scale: 1 },
+  silvar: { cell: 'sindansu', scale: 1.04 },
+};
+
+/** 그 동료만의 그림. 시트가 없으면 null */
+const ownArt = (id: string) => {
+  const own = id === LEADER_ID ? undefined : HERO_ART[id];
+  return own && sprite(own.cell) ? own : null;
+};
+
+const heroCell = (id: string): CellId => (id === LEADER_ID ? 'dokkaebi' : ownArt(id)?.cell ?? HERO_CELL[getHero(id).cls]);
 
 /** 시트에서 오려 낸 영웅 한 명. 높이를 기기 픽셀로 받아 그 크기에 맞춘 그림을 돌려준다. 시트가 없으면 null */
 export function heroPicture(id: string, worn: string | undefined, h: number): HTMLCanvasElement | null {
@@ -148,7 +162,8 @@ export function heroPicture(id: string, worn: string | undefined, h: number): HT
     const look = lookOf(id, worn);
     // 내 캐릭터는 무기·탈·도포의 색을 부위마다 따로 입고, 동료는 타고난 옷 색을 옅게 입는다.
     if (id === LEADER_ID) return fitHeight(worn ? dyeLeader(src, worn, look) : src, size);
-    return hueTint(fitHeight(src, size), look.cloth, 0.2);
+    // 제 그림은 제 색으로 그렸으므로 물들이지 않는다.
+    return ownArt(id) ? fitHeight(src, size) : hueTint(fitHeight(src, size), look.cloth, 0.2);
   });
 }
 
@@ -156,7 +171,8 @@ function sheetFrame(key: string, pose: PoseId, tall: number, make: (h: number) =
   const id = `${key}:${pose}`;
   const hit = frames.get(id);
   if (hit) return hit;
-  const img = make(Math.round(tall * density));
+  // 자세마다 같은 그림을 쓰므로 한 번만 만든다.
+  const img = tinted(`img:${key}`, () => make(Math.round(tall * density)));
   const k = tall / img.height;
   const frame: Frame = { key, img, white: tinted(`white:${key}`, () => repaint(img, all, '#FFFFFF')), x: img.width / 2, y: img.height, tall, wide: Math.min(img.width * k, tall), k, stance: STANCE[pose] };
   frames.set(id, frame);
@@ -183,11 +199,20 @@ const EYES: Record<BodyBase, { matrix: readonly [number, number, number]; sheet:
 
 export function eyesOf(id: string, f: Frame): { x: number; y: number; w: number }[] {
   const e = EYES[f.stance ? HERO_CELL_BASE[heroCell(id)] ?? 'dokkaebi' : getHero(id).look.base];
-  const [l, r, up] = f.stance ? e.sheet.map((v) => v * f.tall) as [number, number, number] : e.matrix.map((v) => v * f.k) as [number, number, number];
+  const sheet = ART_EYES[heroCell(id)] ?? e.sheet;
+  const [l, r, up] = f.stance ? sheet.map((v) => v * f.tall) as [number, number, number] : e.matrix.map((v) => v * f.k) as [number, number, number];
   const w = f.stance ? f.tall * 0.04 : f.k * 2;
   return [l, r].map((x) => ({ x: f.stance ? x - w / 2 : x, y: -up, w }));
 }
 const HERO_CELL_BASE: Partial<Record<CellId, BodyBase>> = { dokkaebi: 'dokkaebi', reaper: 'reaper', gumiho: 'gumiho', vajra: 'vajra' };
+/** 제 그림이 있는 동료의 두 눈. EYES의 sheet와 같은 자로 잰다 */
+const ART_EYES: Partial<Record<CellId, readonly [number, number, number]>> = {
+  haetae: [0.08, 0.205, 0.755],
+  sansam: [-0.03, 0.078, 0.595],
+  // 옆얼굴이라 눈이 하나만 보인다. 두 점을 붙여 한 눈으로 그린다.
+  bulgasari: [0.11, 0.14, 0.795],
+  sindansu: [0.004, 0.086, 0.655],
+};
 
 /** 프레임을 발밑 (x, y)에 찍는다. img는 원본·실루엣·잔상처럼 같은 크기의 그림이면 무엇이든 된다. */
 export function drawFrame(ctx: CanvasRenderingContext2D, img: HTMLCanvasElement, f: Frame, x: number, y: number, dir: 1 | -1): void {
@@ -218,7 +243,7 @@ export const TALL = 22;
 
 export function heroFrame(id: string, worn: string | undefined, pose: PoseId): Frame {
   if (sprite(heroCell(id))) {
-    const tall = stand * (id === LEADER_ID ? 1.05 : (RARITY_SCALE[RARITIES.indexOf(getHero(id).rarity)] ?? 1));
+    const tall = stand * (id === LEADER_ID ? 1.05 : (RARITY_SCALE[RARITIES.indexOf(getHero(id).rarity)] ?? 1) * (ownArt(id)?.scale ?? 1));
     return sheetFrame(`h:${id}:${worn ?? ''}`, pose, tall, (h) => heroPicture(id, worn, h)!);
   }
   return keep(`h:${id}:${worn ?? ''}:${pose}`, () => ({
@@ -237,14 +262,85 @@ const YOKAI_CELL: Record<MonsterShape, CellId> = {
 /** 시트에 제 그림이 없어 두억시니를 빌리는 요괴는 색을 짙게 입혀 구분한다 */
 const HUE: Partial<Record<MonsterShape, number>> = { totem: 0.8, imugi: 0.7, gatekeeper: 0.62 };
 
+/** 제 그림이 있는 보스. 격(우두머리·챕터 보스)과 상관없이 이 그림으로 선다 */
+const BOSS_CELL: Partial<Record<MonsterShape, CellId>> = { imugi: 'imugi', tree: 'dangsan', monk: 'skullmonk', totem: 'jangseung' };
+/** 제 그림이 있는 요괴. 무리로 나올 때 쓰고, 우두머리가 되면 흑호가 대신 선다 */
+const OWN_CELL: Partial<Record<MonsterShape, CellId>> = {
+  firefox: 'icefox', crow: 'crow', wraith: 'drowned', shroom: 'shroom', imp: 'imp', husk: 'husk', jar: 'jar', mirror: 'mirror',
+};
+
+/** 새 그림이 타고난 색과 키(영웅의 기준 키에 대한 비율). 같은 그림을 나눠 쓰는 요괴는 이 색에서 멀수록 짙게 물든다 */
+const NATIVE: Partial<Record<CellId, { color: string; tall: number }>> = {
+  imugi: { color: '#4a7fb0', tall: 1.5 },
+  dangsan: { color: '#7a5634', tall: 1.5 },
+  skullmonk: { color: '#7a6a5c', tall: 1.5 },
+  jangseung: { color: '#d8a030', tall: 1.5 },
+  icefox: { color: '#9cc4e8', tall: 0.8 },
+  crow: { color: '#3c3a5c', tall: 0.88 },
+  drowned: { color: '#8fa8c8', tall: 1.02 },
+  shroom: { color: '#d0453c', tall: 0.8 },
+  imp: { color: '#d8442a', tall: 0.84 },
+  husk: { color: '#8f8494', tall: 1.06 },
+  jar: { color: '#a0582c', tall: 0.9 },
+  mirror: { color: '#6a5a8c', tall: 1 },
+};
+
+/** 색상환에서의 자리(0~1), 채도, 밝기 */
+function hsl(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const l = (max + min) / 2;
+  if (d === 0) return [0, 0, l];
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, d / (1 - Math.abs(2 * l - 1)), l];
+}
+
+/**
+ * 타고난 색의 그림을 color의 요괴로 바꿔 입힌다.
+ * 색상이 멀수록 짙게 물들이고, 훨씬 어두운 색이면 그림자를 덧입혀 검은 이무기 같은 변종을 만든다.
+ */
+function recolor(img: HTMLCanvasElement, native: string, color: string): HTMLCanvasElement {
+  const [h0, s0, l0] = hsl(native);
+  const [h1, s1, l1] = hsl(color);
+  const turn = Math.min(Math.abs(h0 - h1), 1 - Math.abs(h0 - h1)) * 2;
+  const far = s1 < 0.12 ? 0 : s0 < 0.12 ? 0.6 : turn;
+  const out = hueTint(img, color, Math.min(0.78, 0.14 + far * 1.5));
+  const dusk = Math.min(0.6, Math.max(0, l0 - l1 - 0.12) * 1.6);
+  if (dusk <= 0) return out;
+  const ctx = out.getContext('2d');
+  if (!ctx) return out;
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = dusk;
+  ctx.fillStyle = '#080C1A';
+  ctx.fillRect(0, 0, out.width, out.height);
+  return out;
+}
+
+/** 이 요괴가 설 그림. 새 시트를 아직 받지 못했으면 예전 짝으로 선다 */
+function yokaiCell(shape: MonsterShape, rank?: YokaiRank): CellId {
+  const boss = BOSS_CELL[shape];
+  if (boss && sprite(boss)) return boss;
+  if (rank === 'chapter') return 'duoksini';
+  if (rank === 'elite') return 'blacktiger';
+  const own = OWN_CELL[shape];
+  return own && sprite(own) ? own : YOKAI_CELL[shape];
+}
+
 export function yokaiFrame(shape: MonsterShape, color: string, accent: string, size: number, pose: PoseId, rank?: YokaiRank): Frame {
-  const cell: CellId = rank === 'chapter' ? 'duoksini' : rank === 'elite' ? 'blacktiger' : YOKAI_CELL[shape];
+  const cell = yokaiCell(shape, rank);
   const src = sprite(cell);
   if (src) {
-    // 두억시니는 1.5배로 크게, 흑호는 납작한 네발짐승이라 키를 낮춘다.
-    const tall = stand * (cell === 'duoksini' ? 1.5 * Math.max(1, Math.min(size / 1.6, 1.15)) : (cell === 'blacktiger' ? 0.84 : 0.94) * Math.min(size, 1.45));
+    const own = NATIVE[cell];
+    // 두억시니와 보스는 1.5배로 크게(우두머리 격이면 조금 작게), 흑호는 납작한 네발짐승이라 키를 낮춘다.
+    const big = cell === 'duoksini' || (own?.tall ?? 0) >= 1.5;
+    const tall = stand * (big
+      ? 1.5 * Math.max(1, Math.min(size / 1.6, 1.15)) * (own && rank === 'elite' ? 0.86 : 1)
+      : (own?.tall ?? (cell === 'blacktiger' ? 0.84 : 0.94)) * Math.min(size, 1.45));
     // 시트의 요괴는 왼쪽을 본다. 렌더러는 오른쪽을 보는 그림을 받아 적 쪽에서 뒤집으므로 먼저 뒤집어 둔다.
-    return sheetFrame(`m:${cell}:${shape}:${color}:${tall}`, pose, tall, (h) => mirrored(hueTint(fitHeight(src, h), color, HUE[shape] ?? 0.2)));
+    return sheetFrame(`m:${cell}:${shape}:${color}:${tall}`, pose, tall, (h) => mirrored(own ? recolor(fitHeight(src, h), own.color, color) : hueTint(fitHeight(src, h), color, HUE[shape] ?? 0.2)));
   }
   return keep(`m:${shape}:${color}:${accent}:${size}:${pose}`, () => {
     const box = yokaiBox(shape, size);

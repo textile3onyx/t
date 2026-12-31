@@ -15,7 +15,7 @@ import type { PoseId } from './heroSprite';
 import { dither, Grid, ink, pixelBuffer, toCanvas } from './pixel';
 import { loadPixelFont, pixelText, textWidth, type TextColor } from './pixelText';
 import { ELEMENT_PALETTES } from './pixelArtKit';
-import { backgroundImage } from './spriteAssets';
+import { backgroundImage, sceneImage } from './spriteAssets';
 import { dissolve, drawFrame, ghost, KIT, setDensity, motionOf, POSES, TALL, unitFrame, weaponGlow, wispFrames, type KitElement } from './sprites';
 import { dot, drawVfx, fine, pixelBolt, pixelDisc, pixelFlame, pixelRing } from './vfx';
 
@@ -124,6 +124,16 @@ const YARD_ROW = 0.665;
 const YARD_STEP = 0.135;
 /** 배경 그림에서 돌마당의 뒤쪽 모서리와 앞쪽 턱 아래(그림 높이 비율) */
 const SEAM = [0.788, 0.925] as const;
+/**
+ * 지역 배경마다 돌마당이 놓인 자리와, 화면에 다 들어가지 않는 만큼을 하늘에서 덜어 낼 비율(rise).
+ * 볼거리가 낮게 깔린 그림일수록 rise를 키워 건물이 마당에 덜 묻히게 한다.
+ */
+const SCENE_SEAM: Partial<Record<ThemeId, { seam: readonly [number, number]; rise: number }>> = {
+  frost: { seam: [0.775, 0.89], rise: 0.3 },
+  fungal: { seam: [0.745, 0.885], rise: 0.35 },
+  cathedral: { seam: [0.75, 0.885], rise: 0.6 },
+  abyss: { seam: [0.79, 0.885], rise: 0.6 },
+};
 /** 이펙트와 막대를 찍을 때 도트 하나를 나누는 칸 수. 시트 그림의 촘촘한 도트와 굵기를 맞춘다. */
 const M = 3;
 /** 도트 하나의 크기(CSS 픽셀). 기기 배율을 곱해 정수로 맞춘다. */
@@ -885,13 +895,19 @@ export class BattleRenderer {
     }
   }
 
-  private night: { theme: ThemeId; img: HTMLCanvasElement } | null = null;
+  private night: { theme: ThemeId; src: HTMLImageElement; img: HTMLCanvasElement } | null = null;
 
-  /** bg_night 시트를 화면 높이에 맞춘 배경. 지역마다 하늘빛을 옅게 덧입힌다. */
+  /**
+   * 그 지역의 배경 시트를 화면 높이에 맞춘 배경.
+   * 지역 그림을 아직 받지 못했거나 없으면 bg_night에 그 지역의 하늘빛을 옅게 덧입혀 쓰고, 도착하면 바꿔 건다.
+   */
   private nightScene(theme: ThemeId): HTMLCanvasElement | null {
-    if (this.night?.theme === theme) return this.night.img;
-    const src = backgroundImage();
+    const own = sceneImage(theme);
+    const src = own ?? backgroundImage();
     if (!src) return null;
+    if (this.night?.theme === theme && this.night.src === src) return this.night.img;
+    const place = own ? SCENE_SEAM[theme] : undefined;
+    const band = place?.seam ?? SEAM;
     const [w, h] = [this.w * this.px, this.h * this.px];
     const { naturalWidth: sw, naturalHeight: sh } = src;
     const k = Math.max((w * 1.12) / sw, h / sh);
@@ -904,10 +920,12 @@ export class BattleRenderer {
     // 하늘과 집은 제 비율로 깔고, 그 앞의 돌마당은 가운데를 가까이 당겨 세 줄이 모두 돌 위에 서게 한다.
     const top = Math.round(h * YARD_TOP);
     ctx.imageSmoothingEnabled = k < 1;
-    ctx.drawImage(src, 0, -Math.round(h * 0.05 + (sh * k - h) * 0.4), Math.ceil(sw * k), Math.round(sh * k));
+    // 지역 그림은 제 마당이 화면의 마당 뒤로 숨는 만큼만 올려 건다.
+    const up = place ? Math.max(0, sh * k * band[0] - top) * place.rise : h * 0.05 + (sh * k - h) * 0.4;
+    ctx.drawImage(src, 0, -Math.round(up), Math.ceil(sw * k), Math.round(sh * k));
     const near = 1.9;
     ctx.imageSmoothingEnabled = k * near < 1;
-    ctx.drawImage(src, (sw * (1 - 1 / near)) / 2, sh * SEAM[0], sw / near, sh * (SEAM[1] - SEAM[0]), 0, top, img.width, h - top);
+    ctx.drawImage(src, (sw * (1 - 1 / near)) / 2, sh * band[0], sw / near, sh * (band[1] - band[0]), 0, top, img.width, h - top);
     // 달빛 아래의 마당이라 남색을 덧입혀 하늘과 맞추고, 캐릭터가 또렷하게 떠오르게 한다.
     ctx.globalCompositeOperation = 'multiply';
     ctx.fillStyle = '#8c98cc';
@@ -919,7 +937,7 @@ export class BattleRenderer {
     seam.addColorStop(1, 'rgba(5,8,20,0.72)');
     ctx.fillStyle = seam;
     ctx.fillRect(0, Math.round(top - h * 0.09), img.width, Math.round(h * 0.09));
-    if (theme !== 'ash') {
+    if (theme !== 'ash' && !own) {
       // 하늘에서 마당으로 내려오며 사라지는 옅은 빛. 자정의 남색은 남겨 둔다.
       const glow = ctx.createLinearGradient(0, 0, 0, h);
       glow.addColorStop(0, `${PALETTES[theme].rim}66`);
@@ -929,7 +947,7 @@ export class BattleRenderer {
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, img.width, h);
     }
-    this.night = { theme, img };
+    this.night = { theme, src, img };
     return img;
   }
 

@@ -1,4 +1,6 @@
 // src/render/spriteAssets.ts
+import type { ThemeId } from '../data/stages';
+
 export interface TrimmedSprite {
   canvas: HTMLCanvasElement;
   width: number;
@@ -96,8 +98,11 @@ export function sliceAndCleanCell(
   return { canvas: out, width: outW, height: outH };
 }
 
-// ── 여섯 장의 시트와 칸 이름 ────────────────────────────────────
-export type SheetId = 'bg_night' | 'heroes_sheet' | 'monsters_sheet' | 'smear_vfx' | 'forge_props' | 'gear_icons';
+// ── 시트와 칸 이름 ──────────────────────────────────────────────
+export type SheetId =
+  | 'bg_night' | 'heroes_sheet' | 'monsters_sheet' | 'smear_vfx' | 'forge_props' | 'gear_icons'
+  | 'allies_sheet' | 'item_icons' | 'bosses_sheet' | 'yokai_wild' | 'yokai_haunt'
+  | 'bg_frost' | 'bg_fungal' | 'bg_cathedral' | 'bg_abyss';
 
 /** 실제 파일 이름(확장자 포함). vite.config.ts가 빌드할 때 public/sprites/를 읽어 채운다. */
 declare const __SHEETS__: Partial<Record<SheetId, string>>;
@@ -116,6 +121,7 @@ interface CellSpec {
 
 const quad = (sheet: SheetId, col: number, row: number, flipX = false): CellSpec => ({ sheet, cols: 2, rows: 2, col, row, flipX });
 const icon = (col: number, row: number): CellSpec => ({ sheet: 'gear_icons', cols: 3, rows: 2, col, row });
+const item = (col: number, row: number): CellSpec => ({ sheet: 'item_icons', cols: 4, rows: 4, col, row });
 
 export const CELLS = {
   dokkaebi: quad('heroes_sheet', 0, 0),
@@ -142,6 +148,42 @@ export const CELLS = {
   gloves: icon(0, 1),
   boots: icon(1, 1),
   relic: icon(2, 1),
+  // 제 그림이 있는 동료
+  haetae: quad('allies_sheet', 0, 0),
+  sansam: quad('allies_sheet', 1, 0),
+  bulgasari: quad('allies_sheet', 0, 1),
+  sindansu: quad('allies_sheet', 1, 1),
+  // 제 그림이 있는 보스
+  imugi: quad('bosses_sheet', 0, 0),
+  dangsan: quad('bosses_sheet', 1, 0),
+  skullmonk: quad('bosses_sheet', 0, 1),
+  jangseung: quad('bosses_sheet', 1, 1),
+  // 들과 물가의 요괴, 집과 무덤의 요괴
+  icefox: quad('yokai_wild', 0, 0),
+  crow: quad('yokai_wild', 1, 0),
+  drowned: quad('yokai_wild', 0, 1),
+  shroom: quad('yokai_wild', 1, 1),
+  imp: quad('yokai_haunt', 0, 0),
+  husk: quad('yokai_haunt', 1, 0),
+  jar: quad('yokai_haunt', 0, 1),
+  mirror: quad('yokai_haunt', 1, 1),
+  // 재화 아이콘
+  itemTicket: item(0, 0),
+  itemStone: item(1, 0),
+  itemScroll: item(2, 0),
+  itemMemory: item(3, 0),
+  itemKey: item(0, 1),
+  itemExp: item(1, 1),
+  itemHaste: item(2, 1),
+  itemGuildCoin: item(3, 1),
+  itemPickup: item(0, 2),
+  itemDuel: item(1, 2),
+  itemEssence: item(2, 2),
+  itemMileage: item(3, 2),
+  itemPickSR: item(0, 3),
+  itemPickSSR: item(1, 3),
+  itemPickUR: item(2, 3),
+  itemChest: item(3, 3),
 } as const satisfies Record<string, CellSpec>;
 export type CellId = keyof typeof CELLS;
 
@@ -177,20 +219,45 @@ function cutRound(img: HTMLImageElement, spec: CellSpec, [cx, cy, r]: readonly [
 
 export const backgroundImage = (): HTMLImageElement | null => images.get('bg_night') ?? null;
 
-let loading: Promise<void> | null = null;
+/** 지역마다 따로 그린 배경. 자정 기와거리는 bg_night를 그대로 쓴다. */
+const SCENES: Partial<Record<ThemeId, SheetId>> = { frost: 'bg_frost', fungal: 'bg_fungal', cathedral: 'bg_cathedral', abyss: 'bg_abyss' };
 
-/** 있는 시트를 모두 불러온다. 한 장이 실패해도 나머지는 쓴다. */
-export function loadSheets(): Promise<void> {
-  loading ??= Promise.all((Object.entries(FILES) as [SheetId, string][]).map(async ([id, file]) => {
+/** 그 지역의 배경 그림. 처음 부르면 받기 시작하고, 다 받을 때까지는 null이라 부르는 쪽이 bg_night로 대신 그린다. */
+export function sceneImage(theme: ThemeId): HTMLImageElement | null {
+  const id = SCENES[theme];
+  if (!id) return null;
+  const img = images.get(id);
+  if (!img) void fetchSheet(id);
+  return img ?? null;
+}
+
+const fetching = new Map<SheetId, Promise<void>>();
+
+/** 시트 한 장을 받는다. 저장소에 없거나 실패하면 그 시트만 빠지고, 그 자리는 대신할 그림이 맡는다. */
+function fetchSheet(id: SheetId): Promise<void> {
+  const file = FILES[id];
+  if (!file) return Promise.resolve();
+  let job = fetching.get(id);
+  if (!job) {
     const img = new Image();
     img.src = `${import.meta.env.BASE_URL}sprites/${encodeURIComponent(file)}`;
-    try {
-      await img.decode();
-      images.set(id, img);
-    } catch {
-      console.warn(`스프라이트 시트를 불러오지 못했습니다: ${file}`);
-    }
-  })).then(() => undefined);
+    job = img.decode().then(() => void images.set(id, img), () => console.warn(`스프라이트 시트를 불러오지 못했습니다: ${file}`));
+    fetching.set(id, job);
+  }
+  return job;
+}
+
+/** 첫 화면이 그리는 시트. 창과 목록이 한 번 그리고 마는 그림(동료·아이콘)은 모두 여기에 든다. */
+const FIRST: readonly SheetId[] = ['bg_night', 'heroes_sheet', 'monsters_sheet', 'smear_vfx', 'forge_props', 'gear_icons', 'allies_sheet', 'item_icons'];
+/** 전투 화면만 쓰는 시트. 함께 받기 시작하되 기다리지 않고, 도착하기 전에는 옛 그림이 대신 선다. */
+const LATER: readonly SheetId[] = ['bosses_sheet', 'yokai_wild', 'yokai_haunt'];
+
+let loading: Promise<void> | null = null;
+
+/** 첫 화면에 필요한 시트를 불러온다. 한 장이 실패해도 나머지는 쓴다. 지역 배경은 그 지역에 들어설 때 받는다. */
+export function loadSheets(): Promise<void> {
+  loading ??= Promise.all(FIRST.map(fetchSheet)).then(() => undefined);
+  for (const id of LATER) void fetchSheet(id);
   return loading;
 }
 
