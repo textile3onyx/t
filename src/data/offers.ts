@@ -11,7 +11,10 @@ export function rewardValue(r: Reward): number {
   return Math.round(sum);
 }
 
-export type OfferKind = 'chapter' | 'firstSSR' | 'firstUR' | 'anvil5';
+export type OfferKind = 'chapter' | 'wall' | 'firstSSR' | 'firstUR' | 'anvil5';
+
+/** 같은 챕터 보스에게 이만큼 연속으로 지면 막힘 특가가 켜진다. */
+export const WALL_LOSSES = 3;
 
 export interface OfferDef {
   kind: OfferKind;
@@ -31,6 +34,12 @@ export const OFFERS: Record<OfferKind, OfferDef> = {
   chapter: {
     kind: 'chapter', name: '토벌대장의 전리품', line: '챕터 보스가 지키던 수레가 통째로 남았습니다.', color: '#ffb347', ratio: 8,
     reward: (c) => ({ pickup: up(3, c, 1, 8), box: up(15, c, 5, 50), haste: up(6, c, 2, 20) }),
+  },
+  // 양을 두 배로 늘리면 2-10이 목표보다 빨리 뚫린다. 벽을 넘겨 주는 것이 아니라 거드는 정도로 둔다.
+  // 막힌 자리에서 바로 쓰는 성장 재화만 담는다. 동료와 소환권은 넣지 않는다. 병법서는 병법이 열린 2챕터부터다.
+  wall: {
+    kind: 'wall', name: '벽 앞의 보급 수레', line: '세 번 막힌 문 앞으로 대장간 식구들이 수레를 끌고 왔습니다.', color: '#2ce6d8', ratio: 10,
+    reward: (c) => ({ stone: up(30, c, 20, 200), box: up(8, c, 5, 40), haste: up(3, c, 2, 12), ...(c > 1 ? { scroll: up(10, c, 5, 50) } : {}) }),
   },
   firstSSR: {
     kind: 'firstSSR', name: '전설을 맞는 연회', line: '전설이 문을 두드린 날에만 여는 창고입니다.', color: '#ffc940', ratio: 10,

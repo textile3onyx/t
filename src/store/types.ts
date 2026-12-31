@@ -245,6 +245,8 @@ export interface SaveState {
   cpTier: number;
   /** 최초 보상을 받은 가장 높은 챕터와 계급 */
   firsts: { chapter: number; rank: number };
+  /** 지금 스테이지의 보스에게 연속으로 진 횟수 */
+  bossLosses: number;
   offers: ActiveOffer[];
   /** 이미 열린 특가 */
   offerLog: string[];

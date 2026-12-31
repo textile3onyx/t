@@ -48,20 +48,18 @@ export type BannerId = 'ur';
 export interface BannerDef {
   id: BannerId;
   name: string;
-  /** 픽업 대상 확률(%) */
-  rate: number;
-  /** 나머지 확률(%). N·UC·R·SR·SSR·UR 순서이고 rate까지 더하면 100이다. */
-  row: readonly number[];
+  /** 픽업 등급이 나왔을 때 픽업 영웅일 비중(0~1). 나머지는 같은 등급의 다른 영웅이 고르게 나눈다. */
+  share: number;
   /** 이만큼 소환하면 픽업 영웅을 확정으로 준다 */
   pity: number;
   /** 매주 월요일에 다음 영웅으로 넘어간다 */
   rotation: readonly string[];
 }
 
-/** 픽업은 UR만 연다. SSR은 상시 소환과 마일리지로 얻는다. 열린 뒤의 확률은 소환 레벨과 무관하게 고정이다. */
+/** 픽업은 UR만 연다. 등급은 상시 소환과 같은 표(소환 레벨)로 뽑고, UR이 나왔을 때 픽업 영웅의 비중만 높인다. */
 export const BANNERS: readonly BannerDef[] = [
   {
-    id: 'ur', name: '신화의 부름', rate: 0.6, row: [54, 32, 11.7, 1.5, 0.2, 0], pity: 100,
+    id: 'ur', name: '신화의 부름', share: 0.5, pity: 100,
     rotation: ['elkarion', 'reivine', 'nasra', 'silvar', 'orpheon'],
   },
 ];
@@ -84,10 +82,17 @@ export function bannerDaysLeft(now = new Date()): number {
   return 7 - ((now.getDay() + 6) % 7);
 }
 
-/** 픽업 소환 1회. sure면 픽업 영웅이 확정이다. */
-export function rollPickup(banner: BannerDef, featured: HeroDef, sure: boolean, rng: Rng = Math.random): HeroDef {
-  if (sure || rng() * 100 < banner.rate) return featured;
-  return rollHero(banner.row, rng);
+/** 픽업 소환 1회. 등급은 상시 소환과 똑같이 뽑는다. sure면 픽업 영웅이 확정이다. */
+export function rollPickup(banner: BannerDef, featured: HeroDef, level: number, sure: boolean, rng: Rng = Math.random): HeroDef {
+  if (sure) return featured;
+  const hero = rollHero(summonRow(level), rng);
+  if (hero.rarity !== featured.rarity) return hero;
+  return rng() < banner.share ? featured : pick(SUMMON_POOL[featured.rarity].filter((h) => h.id !== featured.id), rng);
+}
+
+/** 이 소환 레벨에서 픽업 영웅이 나올 확률(%) */
+export function pickupRate(banner: BannerDef, featured: HeroDef, level: number): number {
+  return Number(((summonRow(level)[RARITIES.indexOf(featured.rarity)] ?? 0) * banner.share).toFixed(4));
 }
 
 export function summonLevel(count: number): number {

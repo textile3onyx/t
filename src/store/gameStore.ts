@@ -17,7 +17,7 @@ import {
   ATTEND_REWARD, COOP_CHESTS, DONATE, GUILD_FOUND_DIA, GUILD_SHOP, GUILD_SKILL_MAX, guildSkill, guildSkillCost, GUILDS, HELP, raidReward, RAID,
   type CrestId, type GuildSkillId,
 } from '../data/guild';
-import { AD_TICKETS, OFFER_LIFE, OFFER_MAX, offerView } from '../data/offers';
+import { AD_TICKETS, OFFER_LIFE, OFFER_MAX, offerView, WALL_LOSSES } from '../data/offers';
 import { FRAME_MAP, nameError, RENAME_DIA, TITLE_MAP } from '../data/profile';
 import { ACHIEVEMENTS, ATTENDANCE, makeGuide, passStep, SUPPLY } from '../data/quests';
 import { rankFirstDia, RANKS } from '../data/ranks';
@@ -79,6 +79,8 @@ export interface GameActions {
   waveCleared: () => void;
   stageCleared: (stage: number) => void;
   bossChallenged: () => void;
+  /** 보스에게 졌다. 막힘 특가가 켜졌으면 true */
+  bossLost: () => boolean;
   setAutoBoss: (on: boolean) => void;
   toggleSpeed: () => void;
 
@@ -373,6 +375,14 @@ export const useGame = create<GameState>()(
         },
         waveCleared: () => set((s) => ({ waves: Math.min(wavesFor(s.stage), s.waves + 1) })),
         bossChallenged: () => set((s) => bump(s, { challenge: 1 })),
+        bossLost: () => {
+          const s = get();
+          const bossLosses = s.bossLosses + 1;
+          const stuck = bossLosses >= WALL_LOSSES && bossTier(s.stage) === 'chapter';
+          const offer = stuck ? openOffer(s, `wall:${s.stage / STAGES_PER_CHAPTER}`) : {};
+          set({ bossLosses, ...offer });
+          return offer.offers !== undefined;
+        },
         stageCleared: (stage) =>
           set((s) => {
             if (stage !== s.stage) return s;
@@ -385,6 +395,7 @@ export const useGame = create<GameState>()(
               ...s,
               stage: s.stage + 1,
               waves: 0,
+              bossLosses: 0,
               gold: safe(s.gold + gold),
               box: s.box + box,
               stone: s.stone + (forge ? d.stone : 0),
@@ -562,13 +573,14 @@ export const useGame = create<GameState>()(
           if (s.dia < dia) return null;
           const banner = BANNER_MAP[id];
           const featured = bannerHero(id);
+          const level = summonLevel(s.summonCount);
           const heroes = { ...s.heroes };
           let gauge = s.pity[id];
           const results = Array.from({ length: count }, () => {
             gauge += 1;
             const sure = gauge >= banner.pity;
             if (sure) gauge = 0;
-            const result = gainHero(heroes, rollPickup(banner, featured, sure));
+            const result = gainHero(heroes, rollPickup(banner, featured, level, sure));
             return sure ? { ...result, sure } : result;
           });
           set({ pickup: s.pickup - tickets, dia: s.dia - dia, heroes, pity: { ...s.pity, [id]: gauge }, ...bump(s, { summon: count }), ...heroNews(s, results) });

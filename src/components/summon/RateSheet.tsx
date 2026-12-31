@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { RARITIES, RARITY, SUMMON_POOL } from '@/data/heroes';
-import { SUMMON_TABLE, SUMMON_THRESHOLDS, summonLevel, summonRow } from '@/data/summon';
+import { BANNERS, SUMMON_TABLE, SUMMON_THRESHOLDS, summonLevel, summonRow } from '@/data/summon';
 import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import { Sheet } from '../ui/Sheet';
@@ -54,7 +54,7 @@ export function RateSheet({ onClose }: { onClose: () => void }) {
         })}
       </ul>
       <p className="mt-3 text-[13px] text-bone-mute">
-        지금까지 {count.toLocaleString('en-US')}회 소환했습니다. 확률은 한 장마다 따로 계산합니다. 생애 첫 10회 소환은 N 68%, UC 26%, R 6%로 고정됩니다.
+        지금까지 {count.toLocaleString('en-US')}회 소환했습니다. 확률은 한 장마다 따로 계산합니다. 생애 첫 10회 소환은 N 68%, UC 26%, R 6%로 고정됩니다. 픽업 소환도 같은 등급 확률을 쓰고, UR이 나오면 {BANNERS[0] ? BANNERS[0].share * 100 : 0}%는 픽업 영웅입니다.
       </p>
     </Sheet>
   );

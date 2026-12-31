@@ -198,7 +198,8 @@ class BattleController {
         // 지면 자동 도전을 끄고 사냥으로 돌아가 성장할 시간을 준다.
         s.setAutoBoss(false);
         play('lose');
-        useUi.getState().toast('보스전 패배. 사냥을 반복합니다. 강해지면 다시 도전하세요.', 'bad');
+        const helped = s.bossLost();
+        useUi.getState().toast(helped ? '보스전 패배. [특가]에 보급 수레가 도착했습니다.' : '보스전 패배. 사냥을 반복합니다. 강해지면 다시 도전하세요.', 'bad');
         this.startStage();
       }
       return;
