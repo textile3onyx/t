@@ -145,7 +145,7 @@ function Tactics({ multi }: { multi: Multiplier }) {
           onChange={(v) => { play('tap'); setTree(v); }}
           options={(['attack', 'defense'] as const).map((id) => ({ value: id, label: <span style={{ color: tree === id ? TREE_STYLE[id].color : undefined }}>{TREE_STYLE[id].name}</span> }))}
         />
-        <p className="flex items-center gap-1.5 text-sm font-bold"><GameIcon name="scroll" size={18} /><span className="sr-only">병법서</span><Num value={scroll} /></p>
+        <p className="flex items-center gap-1.5 self-stretch text-sm font-bold"><GameIcon name="scroll" size={18} /><span className="sr-only">병법서</span><Num value={scroll} /></p>
       </div>
       {current && <TacticPanel def={current} multi={multi} color={style.color} />}
       <div className="relative mt-2" style={{ height: TIER_H * 4 }}>

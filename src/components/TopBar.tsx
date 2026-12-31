@@ -14,7 +14,7 @@ import { RedDot, useFormat } from './ui/bits';
 function Purse({ icon, value, label }: { icon: CurrencyIcon; value: number; label: string }) {
   const f = useFormat();
   return (
-    <div data-purse={icon} className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-soot-950 pr-2 pl-1.5" title={label}>
+    <div data-purse={icon} className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-soot-950 pr-2 pl-1.5">
       <GameIcon name={icon} size={17} />
       <span className="sr-only">{label}</span>
       <span className="truncate text-[13px] font-bold">{f(value)}</span>

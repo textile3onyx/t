@@ -22,6 +22,7 @@ import { CpToast, Toasts } from './components/Toasts';
 import { TopBar } from './components/TopBar';
 import { BattleResultSheet } from './components/modals/BattleResultSheet';
 import { GainPopup, NoticeSheet, UnlockPopup } from './components/modals/Celebrations';
+import { ItemTip } from './components/ui/ItemTip';
 import { OfflineSheet } from './components/modals/OfflineSheet';
 import { SettingsSheet } from './components/modals/SettingsSheet';
 import { FieldTab } from './components/tabs/FieldTab';
@@ -110,6 +111,7 @@ export function App() {
           </>
         )}
         <GainPopup />
+        <ItemTip />
         <TourOverlay />
         <OathModal />
         <PowerSave />

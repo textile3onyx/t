@@ -1,21 +1,22 @@
 import type { PartId } from '@/data/equipment';
+import type { ItemId } from '@/data/items';
 import type { CellId } from '@/render/spriteAssets';
 import { sheetUrl } from './SheetImage';
 
-export type CurrencyIcon = 'gold' | 'dia' | 'box' | 'ticket' | 'stone' | 'scroll' | 'memory' | 'key' | 'exp' | 'coin' | 'haste' | 'guildCoin' | 'pickup' | 'duel' | 'essence' | 'mileage' | 'pickSR' | 'pickSSR' | 'pickUR';
+export type CurrencyIcon = ItemId;
 
 const INK = '#07090f';
 
 /** 시트의 그림을 쓰는 재화. 나머지는 선 그림이다. */
 const SHEET_ICON: Partial<Record<CurrencyIcon, CellId>> = { box: 'bundle', gold: 'coin', dia: 'orb' };
 
-/** 재화 아이콘. 같은 굵기의 어두운 윤곽과 두 톤 채색으로 통일한다. */
+/** 재화 아이콘. 같은 굵기의 어두운 윤곽과 두 톤 채색으로 통일한다. `data-item`은 `ItemTip`이 설명을 띄울 자리를 찾는 표식이다. */
 export function GameIcon({ name, size = 16, className }: { name: CurrencyIcon; size?: number; className?: string }) {
   const cell = SHEET_ICON[name];
   const url = cell ? sheetUrl(cell, size) : null;
-  if (url) return <img src={url} width={size} height={size} alt="" className={`shrink-0 object-contain ${className ?? ''}`} />;
+  if (url) return <img src={url} width={size} height={size} alt="" data-item={name} draggable={false} className={`shrink-0 object-contain ${className ?? ''}`} />;
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} className={`shrink-0 ${className ?? ''}`} aria-hidden="true" strokeLinejoin="round" stroke={INK} strokeWidth="1.4">
+    <svg viewBox="0 0 24 24" width={size} height={size} data-item={name} className={`shrink-0 ${className ?? ''}`} aria-hidden="true" strokeLinejoin="round" stroke={INK} strokeWidth="1.4">
       {ART[name]}
     </svg>
   );
@@ -94,13 +95,6 @@ const ART: Record<CurrencyIcon, React.ReactNode> = {
     <>
       <path d="m12 2.500 2.900 6.300 6.600.8-4.900 4.600 1.300 6.700L12 17.600l-5.900 3.300 1.300-6.700L2.500 9.600l6.600-.8Z" fill="#6fc0ec" />
       <path d="m12 6 1.600 3.900L12 14Z" fill="#dff5ff" stroke="none" />
-    </>
-  ),
-  coin: (
-    <>
-      <circle cx="12" cy="12" r="9.500" fill="#8f9aa6" />
-      <circle cx="12" cy="11.300" r="7.600" fill="#cfd7de" stroke="none" />
-      <path d="M9.500 9h5v5h-5Z" fill="#59636e" stroke="none" />
     </>
   ),
   haste: (
