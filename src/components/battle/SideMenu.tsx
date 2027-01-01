@@ -6,6 +6,7 @@ import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import type { DamageTextMode } from '@/store/types';
 import { useUi, type SheetId } from '@/store/uiStore';
+import { OnlineIcon } from '../event/OnlineIcon';
 import { OfferIcon } from '../offer/OfferIcon';
 import { RedDot } from '../ui/bits';
 
@@ -105,52 +106,55 @@ function Options() {
   );
 }
 
-/** 전투 화면 오른쪽: DPS와 절전만 늘 보이고, 나머지 토글은 [옵션]을 눌러야 옆으로 펼쳐진다. */
+/** 전투 화면 오른쪽: DPS와 절전만 늘 보이고, 나머지 토글은 [옵션]을 눌러야 옆으로 펼쳐진다. 맨 아래에 접속 보상 이벤트가 붙는다. */
 export function QuickToggles() {
   const open = useUi((s) => s.optionsOpen);
   const meter = useUi((s) => s.meterOn);
   return (
-    <div role="group" aria-label="전투 화면 옵션" className={`${COLUMN} right-1.5 z-[2] items-end`}>
-      <div className="flex items-start gap-1">
-        {open && <div className="flex animate-fade gap-1" id="battle-options"><Options /></div>}
+    <div className={`${COLUMN} right-1.5 z-[2] items-end`}>
+      <div role="group" aria-label="전투 화면 옵션" className="contents">
+        <div className="flex items-start gap-1">
+          {open && <div className="flex animate-fade gap-1" id="battle-options"><Options /></div>}
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="battle-options"
+            onClick={() => {
+              play('tap');
+              useUi.setState({ optionsOpen: !open });
+            }}
+            className={`${PILL} !h-[22px] !flex-row !gap-px ${open ? 'text-ember' : 'text-bone'}`}
+          >
+            {open ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}옵션
+          </button>
+        </div>
         <button
           type="button"
-          aria-expanded={open}
-          aria-controls="battle-options"
+          aria-pressed={meter}
+          aria-label={`실시간 피해량 ${meter ? '닫기' : '보기'}`}
           onClick={() => {
             play('tap');
-            useUi.setState({ optionsOpen: !open });
+            useUi.setState({ meterOn: !meter });
           }}
-          className={`${PILL} !h-[22px] !flex-row !gap-px ${open ? 'text-ember' : 'text-bone'}`}
+          className={`${PILL} ${meter ? '!bg-ember-deep/90 text-white' : 'text-bone'}`}
         >
-          {open ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}옵션
+          <ChartColumn size={15} className={meter ? '' : 'text-patina'} aria-hidden="true" />
+          DPS
+        </button>
+        <button
+          type="button"
+          aria-label="절전 모드 켜기"
+          onClick={() => {
+            play('tap');
+            useUi.setState({ powerSave: true });
+          }}
+          className={`${PILL} text-bone`}
+        >
+          <Moon size={15} className="text-[#9fc3ff]" aria-hidden="true" />
+          절전
         </button>
       </div>
-      <button
-        type="button"
-        aria-pressed={meter}
-        aria-label={`실시간 피해량 ${meter ? '닫기' : '보기'}`}
-        onClick={() => {
-          play('tap');
-          useUi.setState({ meterOn: !meter });
-        }}
-        className={`${PILL} ${meter ? '!bg-ember-deep/90 text-white' : 'text-bone'}`}
-      >
-        <ChartColumn size={15} className={meter ? '' : 'text-patina'} aria-hidden="true" />
-        DPS
-      </button>
-      <button
-        type="button"
-        aria-label="절전 모드 켜기"
-        onClick={() => {
-          play('tap');
-          useUi.setState({ powerSave: true });
-        }}
-        className={`${PILL} text-bone`}
-      >
-        <Moon size={15} className="text-[#9fc3ff]" aria-hidden="true" />
-        절전
-      </button>
+      <OnlineIcon />
     </div>
   );
 }

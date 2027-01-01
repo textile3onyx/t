@@ -14,6 +14,7 @@ import { CodexSheet } from './components/codex/CodexSheet';
 import { OathModal } from './components/profile/OathModal';
 import { ProfileSheet } from './components/profile/ProfileSheet';
 import { OfferPopup } from './components/offer/OfferPopup';
+import { OnlineEvent } from './components/event/OnlineEvent';
 import { PowerSave } from './components/PowerSave';
 import { RoadMap } from './components/RoadMap';
 import { SkinSheet } from './components/skin/SkinSheet';
@@ -108,6 +109,7 @@ export function App() {
             <NoticeSheet />
             <UnlockPopup />
             <OfferPopup />
+            <OnlineEvent />
           </>
         )}
         <GainPopup />

@@ -20,7 +20,7 @@ const CHEATS: { kind: Cheat; icon: CurrencyIcon; label: string; done: string }[]
   { kind: 'haste', icon: 'haste', label: '풀무질 부적 +100개', done: '풀무질 부적 100개를 받았습니다.' },
   { kind: 'keys', icon: 'key', label: '일일 열쇠 충전', done: '던전 열쇠와 결투장 횟수를 채웠습니다.' },
   { kind: 'misc', icon: 'scroll', label: '연구·강화 재화', done: '병법서, 강화석, 소환권, 교환소와 문파 재화를 모두 받았습니다.' },
-  { kind: 'online', icon: 'exp', label: '접속 시간 +1시간', done: '오늘 접속 시간이 1시간 늘었습니다.' },
+  { kind: 'online', icon: 'exp', label: '접속 1시간·처치 3천', done: '오늘 접속 시간이 1시간, 처치가 3,000마리 늘었습니다.' },
 ];
 
 export function SettingsSheet() {

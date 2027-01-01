@@ -1,6 +1,6 @@
 import { ChevronsRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { ONLINE_STEPS } from '@/data/quests';
+import { TRACKS } from '@/data/quests';
 import { bossTier, BOSS_TIER, stageLabel, wavesFor } from '@/data/stages';
 import { useNow } from '@/hooks/useNow';
 import { useWakeLock } from '@/hooks/useWakeLock';
@@ -29,7 +29,9 @@ function Body() {
   const stage = useGame((s) => s.stage);
   const waves = useGame((s) => s.waves);
   const online = useGame((s) => s.daily.counts.online ?? 0);
-  const next = ONLINE_STEPS.find((step) => step.at > online);
+  const kills = useGame((s) => s.daily.counts.kill ?? 0);
+  const nextOnline = TRACKS.online.steps.find((step) => step.at > online);
+  const nextHunt = TRACKS.hunt.steps.find((step) => step.at > kills);
   const f = useFormat();
   const time = new Date(now);
   const need = wavesFor(stage);
@@ -44,7 +46,8 @@ function Body() {
         <div className="flex justify-between"><dt>스테이지</dt><dd className="font-bold text-bone-dim">{stageLabel(stage)} · {waves >= need ? BOSS_TIER[bossTier(stage)].name : `웨이브 ${waves}/${need}`}</dd></div>
         <div className="flex justify-between"><dt className="flex items-center gap-2"><GameIcon name="gold" size={16} />획득 엽전</dt><dd className="font-bold text-bone-dim">{f(gold)}</dd></div>
         <div className="flex justify-between"><dt className="flex items-center gap-2"><GameIcon name="box" size={16} />획득 보따리</dt><dd className="font-bold text-bone-dim">{box.toLocaleString('en-US')}</dd></div>
-        <div className="flex justify-between"><dt>다음 접속 보상</dt><dd className="font-bold text-bone-dim">{next ? `${formatMinutes(next.at - online + 59)} 뒤` : '모두 채움'}</dd></div>
+        <div className="flex justify-between"><dt>다음 접속 보상</dt><dd className="font-bold text-bone-dim">{nextOnline ? `${formatMinutes(nextOnline.at - online + 59)} 뒤` : '모두 채움'}</dd></div>
+        <div className="flex justify-between"><dt>다음 처치 보상</dt><dd className="font-bold text-bone-dim">{nextHunt ? `${(nextHunt.at - kills).toLocaleString('en-US')}마리 남음` : '모두 채움'}</dd></div>
       </dl>
       <DragToUnlock onUnlock={() => useUi.setState({ powerSave: false })} />
     </div>

@@ -72,7 +72,7 @@ export interface UiState {
   shopView: 'deals' | 'exchange' | 'buffs' | 'packs';
   growthView: 'gold' | 'tactic';
   guildView: 'attend' | 'raid' | 'skill' | 'shop';
-  benefitView: 'attend' | 'online' | 'pass';
+  benefitView: 'attend' | 'pass';
   anvilOpen: boolean;
   /** 벼리기 탭의 슬롯 강화 창 */
   enhanceOpen: boolean;
@@ -86,6 +86,8 @@ export interface UiState {
   peek: PeekUser | null;
   /** 띄워 둔 특가와, 광고를 보고 받는 중인 특가 */
   offer: string | null;
+  /** 접속 보상 이벤트 창 */
+  online: boolean;
   ad: string | null;
   /** 방금 승격한 전투력 휘장 번호 */
   tierUp: number | null;
@@ -124,6 +126,7 @@ export const useUi = create<UiState>()((set) => ({
   chat: null,
   peek: null,
   offer: null,
+  online: false,
   ad: null,
   tierUp: null,
   touring: false,

@@ -102,7 +102,7 @@ export function useGameClock(): void {
       if (sec > 0) useGame.getState().addOnline(Math.min(sec, (HEARTBEAT / 1000) * 2));
     };
     const roll = () => {
-      if (useGame.getState().rollDay()) useUi.getState().toast('지난번에 못 받은 접속 보상을 넣었습니다.', 'good');
+      if (useGame.getState().rollDay()) useUi.getState().toast('지난번에 못 받은 접속·처치 보상을 넣었습니다.', 'good');
     };
     const resume = () => {
       mark = performance.now();
@@ -114,9 +114,7 @@ export function useGameClock(): void {
       if (!useUi.getState().offline) s.touch();
     };
     const beat = () => {
-      if (document.hidden) return;
-      count();
-      if (useUi.getState().offline) return;
+      if (document.hidden || useUi.getState().offline) return;
       roll();
       useGame.getState().touch();
     };
@@ -130,10 +128,14 @@ export function useGameClock(): void {
 
     resume();
     const timer = setInterval(beat, HEARTBEAT);
+    const second = setInterval(() => {
+      if (!document.hidden) count();
+    }, 1000);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', leave);
     return () => {
       clearInterval(timer);
+      clearInterval(second);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', leave);
     };

@@ -1,10 +1,10 @@
 import { Check, Gift, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { FEATURE_MAP } from '@/data/features';
-import { CHEST_POINTS, type QuestDef } from '@/data/quests';
+import { CHEST_POINTS, TRACKS, type QuestDef } from '@/data/quests';
 import { mergeRewards } from '@/data/rewards';
 import { stageLabel } from '@/data/stages';
-import { activity, CHESTS, chestsReady, questReady, QUESTS, type Board } from '@/engine/progress';
+import { activity, CHESTS, chestsReady, questReady, QUESTS, trackDue, trackKey, type Board } from '@/engine/progress';
 import { goTo, showGain } from '@/hooks/navigate';
 import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
@@ -14,6 +14,7 @@ import { Button } from '../ui/Button';
 import { RewardLine } from '../ui/rewardView';
 import { Sheet } from '../ui/Sheet';
 import { Bar, Segmented } from '../ui/bits';
+import { Step } from './Step';
 
 const close = () => useUi.setState({ sheet: null });
 
@@ -88,6 +89,30 @@ function QuestRow({ board, quest, tally }: { board: Board; quest: QuestDef; tall
   );
 }
 
+/** 오늘 잡은 요괴 수만큼 받는 보상 */
+function HuntView({ tally }: { tally: Tally }) {
+  const { steps } = TRACKS.hunt;
+  const kills = tally.counts.kill ?? 0;
+  const index = steps.findIndex((step) => step.at > kills);
+  const next = steps[index];
+  const from = steps[index - 1]?.at ?? 0;
+  return (
+    <>
+      <section className="oriental-card p-3">
+        <h3 className="flex items-baseline justify-between text-[13px] font-bold">오늘 처치 <span className="font-display text-lg leading-none text-gold">{kills.toLocaleString('en-US')}<span className="text-[13px] text-bone-mute"> 마리</span></span></h3>
+        <Bar className="mt-2 h-2" color="#ffc940" value={next ? (kills - from) / (next.at - from) : 1} label="다음 처치 보상까지" />
+        <p className="mt-2 text-[13px] text-bone-dim">{next ? `${(next.at - kills).toLocaleString('en-US')}마리를 더 잡으면 다음 보상이 열립니다.` : '오늘 처치 보상을 모두 열었습니다.'}</p>
+      </section>
+      <ol className="mt-2">
+        {steps.map((step, i) => (
+          <Step key={step.at} wide label={step.at.toLocaleString('en-US')} reward={step.reward} big={i === steps.length - 1} reached={kills >= step.at} done={tally.claimed.includes(trackKey('hunt', i))} last={i === steps.length - 1} />
+        ))}
+      </ol>
+      <p className="mt-2 text-[13px] leading-relaxed text-bone-dim">엽전은 스테이지가 높을수록 많아집니다.</p>
+    </>
+  );
+}
+
 const hoursToMidnight = () => {
   const now = new Date();
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -95,37 +120,45 @@ const hoursToMidnight = () => {
 };
 
 export function QuestSheet() {
-  const [board, setBoard] = useState<Board>('daily');
+  const [view, setView] = useState<Board | 'hunt'>('daily');
+  const board: Board = view === 'weekly' ? 'weekly' : 'daily';
   const daily = useGame((s) => s.daily);
   const weekly = useGame((s) => s.weekly);
   const claim = useGame((s) => s.claimQuests);
+  const claimTrack = useGame((s) => s.claimTrack);
+  const hunt = trackDue(daily, 'hunt').length > 0;
   const tally = board === 'daily' ? daily : weekly;
   const waiting = (b: Board, t: Tally) => QUESTS[b].some((q) => questReady(t, q)) || chestsReady(b, t) > 0;
   const order = (q: QuestDef) => (questReady(tally, q) ? 0 : tally.claimed.includes(q.id) ? 2 : 1);
   const all = () => {
-    const got = [claim('daily'), claim('weekly')].filter((r) => r !== null);
+    const got = [claim('daily'), claim('weekly'), claimTrack('hunt')].filter((r) => r !== null);
     showGain(got.length > 0 ? mergeRewards(got) : null, '임무 일괄 수령');
   };
   return (
     <Sheet
       title="임무"
       onClose={close}
-      footer={<Button size="lg" variant="primary" className="w-full" sfx={null} disabled={!waiting('daily', daily) && !waiting('weekly', weekly)} onClick={all}>일괄 수령</Button>}
+      footer={<Button size="lg" variant="primary" className="w-full" sfx={null} disabled={!waiting('daily', daily) && !waiting('weekly', weekly) && !hunt} onClick={all}>일괄 수령</Button>}
     >
       <Segmented
         label="임무 종류"
-        value={board}
-        onChange={(v) => { play('tap'); setBoard(v); }}
+        value={view}
+        onChange={(v) => { play('tap'); setView(v); }}
         options={[
           { value: 'daily', label: '일일', badge: waiting('daily', daily) },
           { value: 'weekly', label: '주간', badge: waiting('weekly', weekly) },
+          { value: 'hunt', label: '처치 보상', badge: hunt },
         ]}
       />
       <p className="my-2 text-right text-xs text-bone-mute">{board === 'daily' ? `자정에 초기화 · ${hoursToMidnight()}시간 남음` : '월요일 자정에 초기화'}</p>
-      <Activity board={board} tally={tally} />
-      <ul className="mt-2 space-y-1.5">
-        {[...QUESTS[board]].sort((a, b) => order(a) - order(b)).map((q) => <QuestRow key={q.id} board={board} quest={q} tally={tally} />)}
-      </ul>
+      {view === 'hunt' ? <HuntView tally={daily} /> : (
+        <>
+          <Activity board={board} tally={tally} />
+          <ul className="mt-2 space-y-1.5">
+            {[...QUESTS[board]].sort((a, b) => order(a) - order(b)).map((q) => <QuestRow key={q.id} board={board} quest={q} tally={tally} />)}
+          </ul>
+        </>
+      )}
     </Sheet>
   );
 }

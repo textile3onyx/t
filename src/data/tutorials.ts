@@ -88,7 +88,7 @@ export const TUTORIALS: readonly Tutorial[] = [
     id: 'menu', after: 'menu',
     steps: [
       { target: 'side-quest', text: '매일 할 일이 여기에 모입니다. 빨간 점은 받을 보상이 있다는 뜻입니다.', until: { type: 'tap' } },
-      { target: 'side-benefit', text: '출석, 무료 보급, 접속 보상, 스테이지 패스는 혜택에 모여 있습니다. 눌러서 열어 보세요.', until: { type: 'sheet', sheet: 'benefit' } },
+      { target: 'side-benefit', text: '출석, 무료 보급, 스테이지 패스는 혜택에 모여 있습니다. 눌러서 열어 보세요.', until: { type: 'sheet', sheet: 'benefit' } },
     ],
   },
   {

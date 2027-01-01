@@ -118,19 +118,39 @@ export function passStep(i: number): { stage: number; reward: Reward; big: boole
   return { stage: (i + 1) * 2, reward, big };
 }
 
-// ── 접속 보상 ───────────────────────────────────────────────
+// ── 접속 보상과 처치 보상 ─────────────────────────────────────
+export type TrackId = 'online' | 'hunt';
+export interface TrackStep { at: number; reward: Reward }
+
 /**
- * 하루 동안 게임 화면을 켜 둔 시간(초)마다 한 번씩. 마지막 칸은 10시간이라 오래 켜 두는 유저가 모두 채울 수 있다.
- * 여의주와 소환권은 고정이고, 엽전(`kills`)은 지금 스테이지를 따라 커진다.
+ * 하루 동안 쌓은 만큼 한 칸씩 여는 보상. 현지 자정에 비운다.
+ * - 접속 보상: 게임 화면을 켜 둔 시간(초). 짧게 끝나는 이벤트라서 3시간이면 모두 받는다.
+ * - 처치 보상: 잡은 요괴 수. 2배속 중간 효율(막히는 날까지 쳐서 시간당 2,000마리 안팎)로 5시간쯤에 모두 받는다. 엽전(`kills`)은 지금 스테이지를 따라 커진다.
  */
-export const ONLINE_STEPS: readonly { at: number; reward: Reward }[] = [
-  { at: 1800, reward: { dia: 20, kills: 50 } },
-  { at: 3600, reward: { dia: 30, ticket: 1, kills: 80 } },
-  { at: 7200, reward: { dia: 60, ticket: 1, kills: 150 } },
-  { at: 14400, reward: { dia: 120, ticket: 2, kills: 300 } },
-  { at: 25200, reward: { dia: 200, ticket: 3, kills: 500 } },
-  { at: 36000, reward: { dia: 300, ticket: 5, kills: 800 } },
-];
+export const TRACKS: Record<TrackId, { name: string; counter: CounterId; steps: readonly TrackStep[] }> = {
+  online: {
+    name: '접속 보상', counter: 'online',
+    steps: [
+      { at: 600, reward: { dia: 10, box: 5 } },
+      { at: 1800, reward: { dia: 20, ticket: 1 } },
+      { at: 3600, reward: { dia: 40, haste: 1 } },
+      { at: 7200, reward: { dia: 80, ticket: 1, haste: 1 } },
+      { at: 10800, reward: { dia: 120, ticket: 3 } },
+    ],
+  },
+  hunt: {
+    name: '처치 보상', counter: 'kill',
+    steps: [
+      { at: 500, reward: { dia: 10, kills: 20 } },
+      { at: 1500, reward: { dia: 20, kills: 50 } },
+      { at: 3000, reward: { dia: 40, ticket: 1, kills: 100 } },
+      { at: 5000, reward: { dia: 70, ticket: 1, kills: 180 } },
+      { at: 7500, reward: { dia: 120, ticket: 2, kills: 300 } },
+      { at: 10000, reward: { dia: 200, ticket: 4, kills: 500 } },
+    ],
+  },
+};
+export const TRACK_IDS = ['online', 'hunt'] as const satisfies readonly TrackId[];
 
 // ── 7일 출석과 무료 보급 ──────────────────────────────────────
 export const ATTENDANCE: readonly Reward[] = [
