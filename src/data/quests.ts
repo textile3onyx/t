@@ -4,7 +4,7 @@ import { stageLabel } from './stages';
 /** 숙제와 업적이 세는 행동. 누적·일일·주간 세 벌로 함께 쌓인다. */
 export const COUNTER_IDS = [
   'kill', 'boss', 'challenge', 'growth', 'spend', 'forge', 'enhance', 'summon', 'star', 'tactic', 'dungeon', 'raid', 'arena', 'supply', 'full',
-  'earnGold', 'earnBox', 'free',
+  'earnGold', 'earnBox', 'free', 'online',
 ] as const;
 export type CounterId = (typeof COUNTER_IDS)[number];
 export type Counts = Partial<Record<CounterId, number>>;
@@ -63,17 +63,19 @@ export interface AchievementDef {
   base: number;
   growth: number;
   step?: number;
+  /** 목표가 한 번에 늘어나는 폭의 상한. 넘은 뒤로는 이만큼씩만 늘어 오래 하는 유저도 꾸준히 받는다. */
+  cap?: number;
   reward: Reward;
 }
 
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
-  { id: 'kill', name: '요괴 처치', source: 'kill', base: 100, growth: 1.7, reward: { dia: 30 } },
+  { id: 'kill', name: '요괴 처치', source: 'kill', base: 100, growth: 1.7, cap: 20000, reward: { dia: 30 } },
   { id: 'boss', name: '보스 처치', source: 'boss', base: 5, growth: 1, step: 5, reward: { dia: 40, box: 3 } },
   { id: 'stage', name: '스테이지 클리어', source: 'stage', base: 10, growth: 1, step: 10, reward: { dia: 100, ticket: 5 } },
   { id: 'level', name: '유저 레벨 달성', source: 'level', base: 10, growth: 1, step: 5, reward: { dia: 50 } },
   { id: 'growth', name: '엽전 단련 레벨', source: 'growth', base: 50, growth: 1.6, reward: { dia: 30 } },
   { id: 'spend', name: '엽전 소비', source: 'spend', base: 5000, growth: 4, reward: { dia: 30 } },
-  { id: 'forge', name: '신기 벼리기', source: 'forge', base: 30, growth: 1.7, reward: { dia: 30, haste: 1 } },
+  { id: 'forge', name: '신기 벼리기', source: 'forge', base: 30, growth: 1.7, cap: 1000, reward: { dia: 30, haste: 1 } },
   { id: 'enhance', name: '장비 강화', source: 'enhance', base: 15, growth: 1.7, reward: { stone: 20, dia: 20 } },
   { id: 'summon', name: '동료 소환', source: 'summon', base: 30, growth: 1.8, reward: { ticket: 5 } },
   { id: 'hero', name: '동료 수집', source: 'hero', base: 5, growth: 1, step: 4, reward: { dia: 100 } },
@@ -95,7 +97,10 @@ function tidy(n: number): number {
 /** tier번째(0부터) 업적의 목표치 */
 export function achievementTarget(def: AchievementDef, tier: number): number {
   if (def.step) return def.base + def.step * tier;
-  return tidy(Math.min(1e290, def.base * Math.pow(def.growth, tier)));
+  const curve = (n: number) => tidy(Math.min(1e290, def.base * Math.pow(def.growth, n)));
+  if (!def.cap) return curve(tier);
+  const turn = Math.max(0, Math.ceil(Math.log(def.cap / (def.base * (def.growth - 1))) / Math.log(def.growth)));
+  return tier <= turn ? curve(tier) : curve(turn) + def.cap * (tier - turn);
 }
 
 // ── 스테이지 패스 ───────────────────────────────────────────
@@ -112,6 +117,20 @@ export function passStep(i: number): { stage: number; reward: Reward; big: boole
   const reward = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, Math.round((v as number) * loop)])) as Reward;
   return { stage: (i + 1) * 2, reward, big };
 }
+
+// ── 접속 보상 ───────────────────────────────────────────────
+/**
+ * 하루 동안 게임 화면을 켜 둔 시간(초)마다 한 번씩. 마지막 칸은 10시간이라 오래 켜 두는 유저가 모두 채울 수 있다.
+ * 여의주와 소환권은 고정이고, 엽전(`kills`)은 지금 스테이지를 따라 커진다.
+ */
+export const ONLINE_STEPS: readonly { at: number; reward: Reward }[] = [
+  { at: 1800, reward: { dia: 20, kills: 50 } },
+  { at: 3600, reward: { dia: 30, ticket: 1, kills: 80 } },
+  { at: 7200, reward: { dia: 60, ticket: 1, kills: 150 } },
+  { at: 14400, reward: { dia: 120, ticket: 2, kills: 300 } },
+  { at: 25200, reward: { dia: 200, ticket: 3, kills: 500 } },
+  { at: 36000, reward: { dia: 300, ticket: 5, kills: 800 } },
+];
 
 // ── 7일 출석과 무료 보급 ──────────────────────────────────────
 export const ATTENDANCE: readonly Reward[] = [
@@ -243,6 +262,7 @@ const GUIDE_TEXT: Record<GuideKind, (n: number) => string> = {
   arena: (n) => `결투장 ${n}회 참가`,
   supply: () => '출석부에서 무료 보급 받기',
   free: () => '상점에서 무료 보급 받기',
+  online: (n) => `게임 ${Math.round(n / 60)}분 켜 두기`,
   full: (n) => `활약도 100점 ${n}회`,
   earnGold: (n) => `엽전 ${n} 획득`,
   earnBox: (n) => `보따리 ${n}개 획득`,
@@ -263,5 +283,5 @@ export function guideText(q: Pick<GuideQuest, 'kind' | 'target' | 'stage'>): str
 export const GUIDE_GO: Record<GuideKind, GuideGo> = {
   kill: 'battle', boss: 'battle', challenge: 'battle', growth: 'growth', spend: 'growth', forge: 'forge', enhance: 'enhance', summon: 'summon',
   star: 'summon', tactic: 'tactic', dungeon: 'dungeon', raid: 'raid', arena: 'arena', supply: 'attend', full: 'quest', earnGold: 'battle',
-  earnBox: 'battle', stage: 'battle', atk: 'growth', hp: 'growth', party: 'party', anvil: 'anvil', rank: 'rank', push: 'battle', free: 'shop',
+  earnBox: 'battle', stage: 'battle', atk: 'growth', hp: 'growth', party: 'party', anvil: 'anvil', rank: 'rank', push: 'battle', free: 'shop', online: 'attend',
 };

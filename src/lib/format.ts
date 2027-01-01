@@ -78,3 +78,6 @@ export function formatDuration(sec: number): string {
   if (m > 0) return s % 60 > 0 ? `${m}분 ${s % 60}초` : `${m}분`;
   return `${s}초`;
 }
+
+/** 초를 버리고 시간과 분만 적는다 */
+export const formatMinutes = (sec: number): string => (sec < 60 ? '0분' : formatDuration(Math.floor(sec / 60) * 60));

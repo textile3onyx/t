@@ -12,7 +12,7 @@ import { GameIcon, type CurrencyIcon } from '../ui/GameIcon';
 import { Sheet } from '../ui/Sheet';
 import { Segmented, Toggle } from '../ui/bits';
 
-type Cheat = 'dia' | 'box' | 'gold' | 'haste' | 'keys' | 'misc';
+type Cheat = 'dia' | 'box' | 'gold' | 'haste' | 'keys' | 'misc' | 'online';
 const CHEATS: { kind: Cheat; icon: CurrencyIcon; label: string; done: string }[] = [
   { kind: 'dia', icon: 'dia', label: '여의주 +100,000', done: '여의주 100,000개를 받았습니다.' },
   { kind: 'box', icon: 'box', label: '도깨비 보따리 +500', done: '도깨비 보따리 500개를 받았습니다.' },
@@ -20,6 +20,7 @@ const CHEATS: { kind: Cheat; icon: CurrencyIcon; label: string; done: string }[]
   { kind: 'haste', icon: 'haste', label: '풀무질 부적 +100개', done: '풀무질 부적 100개를 받았습니다.' },
   { kind: 'keys', icon: 'key', label: '일일 열쇠 충전', done: '던전 열쇠와 결투장 횟수를 채웠습니다.' },
   { kind: 'misc', icon: 'scroll', label: '연구·강화 재화', done: '병법서, 강화석, 소환권, 교환소와 문파 재화를 모두 받았습니다.' },
+  { kind: 'online', icon: 'exp', label: '접속 시간 +1시간', done: '오늘 접속 시간이 1시간 늘었습니다.' },
 ];
 
 export function SettingsSheet() {

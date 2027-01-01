@@ -91,21 +91,38 @@ export function useGameClock(): void {
   }, []);
 
   useEffect(() => {
+    // 화면이 보이는 동안만 접속 시간을 센다. 0이면 세지 않는 중이다.
+    let mark = 0;
+    const count = () => {
+      if (mark === 0) return;
+      const now = performance.now();
+      const sec = Math.floor((now - mark) / 1000);
+      mark += sec * 1000;
+      // 기기가 잠들었다 깨면 한꺼번에 흐른 시간은 빼고 센다.
+      if (sec > 0) useGame.getState().addOnline(Math.min(sec, (HEARTBEAT / 1000) * 2));
+    };
+    const roll = () => {
+      if (useGame.getState().rollDay()) useUi.getState().toast('지난번에 못 받은 접속 보상을 넣었습니다.', 'good');
+    };
     const resume = () => {
+      mark = performance.now();
+      roll();
       const s = useGame.getState();
-      s.rollDay();
       const reward = offlineReward(s, Date.now());
       // 이미 떠 있는 보상은 덮어쓰지 않는다. 받기 전까지 마지막 접속 시각도 그대로 둔다.
       if (reward && !useUi.getState().offline) useUi.setState({ offline: reward });
       if (!useUi.getState().offline) s.touch();
     };
     const beat = () => {
-      if (document.hidden || useUi.getState().offline) return;
-      const s = useGame.getState();
-      s.rollDay();
-      s.touch();
+      if (document.hidden) return;
+      count();
+      if (useUi.getState().offline) return;
+      roll();
+      useGame.getState().touch();
     };
     const leave = () => {
+      count();
+      mark = 0;
       if (!useUi.getState().offline) useGame.getState().touch();
       flushSave();
     };

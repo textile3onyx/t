@@ -8,7 +8,7 @@ import { GROWTH } from '../data/growth';
 import { getHero, HEROES } from '../data/heroes';
 import { canPromote } from '../data/stars';
 import {
-  ACHIEVEMENTS, achievementTarget, CHEST_POINTS, DAILY_CHESTS, DAILY_QUESTS, isStateKind, PASS_LENGTH, passStep, WEEKLY_CHESTS, WEEKLY_QUESTS,
+  ACHIEVEMENTS, achievementTarget, CHEST_POINTS, DAILY_CHESTS, DAILY_QUESTS, isStateKind, ONLINE_STEPS, PASS_LENGTH, passStep, WEEKLY_CHESTS, WEEKLY_QUESTS,
   type AchievementDef, type CounterId, type Counts, type GuideContext, type GuideQuest, type QuestDef,
 } from '../data/quests';
 import { RAID } from '../data/guild';
@@ -169,6 +169,13 @@ export function passReady(s: SaveState): number {
   return n;
 }
 
+/** 접속 보상 i번째 칸을 받았다고 일일 장부에 적는 이름 */
+export const onlineId = (i: number): string => `online${i}`;
+/** 시간을 채웠지만 아직 받지 않은 접속 보상 칸 */
+export function onlineDue(daily: Tally): number[] {
+  return ONLINE_STEPS.flatMap((step, i) => ((daily.counts.online ?? 0) >= step.at && !daily.claimed.includes(onlineId(i)) ? [i] : []));
+}
+
 export const attendReady = (s: SaveState, today = localDayKey()): boolean => s.attendance.last !== today;
 export const supplyReady = (s: SaveState, today = localDayKey()): boolean => s.attendance.supply !== today;
 
@@ -200,7 +207,7 @@ export function summonBonusReady(s: SaveState): boolean {
 export const ALERTS = {
   quest: (s: SaveState) => boardAlert(s, 'daily') || boardAlert(s, 'weekly'),
   achievement: (s: SaveState) => ACHIEVEMENTS.some((a) => { const st = achievementState(s, a); return st.ready && !st.done; }),
-  benefit: (s: SaveState) => passReady(s) > 0 || attendReady(s) || supplyReady(s),
+  benefit: (s: SaveState) => passReady(s) > 0 || onlineDue(s.daily).length > 0 || attendReady(s) || supplyReady(s),
   rank: trialReady,
   forge: (s: SaveState) => {
     const a = anvilState(s);

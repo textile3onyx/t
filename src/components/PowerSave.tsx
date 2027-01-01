@@ -1,7 +1,10 @@
 import { ChevronsRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { ONLINE_STEPS } from '@/data/quests';
 import { bossTier, BOSS_TIER, stageLabel, wavesFor } from '@/data/stages';
 import { useNow } from '@/hooks/useNow';
+import { useWakeLock } from '@/hooks/useWakeLock';
+import { formatMinutes } from '@/lib/format';
 import { clock } from '@/lib/time';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
@@ -15,6 +18,7 @@ export function PowerSave() {
 }
 
 function Body() {
+  const awake = useWakeLock();
   const now = useNow(true);
   const [start] = useState(() => {
     const { counters } = useGame.getState();
@@ -24,6 +28,8 @@ function Body() {
   const box = useGame((s) => (s.counters.earnBox ?? 0) - start.box);
   const stage = useGame((s) => s.stage);
   const waves = useGame((s) => s.waves);
+  const online = useGame((s) => s.daily.counts.online ?? 0);
+  const next = ONLINE_STEPS.find((step) => step.at > online);
   const f = useFormat();
   const time = new Date(now);
   const need = wavesFor(stage);
@@ -32,11 +38,13 @@ function Body() {
       <div className="text-center">
         <p className="font-display text-6xl font-bold text-bone-dim">{String(time.getHours()).padStart(2, '0')}:{String(time.getMinutes()).padStart(2, '0')}</p>
         <p className="mt-2 text-sm">절전 {clock(Math.floor((now - start.at) / 1000))}째</p>
+        {!awake && <p className="mx-auto mt-3 max-w-[280px] text-sm leading-relaxed break-keep text-bone-dim">이 기기는 화면이 저절로 꺼질 수 있습니다. 오래 켜 두려면 기기 설정에서 자동 잠금을 꺼 주세요.</p>}
       </div>
       <dl className="w-full max-w-[280px] space-y-3 text-[15px]">
         <div className="flex justify-between"><dt>스테이지</dt><dd className="font-bold text-bone-dim">{stageLabel(stage)} · {waves >= need ? BOSS_TIER[bossTier(stage)].name : `웨이브 ${waves}/${need}`}</dd></div>
         <div className="flex justify-between"><dt className="flex items-center gap-2"><GameIcon name="gold" size={16} />획득 엽전</dt><dd className="font-bold text-bone-dim">{f(gold)}</dd></div>
         <div className="flex justify-between"><dt className="flex items-center gap-2"><GameIcon name="box" size={16} />획득 보따리</dt><dd className="font-bold text-bone-dim">{box.toLocaleString('en-US')}</dd></div>
+        <div className="flex justify-between"><dt>다음 접속 보상</dt><dd className="font-bold text-bone-dim">{next ? `${formatMinutes(next.at - online + 59)} 뒤` : '모두 채움'}</dd></div>
       </dl>
       <DragToUnlock onUnlock={() => useUi.setState({ powerSave: false })} />
     </div>

@@ -19,7 +19,7 @@ import {
 } from '../data/guild';
 import { AD_TICKETS, OFFER_LIFE, OFFER_MAX, offerView, WALL_LOSSES } from '../data/offers';
 import { FRAME_MAP, nameError, RENAME_DIA, TITLE_MAP } from '../data/profile';
-import { ACHIEVEMENTS, ATTENDANCE, makeGuide, passStep, SUPPLY } from '../data/quests';
+import { ACHIEVEMENTS, ATTENDANCE, makeGuide, ONLINE_STEPS, passStep, SUPPLY } from '../data/quests';
 import { rankFirstDia, RANKS } from '../data/ranks';
 import { mergeRewards, type Reward } from '../data/rewards';
 import { chapterTrophy, dungeonTrophies, RELIC_MAX, relicCost } from '../data/relics';
@@ -37,7 +37,7 @@ import { isSkin, skinOf, type SkinPart } from '../data/skins';
 import { isTacticUnlocked, TACTIC_MAP, tacticCost } from '../data/tactics';
 import { TUTORIAL_IDS } from '../data/tutorials';
 import {
-  achievementState, activity, anvilState, attendReady, bump, chestsReady, CHESTS, freshFeatures, giveTrophies, grant, guideContext, guideDone, isOpen, monthlyReady, passReady, questReady,
+  achievementState, activity, anvilState, attendReady, bump, chestsReady, CHESTS, freshFeatures, giveTrophies, grant, guideContext, guideDone, isOpen, monthlyReady, onlineDue, onlineId, passReady, questReady,
   QUESTS, supplyReady, trialReady, type Board,
 } from '../engine/progress';
 import { guildPoints, helpersOf, helpWait, measureBasis, raidPlace, raidSweepable } from '../engine/guild';
@@ -135,6 +135,10 @@ export interface GameActions {
   claimPass: () => Reward | null;
   claimAttendance: () => Reward | null;
   claimSupply: () => Reward | null;
+  /** 채운 접속 보상을 모두 받는다 */
+  claimOnline: () => Reward | null;
+  /** 게임 화면을 켜 둔 시간(초)을 더한다 */
+  addOnline: (seconds: number) => void;
   trialCleared: () => void;
 
   /** 닉네임을 정하거나 바꾼다. 성공하면 null, 아니면 이유를 돌려준다. */
@@ -183,11 +187,12 @@ export interface GameActions {
   finishTutorial: (id: string) => void;
   closeNotice: () => void;
 
-  rollDay: () => void;
+  /** 날짜가 바뀌었으면 하루 단위 기록을 비운다. 못 받고 넘긴 접속 보상이 있으면 넣어 주고 그 내용을 돌려준다. */
+  rollDay: () => Reward | null;
   touch: () => void;
   collectOffline: (reward: OfflineReward) => void;
   setSettings: (patch: Partial<Settings>) => void;
-  cheat: (kind: 'dia' | 'box' | 'gold' | 'keys' | 'misc' | 'haste' | 'unlock' | 'restart') => void;
+  cheat: (kind: 'dia' | 'box' | 'gold' | 'keys' | 'misc' | 'haste' | 'online' | 'unlock' | 'restart') => void;
 }
 
 export type GameState = SaveState & GameActions;
@@ -810,6 +815,15 @@ export const useGame = create<GameState>()(
           set({ ...grant(s, SUPPLY), attendance: { ...s.attendance, supply: localDayKey() }, ...bump(s, { supply: 1 }) });
           return SUPPLY;
         },
+        claimOnline: () => {
+          const s = get();
+          const due = onlineDue(s.daily);
+          if (due.length === 0) return null;
+          const reward = mergeRewards(due.map((i) => ONLINE_STEPS[i]?.reward ?? {}));
+          set({ ...grant(s, reward), daily: { ...s.daily, claimed: [...s.daily.claimed, ...due.map(onlineId)] } });
+          return reward;
+        },
+        addOnline: (seconds) => set((s) => bump(s, { online: seconds })),
         // ── 내 캐릭터 ─────────────────────────────
         setName: (name) => {
           const s = get();
@@ -1096,7 +1110,9 @@ export const useGame = create<GameState>()(
         closeNotice: () => set({ notice: null }),
 
         // ── 시간·설정 ─────────────────────────────
-        rollDay: () =>
+        rollDay: () => {
+          // 밤새 켜 두다 자정을 넘겨도 채운 접속 보상은 사라지지 않는다.
+          const late = get().daily.key !== localDayKey() && isOpen(get(), 'menu') ? get().claimOnline() : null;
           set((s) => {
             const day = localDayKey();
             const week = localWeekKey();
@@ -1123,7 +1139,9 @@ export const useGame = create<GameState>()(
               ) as SaveState['dungeons'],
               arena: { ...s.arena, tries: Math.max(ARENA_TRIES, s.arena.tries), dailyClaimed: false },
             };
-          }),
+          });
+          return late;
+        },
         touch: () => set({ lastSeen: Date.now() }),
         collectOffline: (r) =>
           set((s) => ({
@@ -1160,6 +1178,8 @@ export const useGame = create<GameState>()(
                   guild: { ...s.guild, coin: s.guild.coin + 2000 } };
               case 'haste':
                 return { haste: s.haste + 100 };
+              case 'online':
+                return bump(s, { online: 3600 });
               case 'unlock': {
                 const gift = mergeRewards(FEATURES.flatMap((f) => (f.grant && !s.unlocked.includes(f.id) ? [f.grant] : [])));
                 return { ...grant(s, gift), unlocked: [...FEATURE_IDS], celebrate: [], tutorials: [...TUTORIAL_IDS] };

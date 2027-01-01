@@ -72,7 +72,7 @@ export interface UiState {
   shopView: 'deals' | 'exchange' | 'buffs' | 'packs';
   growthView: 'gold' | 'tactic';
   guildView: 'attend' | 'raid' | 'skill' | 'shop';
-  benefitView: 'attend' | 'pass';
+  benefitView: 'attend' | 'online' | 'pass';
   anvilOpen: boolean;
   /** 벼리기 탭의 슬롯 강화 창 */
   enhanceOpen: boolean;
