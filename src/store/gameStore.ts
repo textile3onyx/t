@@ -292,7 +292,7 @@ export function anvilSeconds(s: Pick<SaveState, 'anvilLevel' | 'guild'>): number
 
 export const buffOn = (s: Pick<SaveState, 'buffs'>, id: BuffId, now = Date.now()): boolean => s.buffs[id] > now;
 
-/** 이 장비를 slot에 끼웠을 때의 스테이지덱 전투력 변화 */
+/** 이 장비를 slot에 끼웠을 때의 스테이지·보스덱 전투력 변화 */
 export function equipDelta(s: SaveState, slot: number, item: Equip): number {
   const gear = s.gear.map((g, i) => (i === slot ? { ...g, items: { ...g.items, [item.part]: item } } : g));
   return computeParty({ ...s, gear }, 'stage').cp - partyOf(s, 'stage').cp;
@@ -427,7 +427,7 @@ export const useGame = create<GameState>()(
         setAutoBoss: (autoBoss) => set({ autoBoss }),
         toggleSpeed: () => set((s) => ({ speed: s.speed === 1 ? 2 : s.speed === 2 && buffOn(s, 'speed3') ? 3 : 1 })),
 
-        // ── 벼리기 ────────────────────────────────
+        // ── 신기 제작 ────────────────────────────────
         selectSlot: (slot) => set((s) => ({ selectedSlot: clamp(slot, 0, openSlots(s.unlocked) - 1) })),
         openBox: () => {
           const s = get();

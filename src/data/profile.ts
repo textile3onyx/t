@@ -44,7 +44,7 @@ export const TITLES: readonly TitleDef[] = [
   { id: 'wall', name: '첫 벽을 넘은 자', how: '스테이지 1-10 클리어', need: { kind: 'stage', value: 10 }, mods: { hpPct: 0.02 }, color: '#e0b070' },
   { id: 'squire', name: '맹세한 풀무꾼', how: '계급 풀무꾼 달성', need: { kind: 'rank', value: 1 }, mods: { defPct: 0.02 }, color: '#c9bfae' },
   { id: 'hunter', name: '만 마리의 밤', how: '요괴 10,000마리 처치', need: { kind: 'kill', value: 10000 }, mods: { atkPct: 0.02 }, color: '#ff9a4a' },
-  { id: 'smith', name: '천 번 두드린 자', how: '신기 벼리기 1,000회', need: { kind: 'forge', value: 1000 }, mods: { defPct: 0.03 }, color: '#ffcf7a' },
+  { id: 'smith', name: '천 번 두드린 자', how: '신기 제작 1,000회', need: { kind: 'forge', value: 1000 }, mods: { defPct: 0.03 }, color: '#ffcf7a' },
   { id: 'caller', name: '이름을 부르는 자', how: '동료 소환 500회', need: { kind: 'summon', value: 500 }, mods: { atkPct: 0.02 }, color: '#c79bff' },
   { id: 'weaver', name: '인연을 엮는 자', how: '인연 5개 달성', need: { kind: 'bond', value: 5 }, mods: { hpPct: 0.02, defPct: 0.02 }, color: '#8ff0dc' },
   { id: 'returner', name: '예순 번 돌아온 자', how: '일일 던전 60회 클리어', need: { kind: 'dungeon', value: 60 }, mods: { atkPct: 0.03 }, color: '#a9e88a' },

@@ -104,7 +104,8 @@ function BossHud() {
   );
 }
 
-export function BattleStage() {
+/** folded면 자리만 접는다. 컨트롤러가 캔버스에 붙어 있으므로 떼어 내지 않는다. */
+export function BattleStage({ folded }: { folded: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const farming = useUi((s) => s.hud.mode === 'stage');
   useEffect(() => (canvas.current ? battleController.attach(canvas.current) : undefined), []);
@@ -121,7 +122,7 @@ export function BattleStage() {
     };
   }, []);
   return (
-    <section aria-label="전투" data-tour="battle" className="relative h-[clamp(196px,31dvh,300px)] [@media(max-height:700px)]:h-[clamp(176px,30dvh,204px)] shrink-0 overflow-hidden bg-soot-950">
+    <section aria-label="전투" data-tour="battle" hidden={folded} className="relative h-[clamp(196px,31dvh,300px)] [@media(max-height:700px)]:h-[clamp(176px,30dvh,204px)] shrink-0 overflow-hidden bg-soot-950">
       <canvas ref={canvas} className="absolute inset-0 size-full" />
       <div className="absolute inset-x-0 top-0 flex items-start gap-2 bg-linear-to-b from-black/60 to-transparent px-3 pt-2 pb-4">
         {farming ? <StageHud /> : <BossHud />}

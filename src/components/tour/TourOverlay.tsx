@@ -34,6 +34,8 @@ function satisfied(until: TourUntil): boolean {
       return false;
     case 'tab':
       return ui.tab === until.tab;
+    case 'heroView':
+      return ui.heroView === until.view;
     case 'guide':
       return s.guide.index >= until.index;
     case 'growth':
@@ -99,7 +101,9 @@ function Tour({ tutorial }: { tutorial: Tutorial }) {
         advance();
         return;
       }
-      const target = step.target ? document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`) : null;
+      const found = step.target ? document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`) : null;
+      // 영웅 탭이 전투 화면을 접어 둔 동안에는 그 안의 버튼을 짚지 않고 기다린다.
+      const target = found && found.offsetWidth > 0 ? found : null;
       const dialog = document.querySelector('#overlay-root [role="dialog"]');
       const covered = dialog !== null && !(target && dialog.contains(target));
       if (!step.text || covered || (step.target && !target) || !frame.current) {

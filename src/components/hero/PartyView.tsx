@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BookHeart, Copy, Info, Lock, LogOut, Pin, Plus, Trophy, WandSparkles } from 'lucide-react';
+import { ArrowLeftRight, Copy, Info, Lock, LogOut, Pin, Plus, Trophy, WandSparkles } from 'lucide-react';
 import { useState } from 'react';
 import { ELEMENTS } from '@/data/elements';
 import { openSlots, slotFeature } from '@/data/features';
@@ -9,13 +9,13 @@ import { aggroShares, columnDef, COLUMNS, rowOf } from '@/engine/formation';
 import { slotAtCell, type PresetResult } from '@/engine/presetOps';
 import { partyOf } from '@/engine/stats';
 import { play } from '@/core/sound';
-import { lockedToast, openSheet } from '@/hooks/navigate';
+import { lockedToast } from '@/hooks/navigate';
 import { useHeroName } from '@/hooks/useHeroName';
 import { useGame } from '@/store/gameStore';
 import { PRESET_IDS, PRESET_NAME, SLOT_COUNT, type PresetId } from '@/store/types';
 import { useUi } from '@/store/uiStore';
-import { ClassMark, modsText } from '../hero/heroBits';
-import { HeroSheet } from '../hero/HeroSheet';
+import { ClassMark, modsText } from './heroBits';
+import { HeroSheet } from './HeroSheet';
 import { RelicBadge, RelicPicker, RelicVault } from '../relic/RelicSheet';
 import { Button } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';
@@ -28,7 +28,9 @@ type Pick = { type: 'cell'; cell: number } | { type: 'hero'; id: string } | null
 const CELLS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 const COLUMN_TONE = ['#ff8f5a', '#e3c98a', '#7ac3d6'] as const;
 
-export function PartyTab() {
+/** 9칸 편성. 결투장이 열리기 전에는 덱이 하나라 고르는 버튼을 두지 않는다. */
+export function PartyView() {
+  const duel = useGame((s) => s.unlocked.includes('arena'));
   const [presetId, setPresetId] = useState<PresetId>('stage');
   const [picked, setPicked] = useState<Pick>(null);
   const [view, setView] = useState<'heroes' | 'slots' | 'relics'>('heroes');
@@ -103,20 +105,20 @@ export function PartyTab() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="shrink-0 px-3 pt-2.5">
-        <Segmented
-          label="편성 프리셋"
-          value={presetId}
-          onChange={(id) => {
-            play('tap');
-            setPresetId(id);
-            setPicked(null);
-          }}
-          options={PRESET_IDS.map((id) => ({ value: id, label: PRESET_NAME[id] }))}
-        />
-      </div>
-
       <div className="scroll-y min-h-0 flex-1 px-3 pt-2 pb-4">
+        {duel && (
+          <Segmented
+            className="mb-2"
+            label="편성할 덱"
+            value={presetId}
+            onChange={(id) => {
+              play('tap');
+              setPresetId(id);
+              setPicked(null);
+            }}
+            options={PRESET_IDS.map((id) => ({ value: id, label: PRESET_NAME[id] }))}
+          />
+        )}
         <div className="flex min-h-7 items-center gap-1.5">
           <div className="no-bar flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
             {party.synergies.length === 0 && <span className="text-[13px] text-bone-mute">같은 속성 2명부터 시너지가 켜집니다</span>}
@@ -201,14 +203,13 @@ export function PartyTab() {
             <Button size="sm" data-tour="party-auto" onClick={() => g().autoArrange(presetId)}><WandSparkles size={15} aria-hidden="true" />자동 편성</Button>
           )}
           {!picked && presetId !== 'stage' && (
-            <Button size="sm" onClick={() => { g().copyPreset('stage', presetId); toast('스테이지덱을 그대로 가져왔습니다.', 'good'); }}><Copy size={15} aria-hidden="true" />가져오기</Button>
+            <Button size="sm" onClick={() => { g().copyPreset('stage', presetId); toast('스테이지·보스덱을 그대로 가져왔습니다.', 'good'); }}><Copy size={15} aria-hidden="true" />가져오기</Button>
           )}
         </div>
 
         <p className="mt-1 flex items-center gap-1.5 text-[13px] text-bone-dim">
           출격 <b className={members.length < open ? 'text-ember' : 'text-bone'}>{members.length}/{open}</b>
           {nextSlot && <span className="flex min-w-0 items-center gap-1 text-bone-mute"><Lock size={12} className="shrink-0" aria-hidden="true" /><span className="truncate">{open + 1}번: {stageLabel(nextSlot.stage)} 클리어 또는 임무 #{nextSlot.guide}</span></span>}
-          <button type="button" onClick={() => { play('tap'); openSheet('codex'); }} className="ml-auto flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 font-bold text-bone-dim hover:bg-soot-800 hover:text-bone"><BookHeart size={15} aria-hidden="true" />도감·인연</button>
         </p>
 
         <Segmented
@@ -217,7 +218,7 @@ export function PartyTab() {
           value={view}
           onChange={(v) => { play('tap'); setView(v); }}
           options={[
-            { value: 'heroes', label: '영웅' },
+            { value: 'heroes', label: '보유 영웅' },
             { value: 'slots', label: '장비 슬롯' },
             { value: 'relics', label: '신물' },
           ]}

@@ -4,6 +4,7 @@ import type { FeatureId, TabId } from './features';
 export type TourUntil =
   | { type: 'tap' }
   | { type: 'tab'; tab: TabId }
+  | { type: 'heroView'; view: 'party' }
   | { type: 'guide'; index: number }
   | { type: 'growth'; level: number }
   | { type: 'boxOpened' }
@@ -53,7 +54,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     id: 'forge', after: 'forge',
     steps: [
-      { target: 'nav-forge', text: '낡은 보따리 5개를 받았습니다. 벼리기 탭을 여세요.', until: { type: 'tab', tab: 'forge' } },
+      { target: 'nav-forge', text: '낡은 보따리 5개를 받았습니다. 홈을 여세요.', until: { type: 'tab', tab: 'forge' } },
       { target: 'forge-open', text: '방망이를 뚝딱 내리치면 보따리에서 장비가 나옵니다.', until: { type: 'boxOpened' } },
       { target: 'compare-equip', text: '초록 ▲는 강해진다는 뜻입니다. 장비는 영웅이 아니라 출격 슬롯에 남습니다.', until: { type: 'pendingDone' } },
       { target: 'anvil-info', text: '보따리를 열수록 화로 경험치가 찹니다. 가득 차면 엽전과 시간을 들여 화로를 승급할 수 있습니다.', until: { type: 'tap' } },
@@ -62,7 +63,8 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     id: 'slot2', after: 'slot2',
     steps: [
-      { target: 'nav-party', text: '두 번째 출격 자리가 열렸습니다. 편성 탭을 여세요.', until: { type: 'tab', tab: 'party' } },
+      { target: 'nav-party', text: '두 번째 출격 자리가 열렸습니다. 영웅 탭을 여세요.', until: { type: 'tab', tab: 'party' } },
+      { target: 'hero-party', text: '자리는 편성에서 정합니다. 영웅 탭을 보는 동안에도 사냥은 계속됩니다.', until: { type: 'heroView', view: 'party' } },
       { target: 'party-grid', text: '자물쇠가 걸린 자리는 스테이지를 깨거나 길잡이 임무를 이어 가면 하나씩 열립니다. 함께 설 동료는 1-7을 깨면 부를 수 있습니다.', until: { type: 'tap' } },
     ],
   },
@@ -72,7 +74,8 @@ export const TUTORIALS: readonly Tutorial[] = [
       { target: 'nav-summon', text: '소환권 10장으로 첫 동료를 부르세요.', until: { type: 'tab', tab: 'summon' } },
       { target: 'summon-10', text: '10회 소환을 누르세요.', until: { type: 'summoned' } },
       { target: 'reveal', text: '', until: { type: 'revealClosed' } },
-      { target: 'nav-party', text: '이제 동료를 자리에 세울 차례입니다. 편성 탭을 여세요.', until: { type: 'tab', tab: 'party' } },
+      { target: 'nav-party', text: '이제 동료를 자리에 세울 차례입니다. 영웅 탭을 여세요.', until: { type: 'tab', tab: 'party' } },
+      { target: 'hero-party', text: '편성을 누르세요.', until: { type: 'heroView', view: 'party' } },
       { target: 'party-auto', text: '자동 편성이 가장 강한 동료를 알맞은 자리에 세웁니다.', until: { type: 'party', count: 2 } },
       { target: 'party-grid', text: '칸을 눌러 자리를 바꿀 수도 있습니다. 전열은 많이 맞고 후열은 세게 때립니다.', until: { type: 'tap' } },
     ],

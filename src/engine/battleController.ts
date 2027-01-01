@@ -47,6 +47,9 @@ class BattleController {
   private heat = { heat: 0, left: 0 };
   private readonly meter = new DamageMeter();
   private meterIn = 0;
+  /** 전투 화면이 접혀 있는지(영웅 탭) */
+  private folded = false;
+  private paused = false;
   /** 재화가 빨려 도착했을 때 화면이 재화 바를 튕긴다 */
   onCollect: ((kind: LootKind) => void) | null = null;
 
@@ -59,6 +62,8 @@ class BattleController {
     };
     const fit = () => {
       const box = canvas.getBoundingClientRect();
+      this.folded = box.width === 0 || box.height === 0;
+      if (this.folded) return;
       this.renderer?.resize(box.width, box.height, Math.min(3, window.devicePixelRatio || 1));
     };
     fit();
@@ -78,6 +83,11 @@ class BattleController {
       observer.disconnect();
       this.renderer = null;
     };
+  }
+
+  /** 그리지 않고 계산만 하는 때. 절전 모드이거나 전투 화면이 접혀 있다. */
+  private get unseen(): boolean {
+    return this.folded || useUi.getState().powerSave;
   }
 
   get busy(): boolean {
@@ -233,7 +243,14 @@ class BattleController {
       this.hudIn = HUD_INTERVAL;
       this.pushHud();
     }
-    if (!this.renderer || useUi.getState().powerSave) return; // 절전 중에는 계산만 하고 그리지 않는다
+    if (!this.renderer) return;
+    if (this.unseen) {
+      this.paused = true;
+      return;
+    }
+    // 쉬는 동안 바뀐 자리와 체력을 처음부터 다시 잡는다.
+    if (this.paused) this.renderer.reset();
+    this.paused = false;
     this.meterIn -= dt;
     if (this.meterIn <= 0 && b && useUi.getState().meterOn) {
       this.meterIn = 0.4;
@@ -262,7 +279,7 @@ class BattleController {
     if (b.events.length === 0) return;
     const events = b.events;
     b.events = [];
-    this.renderer?.consume(b, events);
+    if (!this.unseen) this.renderer?.consume(b, events);
     let hit: Sfx | null = null;
     let crit = false;
     for (const e of events) {
@@ -293,7 +310,7 @@ class BattleController {
   }
 
   private spill(b: Battle, uid: number, items: LootKind[]): void {
-    if (!useUi.getState().powerSave) this.renderer?.dropLoot(b, uid, items);
+    if (!this.unseen) this.renderer?.dropLoot(b, uid, items);
   }
 
   private onWaveClear(b: Battle): void {

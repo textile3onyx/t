@@ -1,9 +1,9 @@
 import { BookHeart, CircleHelp, Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { getHero, HEROES } from '@/data/heroes';
-import { canPromote } from '@/data/stars';
+import { HEROES } from '@/data/heroes';
 import { PICKUP_LEVEL, SUMMON_COST_DIA, SUMMON_COUNTS, SUMMON_MAX, SUMMON_THRESHOLDS, summonLevel, summonRow } from '@/data/summon';
-import { ensureOpen, openSheet } from '@/hooks/navigate';
+import { promotable } from '@/engine/progress';
+import { ensureOpen, goTo } from '@/hooks/navigate';
 import { play } from '@/core/sound';
 import { useGame, type SummonResult } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
@@ -82,7 +82,7 @@ export function SummonTab() {
   const wanted = useUi((s) => s.summonView);
   const view = open ? wanted : 'normal';
   const pickup = useGame((s) => s.pickup);
-  const ready = useGame((s) => Object.entries(s.heroes).some(([id, h]) => canPromote(getHero(id).rarity, h)));
+  const ready = useGame(promotable);
   const skipSummon = useGame((s) => s.settings.skipSummon);
   const setSettings = useGame((s) => s.setSettings);
   const [shown, setShown] = useState<Shown | null>(null);
@@ -111,8 +111,8 @@ export function SummonTab() {
           ]}
         />
         <div className="mt-1 flex items-center justify-between">
-          <button type="button" onClick={() => { play('tap'); openSheet('codex'); }} className="relative flex min-h-9 items-center gap-1.5 rounded-lg pr-3 pl-1 text-[13px] font-bold text-bone hover:bg-soot-800">
-            <BookHeart size={17} className="text-ember" aria-hidden="true" />영웅 도감·인연
+          <button type="button" onClick={() => { goTo('hero'); }} className="relative flex min-h-9 items-center gap-1.5 rounded-lg pr-3 pl-1 text-[13px] font-bold text-bone hover:bg-soot-800">
+            <BookHeart size={17} className="text-ember" aria-hidden="true" />내 영웅 보기
             {ready && <RedDot className="top-1 right-0" />}
           </button>
           <SkipCheck on={skipSummon} onChange={(on) => setSettings({ skipSummon: on })} />

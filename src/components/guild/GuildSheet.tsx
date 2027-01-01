@@ -230,7 +230,7 @@ function RaidView({ now }: { now: number }) {
       <section className="relative overflow-hidden rounded-xl bg-[radial-gradient(circle_at_82%_30%,#c2451c88,transparent_58%),linear-gradient(160deg,#4a1712,#0c101d)] px-4 py-3.5">
         <p className="text-xs font-bold text-[#ffb98a]">거대 보스 · {RAID.time}초 피해 측정</p>
         <p className="font-display text-2xl leading-tight font-extrabold">{RAID.name}</p>
-        <p className="mt-1 max-w-[270px] text-[13px] leading-snug text-[#e6cfc2]">방어력이 없어 공격력이 그대로 점수가 됩니다. 주기적인 숨결은 보호막으로 버티세요. 보스·던전덱으로 나갑니다.</p>
+        <p className="mt-1 max-w-[270px] text-[13px] leading-snug text-[#e6cfc2]">방어력이 없어 공격력이 그대로 점수가 됩니다. 주기적인 숨결은 보호막으로 버티세요. 스테이지·보스덱이 그대로 나갑니다.</p>
         <div className="mt-3 flex items-end justify-between gap-3">
           <p className="text-[13px] leading-tight text-[#e6cfc2]">내 순위 <b className="ml-1 font-display text-[26px] leading-none text-gold">{place}위</b><br />최고 피해 <b className="text-bone"><Num value={guild.today.best || guild.best} /></b></p>
           <Button size="lg" variant="primary" className="shrink-0" disabled={left < 1 || busy} onClick={() => { close(); launchRaid(); }}><Swords size={17} aria-hidden="true" />{left < 1 ? '오늘 도전 완료' : busy ? '전투 중' : `토벌 출격 ${left}/${RAID.tries}`}</Button>

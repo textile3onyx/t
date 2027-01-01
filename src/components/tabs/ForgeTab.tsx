@@ -244,7 +244,7 @@ export function ForgeTab() {
           <span className="line-clamp-1 text-xs font-medium opacity-80">{stopText || '전부 분해'}</span>
         </Button>
         <Button variant="primary" sfx={null} data-tour="forge-open" className="min-h-13 min-w-0 flex-1 flex-col !gap-0.5 !px-1" disabled={box < 1 || auto.on} onClick={forge}>
-          <span className="text-[17px]">{auto.on ? '자동 벼리기 중' : box < 1 ? '보따리 없음' : '신기 벼리기'}</span>
+          <span className="text-[17px]">{auto.on ? '자동 제작 중' : box < 1 ? '보따리 없음' : '신기 제작'}</span>
           <span className="flex items-center gap-1 text-[13px]"><GameIcon name="box" size={16} />{box.toLocaleString('en-US')}</span>
         </Button>
         <Button data-tour="forge-enhance" className="relative min-h-13 w-[84px] flex-col !gap-0.5 !px-1 !text-[13px]" onClick={() => showEnhance(true)}>

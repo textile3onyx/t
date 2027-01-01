@@ -24,7 +24,7 @@ const N = REWARD_NAME;
 export const ITEMS: Record<ItemId, ItemInfo> = {
   gold: { name: N.kills, color: '#ffc940', use: '엽전 단련, 장비 강화, 화로 승급에 씁니다.', from: ['요괴 처치', '방치 보상', DUNGEONS.golem.name] },
   dia: { name: N.dia, color: '#ff6b88', use: '동료 소환과 상점에서 쓰고, 화로 승급을 바로 끝낼 수 있습니다.', from: ['보스 토벌', '임무', '업적', '출석', '접속 보상'] },
-  box: { name: N.box, color: '#ff8a5c', use: '벼리기 탭에서 열면 장비가 나옵니다.', from: ['요괴 처치', '무료 보급', DUNGEONS.ruins.name] },
+  box: { name: N.box, color: '#ff8a5c', use: '홈에서 열면 장비가 나옵니다.', from: ['요괴 처치', '무료 보급', DUNGEONS.ruins.name] },
   ticket: { name: N.ticket, color: '#c3a2ff', use: '상시 소환을 여의주 없이 한 번 합니다.', from: ['보스 토벌', '임무', '방치 보상', '결투장', '접속 보상'] },
   stone: { name: N.stone, color: '#a4d6ec', use: '출격 슬롯의 장비를 강화합니다.', from: ['요괴 처치', '방치 보상', DUNGEONS.ruins.name] },
   scroll: { name: N.scroll, color: '#f0d9a4', use: '성장 탭의 병법 연구에 씁니다.', from: ['요괴 처치', '방치 보상', DUNGEONS.brazier.name] },

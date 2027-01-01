@@ -9,11 +9,11 @@ import type { Worn } from '../data/skins';
 import type { BannerId } from '../data/summon';
 import type { UnitMode } from '../lib/format';
 
-export type PresetId = 'stage' | 'boss' | 'arena';
-export const PRESET_IDS: readonly PresetId[] = ['stage', 'boss', 'arena'];
+/** stage는 스테이지·보스·던전·토벌전·승급전에 모두 나간다. 결투장만 따로 짠다. */
+export type PresetId = 'stage' | 'arena';
+export const PRESET_IDS: readonly PresetId[] = ['stage', 'arena'];
 export const PRESET_NAME: Record<PresetId, string> = {
-  stage: '스테이지덱',
-  boss: '보스·던전덱',
+  stage: '스테이지·보스덱',
   arena: '결투장덱',
 };
 

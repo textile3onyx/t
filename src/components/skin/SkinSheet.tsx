@@ -15,7 +15,7 @@ import { HeroArt } from '../ui/HeroPortrait';
 import { Sheet } from '../ui/Sheet';
 import { Bar, Segmented } from '../ui/bits';
 
-/** 외형 도감과 형상변환. 벼리기로 한 번이라도 얻은 외형만 씌울 수 있고, 장비 성능은 그대로다. */
+/** 외형 도감과 형상변환. 제작으로 한 번이라도 얻은 외형만 씌울 수 있고, 장비 성능은 그대로다. */
 export function SkinSheet() {
   const owned = useGame((s) => s.skins);
   const worn = useGame((s) => s.worn);

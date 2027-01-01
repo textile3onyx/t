@@ -10,7 +10,7 @@ export function AutoForgeSheet({ onClose }: { onClose: () => void }) {
   const set = useGame((s) => s.setAutoForge);
   return (
     <Sheet
-      title="자동 벼리기 설정"
+      title="자동 제작 설정"
       onClose={onClose}
       footer={
         <Button
@@ -23,7 +23,7 @@ export function AutoForgeSheet({ onClose }: { onClose: () => void }) {
             onClose();
           }}
         >
-          {auto.on ? '자동 벼리기 멈추기' : box < 1 ? '도깨비 보따리가 없습니다' : '이 조건으로 시작'}
+          {auto.on ? '자동 제작 멈추기' : box < 1 ? '도깨비 보따리가 없습니다' : '이 조건으로 시작'}
         </Button>
       }
     >

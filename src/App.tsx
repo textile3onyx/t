@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BattleStage } from './components/battle/BattleStage';
 import { GuideBar } from './components/battle/GuideBar';
+import { StageStrip } from './components/battle/StageStrip';
 import { BottomNav } from './components/BottomNav';
 import { ChatDrawer } from './components/chat/ChatDrawer';
 import { ChatTicker } from './components/chat/ChatTicker';
@@ -10,7 +11,6 @@ import { AchievementSheet } from './components/homework/AchievementSheet';
 import { BenefitSheet } from './components/homework/BenefitSheet';
 import { QuestSheet } from './components/homework/QuestSheet';
 import { RankSheet } from './components/homework/RankSheet';
-import { CodexSheet } from './components/codex/CodexSheet';
 import { OathModal } from './components/profile/OathModal';
 import { ProfileSheet } from './components/profile/ProfileSheet';
 import { OfferPopup } from './components/offer/OfferPopup';
@@ -27,9 +27,9 @@ import { ItemTip } from './components/ui/ItemTip';
 import { OfflineSheet } from './components/modals/OfflineSheet';
 import { SettingsSheet } from './components/modals/SettingsSheet';
 import { FieldTab } from './components/tabs/FieldTab';
-import { ForgeTab } from './components/tabs/ForgeTab';
 import { GrowthTab } from './components/tabs/GrowthTab';
-import { PartyTab } from './components/tabs/PartyTab';
+import { HeroTab } from './components/tabs/HeroTab';
+import { HomeTab } from './components/tabs/HomeTab';
 import { ShopTab } from './components/tabs/ShopTab';
 import { SummonTab } from './components/tabs/SummonTab';
 import { TourOverlay } from './components/tour/TourOverlay';
@@ -42,8 +42,8 @@ import { useGame } from './store/gameStore';
 import { useUi, type SheetId, type TabId } from './store/uiStore';
 
 const TABS: Record<TabId, () => React.JSX.Element> = {
-  forge: ForgeTab,
-  party: PartyTab,
+  forge: HomeTab,
+  party: HeroTab,
   growth: GrowthTab,
   summon: SummonTab,
   field: FieldTab,
@@ -57,7 +57,6 @@ const SHEETS: Record<SheetId, () => React.JSX.Element> = {
   rank: RankSheet,
   settings: SettingsSheet,
   profile: ProfileSheet,
-  codex: CodexSheet,
   skins: SkinSheet,
   guild: GuildSheet,
 };
@@ -67,7 +66,10 @@ export function App() {
   useAutoForge();
   useWorldChat();
   const tab = useUi((s) => s.tab);
-  const open = useGame((s) => s.unlocked.includes(TAB_FEATURE[tab]));
+  const need = TAB_FEATURE[tab];
+  const open = useGame((s) => need === null || s.unlocked.includes(need));
+  // 영웅 탭은 화면을 넓게 쓴다. 전투는 접힌 채로 계속된다.
+  const folded = tab === 'party' && open;
   const sheet = useUi((s) => s.sheet);
   const Tab = open ? TABS[tab] : RoadMap;
   // 창들은 이 자리로 포털된다. 자리가 생기기 전에 그리면 접속하자마자 떠야 할 창이 사라진다.
@@ -88,7 +90,8 @@ export function App() {
     <div className="flex h-dvh justify-center bg-soot-950">
       <div className="relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-soot-900 sm:shadow-[0_0_60px_rgba(0,0,0,0.7)]">
         <TopBar />
-        <BattleStage />
+        <BattleStage folded={folded} />
+        {folded && <StageStrip />}
         <GuideBar />
         <main key={open ? tab : 'road'} className="relative min-h-0 flex-1 animate-fade" aria-live="off">
           <Tab />

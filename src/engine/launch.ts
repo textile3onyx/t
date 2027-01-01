@@ -28,12 +28,12 @@ export function rewardLines(r: DungeonReward): { label: string; value: string }[
   return lines;
 }
 
-/** 일일던전 도전. 보스·던전덱을 자동으로 쓴다. 열쇠는 이겼을 때만 줄어든다. */
+/** 일일던전 도전. 스테이지·보스덱이 그대로 나간다. 열쇠는 이겼을 때만 줄어든다. */
 export function launchDungeon(id: DungeonId, level: number): boolean {
   const s = useGame.getState();
   if (s.dungeons[id].keys < 1) return false;
   const def = DUNGEONS[id];
-  const party = partyOf(s, 'boss');
+  const party = partyOf(s, 'stage');
   const built = def.build(level, Math.random);
   return battleController.startSpecial({
     mode: 'dungeon',

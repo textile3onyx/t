@@ -17,7 +17,8 @@ export function ensureOpen(id: FeatureId): boolean {
 }
 
 export function openTab(tab: TabId): boolean {
-  if (!ensureOpen(TAB_FEATURE[tab])) return false;
+  const need = TAB_FEATURE[tab];
+  if (need && !ensureOpen(need)) return false;
   useUi.getState().setTab(tab);
   return true;
 }
@@ -31,7 +32,7 @@ export function lockedToast(slot: number): void {
 
 /** 팝업을 여는 데 필요한 기능. 프로필과 설정은 처음부터 열린다. */
 const SHEET_FEATURE: Partial<Record<SheetId, FeatureId>> = {
-  quest: 'menu', achievement: 'menu', benefit: 'menu', rank: 'promotion', codex: 'summon', skins: 'forge', guild: 'guild',
+  quest: 'menu', achievement: 'menu', benefit: 'menu', rank: 'promotion', skins: 'forge', guild: 'guild',
 };
 
 export function openSheet(sheet: SheetId): boolean {
@@ -63,11 +64,20 @@ export function goTo(go: GuideGo): void {
     case 'growth':
       if (openTab('growth')) useUi.setState({ growthView: 'gold' });
       return;
+    case 'forge':
+      if (ensureOpen('forge')) openTab('forge');
+      return;
     case 'anvil':
-      if (openTab('forge')) useUi.setState({ anvilOpen: true });
+      if (ensureOpen('forge') && openTab('forge')) useUi.setState({ anvilOpen: true });
       return;
     case 'enhance':
-      if (openTab('forge')) useUi.setState({ enhanceOpen: true });
+      if (ensureOpen('forge') && openTab('forge')) useUi.setState({ enhanceOpen: true });
+      return;
+    case 'hero':
+      if (openTab('party')) useUi.setState({ heroView: 'heroes' });
+      return;
+    case 'party':
+      if (openTab('party')) useUi.setState({ heroView: 'party' });
       return;
     case 'dungeon':
       if (openTab('field')) useUi.setState({ fieldView: 'daily' });

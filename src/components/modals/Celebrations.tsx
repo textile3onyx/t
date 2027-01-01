@@ -5,7 +5,7 @@ import { SLOT_COUNT } from '@/store/types';
 import { RELIC_MAP } from '@/data/relics';
 import { stageLabel } from '@/data/stages';
 import { play } from '@/core/sound';
-import { openTab } from '@/hooks/navigate';
+import { goTo } from '@/hooks/navigate';
 import { useHeroName } from '@/hooks/useHeroName';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
@@ -73,7 +73,7 @@ function SlotPopup({ def, onClose }: { def: FeatureDef; onClose: () => void }) {
       <p className="mt-5 text-sm text-bone-dim">{def.desc}</p>
       <div className="mt-5 flex gap-2">
         <Button size="lg" variant={bench ? 'secondary' : 'primary'} className="flex-1" onClick={onClose}>확인</Button>
-        {bench && <Button size="lg" variant="primary" className="flex-1" onClick={() => { onClose(); openTab('party'); }}>편성하기</Button>}
+        {bench && <Button size="lg" variant="primary" className="flex-1" onClick={() => { onClose(); goTo('party'); }}>편성하기</Button>}
       </div>
     </Popup>
   );

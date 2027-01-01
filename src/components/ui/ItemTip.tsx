@@ -147,7 +147,7 @@ export function ItemTip() {
   return tip && <ItemCard key={tip.id} tip={tip} />;
 }
 
-/** 벼리기 화면의 장비 칸과 창의 틀을 그대로 쓴다: 금테 처마, 아이템 색 칸에 담긴 도트 그림, 명조 이름. */
+/** 홈의 장비 칸과 창의 틀을 그대로 쓴다: 금테 처마, 아이템 색 칸에 담긴 도트 그림, 명조 이름. */
 function ItemCard({ tip }: { tip: Tip }) {
   const box = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ left: number; top: number; tail: number; below: boolean } | null>(null);

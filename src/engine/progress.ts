@@ -206,6 +206,15 @@ export function summonBonusReady(s: SaveState): boolean {
   );
 }
 
+/** 빈 출격 자리와 세울 동료가 함께 있는지 */
+export function seatFree(s: SaveState): boolean {
+  const used = s.presets.stage.heroes.filter(Boolean).length;
+  return used < openSlots(s.unlocked) && Object.keys(s.heroes).length > used;
+}
+
+/** 지금 승급할 수 있는 영웅이 있는지 */
+export const promotable = (s: SaveState): boolean => Object.entries(s.heroes).some(([id, h]) => canPromote(getHero(id).rarity, h));
+
 // ── 빨간 점 ─────────────────────────────────────────────────
 export const ALERTS = {
   quest: (s: SaveState) => boardAlert(s, 'daily') || boardAlert(s, 'weekly') || trackDue(s.daily, 'hunt').length > 0,
@@ -216,10 +225,7 @@ export const ALERTS = {
     const a = anvilState(s);
     return s.pending !== null || (a.working ? Date.now() >= s.anvilEnd : a.full && s.gold >= a.gold) || (s.box >= 10 && !s.autoForge.on);
   },
-  party: (s: SaveState) => {
-    const used = s.presets.stage.heroes.filter(Boolean).length;
-    return used < openSlots(s.unlocked) && Object.keys(s.heroes).length > used;
-  },
+  party: (s: SaveState) => seatFree(s) || promotable(s),
   growth: (s: SaveState) => {
     const g = GROWTH.atk;
     const h = GROWTH.hp;
@@ -227,8 +233,7 @@ export const ALERTS = {
     return isOpen(s, 'tactic') && tacticAlert(s);
   },
   summon: (s: SaveState) =>
-    s.ticket + Math.floor(s.dia / SUMMON_COST_DIA) >= 10 || summonBonusReady(s) || (isOpen(s, 'pickup') && s.pickup >= 10) ||
-    Object.entries(s.heroes).some(([id, h]) => canPromote(getHero(id).rarity, h)),
+    s.ticket + Math.floor(s.dia / SUMMON_COST_DIA) >= 10 || summonBonusReady(s) || (isOpen(s, 'pickup') && s.pickup >= 10),
   field: (s: SaveState) => dungeonAlert(s) || (isOpen(s, 'arena') && arenaAlert(s)),
   shop: (s: SaveState) => !s.shop.free || monthlyReady(s),
   guild: (s: SaveState) => isOpen(s, 'guild') && guildAlert(s),

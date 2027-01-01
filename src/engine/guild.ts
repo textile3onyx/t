@@ -26,7 +26,7 @@ export function dragon(stage: number): UnitInit {
 }
 
 export function raidConfig(s: SaveState, heat = 0): BattleConfig {
-  const party = partyOf(s, 'boss');
+  const party = partyOf(s, 'stage');
   return {
     allies: partyUnits(party), allyTeam: party.teamMods, waves: [[dragon(s.stage)]], rule: 'raid', timeLimit: RAID.time,
     fever: { heat, left: 0, auto: s.settings.autoFever },

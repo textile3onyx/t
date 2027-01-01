@@ -9,7 +9,7 @@ export type { TabId };
 export type BattleMode = 'stage' | 'boss' | 'dungeon' | 'arena' | 'trial' | 'raid';
 
 /** 화면 전체에서 여는 팝업. 한 번에 하나만 뜬다. */
-export type SheetId = 'quest' | 'achievement' | 'benefit' | 'rank' | 'settings' | 'profile' | 'codex' | 'skins' | 'guild';
+export type SheetId = 'quest' | 'achievement' | 'benefit' | 'rank' | 'settings' | 'profile' | 'skins' | 'guild';
 
 /** 전투 화면의 진행 상황. 저장하지 않는다. */
 export interface Hud {
@@ -67,6 +67,8 @@ export interface UiState {
   sheet: SheetId | null;
   /** 방금 받은 보상 묶음 */
   gained: { id: number; title: string; reward: Reward } | null;
+  /** 영웅 탭에서 보고 있는 화면 */
+  heroView: 'heroes' | 'party' | 'bonds';
   fieldView: 'daily' | 'arena';
   summonView: 'pickup' | 'normal';
   shopView: 'deals' | 'exchange' | 'buffs' | 'packs';
@@ -74,7 +76,7 @@ export interface UiState {
   guildView: 'attend' | 'raid' | 'skill' | 'shop';
   benefitView: 'attend' | 'pass';
   anvilOpen: boolean;
-  /** 벼리기 탭의 슬롯 강화 창 */
+  /** 홈의 슬롯 강화 창 */
   enhanceOpen: boolean;
   powerSave: boolean;
   /** 전투 화면의 접이식 옵션이 펼쳐져 있는지 */
@@ -111,6 +113,7 @@ export const useUi = create<UiState>()((set) => ({
   result: null,
   sheet: null,
   gained: null,
+  heroView: 'heroes',
   fieldView: 'daily',
   summonView: 'normal',
   shopView: 'deals',

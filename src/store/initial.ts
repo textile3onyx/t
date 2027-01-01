@@ -43,7 +43,7 @@ export function initialState(now = Date.now()): SaveState {
     gold: 0, dia: 0, ticket: 0, box: 0, stone: 0, scroll: 0, memory: 0, haste: 0, pickup: 0, coin: 0, essence: 0, picks: { SR: 0, SSR: 0, UR: 0 },
     stage: 1, waves: 0, autoBoss: true, speed: 1,
     heroes: { [LEADER_ID]: { star: 1, shards: 0 } },
-    presets: { stage: starterPreset(), boss: starterPreset(), arena: starterPreset() },
+    presets: { stage: starterPreset(), arena: starterPreset() },
     gear: Array.from({ length: SLOT_COUNT }, emptyGear),
     selectedSlot: 0,
     anvilLevel: 1, anvilExp: 0, anvilEnd: 0, boxesOpened: 0, pending: null,
@@ -310,7 +310,7 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
     boxesOpened: num(s.boxesOpened, 0),
     pending,
     autoForge: {
-      // 접속하자마자 보따리를 쓰지 않도록 자동 벼리기는 항상 꺼진 채로 시작한다.
+      // 접속하자마자 보따리를 쓰지 않도록 자동 제작은 항상 꺼진 채로 시작한다.
       on: false,
       gradeOn: bool(auto.gradeOn, base.autoForge.gradeOn),
       grade: Math.floor(num(auto.grade, base.autoForge.grade, 0, 6)),

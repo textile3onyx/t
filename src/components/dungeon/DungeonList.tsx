@@ -3,6 +3,7 @@ import { DAILY_KEYS, DUNGEON_IDS, DUNGEONS } from '@/data/dungeons';
 import { nextDungeonTrophy, RELIC_MAP } from '@/data/relics';
 import { launchDungeon, rewardLines } from '@/engine/launch';
 import { partyOf } from '@/engine/stats';
+import { goTo } from '@/hooks/navigate';
 import { useBusy } from '@/hooks/useBusy';
 import { play } from '@/core/sound';
 import { paintDungeon } from '@/render/props';
@@ -101,13 +102,12 @@ function SweepAll() {
 }
 
 export function DungeonList() {
-  const cp = useGame((s) => partyOf(s, 'boss').cp);
-  const setTab = useUi((s) => s.setTab);
+  const cp = useGame((s) => partyOf(s, 'stage').cp);
   return (
     <div>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] leading-snug text-bone-dim">보스·던전덱(CP <b className="text-bone"><Num value={cp} /></b>)이 자동으로 출격합니다. 지면 열쇠를 쓰지 않습니다.</p>
-        <Button size="sm" className="shrink-0" onClick={() => setTab('party')}>편성</Button>
+        <p className="text-[13px] leading-snug text-bone-dim">스테이지·보스덱(CP <b className="text-bone"><Num value={cp} /></b>)이 그대로 출격합니다. 지면 열쇠를 쓰지 않습니다.</p>
+        <Button size="sm" className="shrink-0" sfx={null} onClick={() => goTo('party')}>편성</Button>
       </div>
       <SweepAll />
       <ul className="mt-2 space-y-2">

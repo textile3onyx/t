@@ -58,7 +58,7 @@ export interface GradeDef {
 
 export const GRADES: readonly GradeDef[] = [
   { name: '일반', color: '#9AA7C7', deep: '#232c48', prefix: '이 빠진', mult: 1, subs: 0 },
-  { name: '고급', color: '#5fd07a', deep: '#123a26', prefix: '벼린', mult: 1.4, subs: 1 },
+  { name: '고급', color: '#5fd07a', deep: '#123a26', prefix: '단단한', mult: 1.4, subs: 1 },
   { name: '희귀', color: '#4db4ff', deep: '#0f3260', prefix: '서릿발', mult: 1.95, subs: 1 },
   { name: '영웅', color: '#c07aff', deep: '#34185c', prefix: '도깨비불', mult: 2.75, subs: 2 },
   { name: '전설', color: '#FFC940', deep: '#5a3a08', prefix: '이무기', mult: 3.9, subs: 2 },

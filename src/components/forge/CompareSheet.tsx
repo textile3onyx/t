@@ -129,7 +129,7 @@ export function CompareSheet({ item }: { item: Equip }) {
       {enhance > 0 && <p className="mt-2 text-xs text-bone-mute">{slot + 1}번 슬롯의 강화 +{enhance}이 양쪽 수치에 반영되어 있습니다.</p>}
       {autoOn && (
         <Button size="sm" variant="quiet" className="mt-2 w-full" onClick={() => setAutoForge({ on: false })}>
-          자동 벼리기 끄기
+          자동 제작 끄기
         </Button>
       )}
     </Sheet>

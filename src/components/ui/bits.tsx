@@ -66,7 +66,7 @@ export function Segmented<T extends string | number>({
   value, options, onChange, label, className = '',
 }: {
   value: T;
-  options: readonly { value: T; label: ReactNode; badge?: boolean }[];
+  options: readonly { value: T; label: ReactNode; badge?: boolean; tour?: string }[];
   onChange: (v: T) => void;
   label: string;
   className?: string;
@@ -77,6 +77,7 @@ export function Segmented<T extends string | number>({
         <button
           key={o.value}
           type="button"
+          data-tour={o.tour}
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
           className={`relative min-h-9 flex-1 rounded-[7px] px-2 text-[13px] font-bold transition-colors duration-150 ${o.value === value ? 'bg-soot-700 text-bone shadow-[inset_0_1px_0_rgba(255,240,220,0.16)]' : 'text-bone-mute hover:text-bone'}`}

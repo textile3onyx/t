@@ -32,13 +32,13 @@ export const useForgeFx = create<ForgeFx>()((set) => ({
     set((s) => ({ recent: [{ id: item.id, item, gold: dismantleValue(item).gold }, ...s.recent].slice(0, HISTORY) })),
 }));
 
-/** 자동 벼리기. 다른 탭에 있어도 계속 두드리고, 정지 조건에 걸리면 선택을 기다린다. */
+/** 자동 제작. 다른 탭에 있어도 계속 두드리고, 정지 조건에 걸리면 선택을 기다린다. */
 export function useAutoForge(): void {
   const on = useGame((s) => s.autoForge.on);
   useEffect(() => {
     if (!on) return;
     let timer: ReturnType<typeof setTimeout>;
-    // 버프는 벼리는 중에도 켜지고 꺼지므로 매번 간격을 다시 정한다.
+    // 버프는 두드리는 중에도 켜지고 꺼지므로 매번 간격을 다시 정한다.
     const next = () => {
       timer = setTimeout(() => {
         step();
@@ -66,7 +66,7 @@ export function useAutoForge(): void {
       if (seen) useForgeFx.getState().remember(seen);
       if (result === 'stopped') {
         play('rare');
-        if (!forging) useUi.getState().toast('자동 벼리기가 멈췄습니다. 벼리기 탭에서 확인하세요.', 'good');
+        if (!forging) useUi.getState().toast('자동 제작이 멈췄습니다. 홈에서 확인하세요.', 'good');
       }
     };
     next();
