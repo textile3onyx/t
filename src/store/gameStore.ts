@@ -21,6 +21,7 @@ import { AD_TICKETS, OFFER_LIFE, OFFER_MAX, offerView, WALL_LOSSES } from '../da
 import { FRAME_MAP, nameError, RENAME_DIA, TITLE_MAP } from '../data/profile';
 import { ACHIEVEMENTS, ATTENDANCE, makeGuide, passStep, SUPPLY, TRACK_IDS, TRACKS, type TrackId } from '../data/quests';
 import { rankFirstDia, RANKS } from '../data/ranks';
+import { CRATE_DIA, marketAt } from '../data/market';
 import { mergeRewards, type Reward } from '../data/rewards';
 import { chapterTrophy, dungeonTrophies, RELIC_MAX, relicCost } from '../data/relics';
 import {
@@ -38,7 +39,7 @@ import { isTacticUnlocked, TACTIC_MAP, tacticCost } from '../data/tactics';
 import { TUTORIAL_IDS } from '../data/tutorials';
 import {
   achievementState, activity, anvilState, attendReady, bump, chestsReady, CHESTS, freshFeatures, giveTrophies, grant, guideContext, guideDone, isOpen, monthlyReady, passReady, questReady,
-  QUESTS, supplyReady, trackDue, trackKey, trialReady, type Board,
+  openGoods, QUESTS, supplyReady, trackDue, trackKey, trialReady, type Board,
 } from '../engine/progress';
 import { guildPoints, helpersOf, helpWait, measureBasis, raidPlace, raidSweepable } from '../engine/guild';
 import { settleDiet, settleLegacy } from '../engine/legacy';
@@ -50,7 +51,7 @@ import { bulkCost, clamp, maxAffordable, pick, safe } from '../lib/math';
 import { localDayKey, localWeekKey } from '../lib/time';
 import { emptyGuild, emptyGuildDay, initialState, restoreSave, SAVE_VERSION } from './initial';
 import { gameStorage, SAVE_KEY } from './storage';
-import type { AutoForge, DungeonId, PickRarity, PresetId, SaveState, Settings } from './types';
+import type { AutoForge, DungeonId, PickRarity, Preset, PresetId, SaveState, Settings } from './types';
 import type { OfflineReward } from './uiStore';
 
 export type Multiplier = 1 | 10 | 100 | 'max';
@@ -172,12 +173,14 @@ export interface GameActions {
   /** 그동안 도우러 온 문파원들의 몫을 승급 시간에서 던다. 새로 온 문파원과 줄어든 시간(초)을 돌려준다 */
   takeHelp: () => { helpers: { name: string; line: string }[]; seconds: number } | null;
   learnGuildSkill: (id: GuildSkillId) => boolean;
-  buyGuildGood: (id: string) => { reward: Reward } | { heroId: string } | { title: string } | null;
+  buyGuildGood: (id: string) => Got | null;
 
   claimFree: () => Reward | null;
   refreshShop: () => boolean;
   buyDeal: (id: string) => Reward | null;
-  exchange: (id: string) => { reward: Reward } | { heroId: string } | { title: string } | null;
+  exchange: (id: string) => Got | null;
+  /** 도깨비 장터에서 나무 궤로 바꾼다 */
+  tradeCrates: (id: string) => Got | null;
   sellSurplus: () => number;
   buyBuff: (id: BuffId) => boolean;
   buyMonthly: () => boolean;
@@ -187,8 +190,14 @@ export interface GameActions {
   finishTutorial: (id: string) => void;
   closeNotice: () => void;
 
-  /** 날짜가 바뀌었으면 하루 단위 기록을 비운다. 못 받고 넘긴 접속·처치 보상이 있으면 넣어 주고 그 내용을 돌려준다. */
-  rollDay: () => Reward | null;
+  /** 날짜가 바뀌었으면 하루 단위 기록을 비운다. 못 받고 넘긴 접속·처치 보상과, 걷힌 장터에 남은 나무 궤를 바꾼 여의주를 넣어 주고 그 내용을 돌려준다. */
+  rollDay: () => { late: Reward | null; crates: number };
+  /** 백업 코드를 만든 시각을 적는다 */
+  markBackup: () => void;
+  /** 등급·직업과 상관없이 지금 할 수 있는 승급을 모두 한다. 오른 별의 수를 돌려준다 */
+  promoteAll: () => number;
+  /** 편성을 통째로 바꾼다. 추천 편성이 쓴다 */
+  setPreset: (id: PresetId, preset: Preset) => void;
   touch: () => void;
   collectOffline: (reward: OfflineReward) => void;
   setSettings: (patch: Partial<Settings>) => void;
@@ -283,6 +292,24 @@ export function surplusEssence(heroes: SaveState['heroes']): number {
 /** 조각 보따리가 고를 수 있는 영웅: 가지고 있고 아직 ★20이 아닌 해당 등급 */
 export function shardTargets(heroes: SaveState['heroes'], rarity: 'SSR' | 'UR'): HeroDef[] {
   return COMPANIONS.filter((h) => h.rarity === rarity && (heroes[h.id]?.star ?? MAX_STAR) < MAX_STAR);
+}
+
+/** 교환소·문파 상점·장터에서 받은 것 */
+export type Got = { reward: Reward } | { heroId: string } | { title: string };
+
+/** 값을 치른 상태(paid)에서 물건을 건넨다. 이미 가진 칭호이거나 조각을 받을 영웅이 없으면 null이고, 그때는 값도 치르지 않는다. */
+function deliver(paid: SaveState, good: { reward?: Reward; shards?: 'SSR' | 'UR'; title?: string }): { patch: Partial<SaveState>; got: Got } | null {
+  if (good.reward) return { patch: grant(paid, good.reward), got: { reward: good.reward } };
+  if (good.title) {
+    if (paid.profile.earned.includes(good.title)) return null;
+    return { patch: { profile: { ...paid.profile, earned: [...paid.profile.earned, good.title] } }, got: { title: good.title } };
+  }
+  const targets = good.shards ? shardTargets(paid.heroes, good.shards) : [];
+  if (targets.length === 0) return null;
+  const hero = pick(targets);
+  const heroes = { ...paid.heroes };
+  gainHero(heroes, hero);
+  return { patch: { heroes }, got: { heroId: hero.id } };
 }
 
 /** 지금 레벨에서 다음 레벨까지 걸리는 승급 시간(초). 문파 기술이 줄여 준다. */
@@ -631,6 +658,12 @@ export const useGame = create<GameState>()(
           });
           return true;
         },
+        promoteAll: () => {
+          const { promote, heroes } = get();
+          let stars = 0;
+          for (const id of Object.keys(heroes)) while (promote(id)) stars += 1;
+          return stars;
+        },
 
         // ── 편성 ────────────────────────────────
         placeHero: (id, heroId, cell) => applyPreset(id, placeHero(get().presets[id], heroId, cell, openSlots(get().unlocked))),
@@ -640,6 +673,7 @@ export const useGame = create<GameState>()(
         },
         removeSlot: (id, slot) => applyPreset(id, removeSlot(get().presets[id], slot)),
         autoArrange: (id) => set((s) => ({ presets: { ...s.presets, [id]: autoArrange(s.presets[id], s.heroes, openSlots(s.unlocked)) } })),
+        setPreset: (id, preset) => set((s) => ({ presets: { ...s.presets, [id]: preset } })),
         copyPreset: (from, to) => set((s) => ({ presets: { ...s.presets, [to]: structuredClone(s.presets[from]) } })),
         equipRelic: (id, index, relic) =>
           set((s) => {
@@ -985,22 +1019,10 @@ export const useGame = create<GameState>()(
           const used = g.shop[id] ?? 0;
           if (!def || !g.id || (def.need && !isOpen(s, def.need)) || g.coin < def.price || (def.limit !== undefined && used >= def.limit)) return null;
           const guild = { ...g, coin: g.coin - def.price, shop: { ...g.shop, [id]: used + 1 } };
-          if (def.reward) {
-            set({ guild, ...grant({ ...s, guild }, def.reward) });
-            return { reward: def.reward };
-          }
-          if (def.title) {
-            if (s.profile.earned.includes(def.title)) return null;
-            set({ guild: { ...guild, shop: g.shop }, profile: { ...s.profile, earned: [...s.profile.earned, def.title] } });
-            return { title: def.title };
-          }
-          const targets = def.shards ? shardTargets(s.heroes, def.shards) : [];
-          if (targets.length === 0) return null;
-          const hero = pick(targets);
-          const heroes = { ...s.heroes };
-          gainHero(heroes, hero);
-          set({ guild, heroes });
-          return { heroId: hero.id };
+          const sale = deliver({ ...s, guild }, def);
+          if (!sale) return null;
+          set({ guild, ...sale.patch });
+          return sale.got;
         },
 
         // ── 상점 ────────────────────────────────
@@ -1037,23 +1059,22 @@ export const useGame = create<GameState>()(
           const def = EXCHANGE.find((e) => e.id === id);
           const used = s.shop.weekly[id] ?? 0;
           if (!def || (def.need && !isOpen(s, def.need)) || s[def.pay] < def.price || (def.limit !== undefined && used >= def.limit)) return null;
-          const paid: SaveState = { ...s, [def.pay]: s[def.pay] - def.price, shop: { ...s.shop, weekly: { ...s.shop.weekly, [id]: used + 1 } } };
-          if (def.reward) {
-            set({ ...paid, ...grant(paid, def.reward) });
-            return { reward: def.reward };
-          }
-          if (def.title) {
-            if (s.profile.earned.includes(def.title)) return null;
-            set({ ...paid, shop: s.shop, profile: { ...s.profile, earned: [...s.profile.earned, def.title] } });
-            return { title: def.title };
-          }
-          const targets = def.shards ? shardTargets(s.heroes, def.shards) : [];
-          if (targets.length === 0) return null;
-          const hero = pick(targets);
-          const heroes = { ...s.heroes };
-          gainHero(heroes, hero);
-          set({ ...paid, heroes });
-          return { heroId: hero.id };
+          const cost = { [def.pay]: s[def.pay] - def.price, shop: { ...s.shop, weekly: { ...s.shop.weekly, [id]: used + 1 } } };
+          const sale = deliver({ ...s, ...cost }, def);
+          if (!sale) return null;
+          set({ ...cost, ...sale.patch });
+          return sale.got;
+        },
+        tradeCrates: (id) => {
+          const s = get();
+          const def = openGoods(s).find((g) => g.id === id);
+          // 자정에 장이 바뀐 직후라면 나무 궤부터 정리되어야 한다.
+          if (!def || s.market.key !== marketAt().key || s.market.crates < def.price) return null;
+          const market = { ...s.market, crates: s.market.crates - def.price, bought: { ...s.market.bought, [id]: (s.market.bought[id] ?? 0) + 1 } };
+          const sale = deliver({ ...s, market }, def);
+          if (!sale) return null;
+          set({ market, ...sale.patch });
+          return sale.got;
         },
         sellSurplus: () => {
           const s = get();
@@ -1115,10 +1136,14 @@ export const useGame = create<GameState>()(
           const passed = get().daily.key !== localDayKey() && isOpen(get(), 'menu');
           const got = passed ? TRACK_IDS.flatMap((id) => get().claimTrack(id) ?? []) : [];
           const late = got.length > 0 ? mergeRewards(got) : null;
+          const open = marketAt().key;
+          const old = get().market;
+          const crates = open !== old.key ? old.crates : 0;
           set((s) => {
             const day = localDayKey();
             const week = localWeekKey();
             const patch: Partial<SaveState> = {};
+            if (open !== s.market.key) Object.assign(patch, { dia: safe(s.dia + crates * CRATE_DIA), market: { key: open, crates: 0, bought: {} } });
             if (s.daily.key !== day) patch.daily = { key: day, counts: {}, claimed: [], chests: 0 };
             if (s.weekly.key !== week) patch.weekly = { key: week, counts: {}, claimed: [], chests: 0 };
             const shop = s.weekly.key !== week ? { ...s.shop, weekly: {} } : s.shop;
@@ -1142,8 +1167,9 @@ export const useGame = create<GameState>()(
               arena: { ...s.arena, tries: Math.max(ARENA_TRIES, s.arena.tries), dailyClaimed: false },
             };
           });
-          return late;
+          return { late, crates };
         },
+        markBackup: () => set({ backupAt: Date.now() }),
         touch: () => set({ lastSeen: Date.now() }),
         collectOffline: (r) =>
           set((s) => ({
@@ -1177,6 +1203,7 @@ export const useGame = create<GameState>()(
               case 'misc':
                 return { stone: s.stone + 5000, scroll: s.scroll + 1000, memory: s.memory + 500, ticket: s.ticket + 100, haste: s.haste + 50,
                   pickup: s.pickup + 50, coin: s.coin + 1000, essence: s.essence + 500,
+                  market: { ...s.market, crates: s.market.crates + 200 },
                   guild: { ...s.guild, coin: s.guild.coin + 2000 } };
               case 'haste':
                 return { haste: s.haste + 100 };

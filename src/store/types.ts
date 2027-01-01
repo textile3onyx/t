@@ -262,6 +262,10 @@ export interface SaveState {
   buffs: Record<BuffId, number>;
   /** 월간 보급 패스: 끝나는 시각과 마지막으로 받은 날 */
   monthly: { until: number; last: string };
+  /** 도깨비 장터: 장이 선 날짜, 가진 나무 궤, 이번 장터에서 바꾼 횟수 */
+  market: { key: string; crates: number; bought: Record<string, number> };
+  /** 백업 코드를 마지막으로 만든 시각(ms). 0이면 만든 적이 없다 */
+  backupAt: number;
 
   day: string;
   lastSeen: number;

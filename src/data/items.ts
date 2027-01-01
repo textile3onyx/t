@@ -6,7 +6,7 @@ import { PICKUP_LEVEL } from './summon';
 /** 화면에 아이콘으로 나오는 재화와 아이템 */
 export type ItemId =
   | 'gold' | 'dia' | 'box' | 'ticket' | 'stone' | 'scroll' | 'memory' | 'key' | 'exp' | 'haste' | 'guildCoin'
-  | 'pickup' | 'duel' | 'essence' | 'mileage' | 'pickSR' | 'pickSSR' | 'pickUR';
+  | 'pickup' | 'duel' | 'essence' | 'mileage' | 'crate' | 'pickSR' | 'pickSSR' | 'pickUR';
 
 export interface ItemInfo {
   name: string;
@@ -37,7 +37,8 @@ export const ITEMS: Record<ItemId, ItemInfo> = {
   duel: { name: N.coin, color: '#f0a873', use: '상점의 교환소에서 씁니다.', from: ['결투장'] },
   essence: { name: N.essence, color: '#cdb6ff', use: '상점의 교환소에서 씁니다.', from: ['★6 이상 승급', '★20 동료의 남는 조각'] },
   mileage: { name: '소환 마일리지', color: '#c9b6ff', use: '모으면 원하는 등급의 동료를 확정으로 부릅니다.', from: ['상시 소환 1회에 1점'] },
-  pickSR: { name: N.pickSR, color: RARITY.SR.color, use: 'SR 동료 한 명을 확정으로 부릅니다.', from: ['7일 출석', '소환 레벨 보상'] },
+  crate: { name: '나무 궤', color: '#e0a866', use: '도깨비 장터에서 물건과 바꿉니다. 장이 걷히면 하나가 여의주 2개로 바뀝니다.', from: ['무료 보급', '요괴 처치', '보스 도전', '일일던전', '토벌전', '결투장'] },
+  pickSR: { name: N.pickSR, color: RARITY.SR.color, use: 'SR 동료 한 명을 확정으로 부릅니다.', from: ['7일 출석', '소환 레벨 보상', '도깨비 장터'] },
   pickSSR: { name: N.pickSSR, color: RARITY.SSR.color, use: 'SSR 동료 한 명을 확정으로 부릅니다.', from: ['소환 레벨 보상'] },
   pickUR: { name: N.pickUR, color: RARITY.UR.color, use: 'UR 동료 한 명을 확정으로 부릅니다.', from: [] },
 };

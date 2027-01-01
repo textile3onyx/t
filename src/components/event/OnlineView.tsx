@@ -8,22 +8,16 @@ import { formatMinutes } from '@/lib/format';
 import { clock } from '@/lib/time';
 import { backgroundImage } from '@/render/spriteAssets';
 import { useGame } from '@/store/gameStore';
-import { useUi } from '@/store/uiStore';
 import { Button } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';
 import { Bar } from '../ui/bits';
 import { RewardTiles } from '../ui/rewardView';
-import { Popup } from '../ui/Sheet';
+import { EventBanner } from './EventBanner';
 
 const { steps } = TRACKS.online;
-const close = () => useUi.setState({ online: false });
 
-/** 접속 보상 이벤트 창. 아이콘을 눌렀을 때만 연다. */
-export function OnlineEvent() {
-  return useUi((s) => s.online) ? <Card /> : null;
-}
-
-function Card() {
+/** 접속 보상: 오늘 화면을 켜 둔 시간에 따라 받는다. */
+export function OnlineView() {
   const daily = useGame((s) => s.daily);
   const claim = useGame((s) => s.claimTrack);
   const [picked, setPicked] = useState<number | null>(null);
@@ -33,19 +27,14 @@ function Card() {
   const next = steps[index];
   const from = steps[index - 1]?.at ?? 0;
   const shown = picked ?? due[0] ?? (next ? index : steps.length - 1);
-  const night = backgroundImage()?.src;
   return (
-    <Popup label="접속 보상 이벤트" onClose={close} glow="#2ce6d8">
-      <div className="relative grid h-[104px] place-items-center overflow-hidden rounded-xl bg-soot-950 bg-cover bg-[center_35%]" style={night ? { backgroundImage: `linear-gradient(180deg, rgba(8,12,26,0.15), rgba(8,12,26,0.85)), url("${night}")` } : undefined}>
-        <span className={due.length > 0 ? 'animate-bounce' : ''}><GameIcon name="box" size={72} /></span>
-      </div>
-      <p className="mt-3 text-[13px] font-extrabold text-patina">매일 열리는 이벤트</p>
-      <p className="mt-0.5 font-display text-[23px] leading-tight font-extrabold text-gold">접속 보상</p>
-      <p className="mt-2 text-sm text-bone-dim">
+    <div className="text-center">
+      <EventBanner image={backgroundImage()} title="접속 보상" line="화면을 켜 둔 시간만큼 선물이 쌓입니다." side="매일" />
+      <p className="mt-3 text-sm text-bone-dim">
         {next ? <><b className="font-display text-lg leading-none text-bone">{clock(next.at - online)}</b> 뒤 다음 선물이 도착합니다</> : '오늘 선물이 모두 도착했습니다'}
       </p>
       <Bar className="mt-2 h-2" color="#2ce6d8" value={next ? (online - from) / (next.at - from) : 1} label="다음 접속 보상까지" />
-      <ol className="mt-3 grid grid-cols-5 gap-1">
+      <ol className="mt-3 grid grid-cols-5 gap-1.5">
         {steps.map((step, i) => {
           const taken = daily.claimed.includes(trackKey('online', i));
           const ready = due.includes(i);
@@ -56,11 +45,11 @@ function Card() {
                 aria-pressed={i === shown}
                 aria-label={`${formatMinutes(step.at)} 보상, ${taken ? '받음' : ready ? '받을 수 있음' : '아직 잠김'}`}
                 onClick={() => { play('tap'); setPicked(i); }}
-                className={`relative flex w-full flex-col items-center gap-1 rounded-lg py-1.5 ${i === shown ? 'bg-soot-700 shadow-[inset_0_0_0_1.5px_#2ce6d8]' : 'bg-soot-950/60'}`}
+                className={`relative flex w-full flex-col items-center gap-1 rounded-lg py-2 ${i === shown ? 'bg-soot-700 shadow-[inset_0_0_0_1.5px_#2ce6d8]' : 'bg-soot-950/60'}`}
               >
-                <span className={taken ? 'opacity-30' : ready ? '' : 'opacity-60 grayscale'}><GameIcon name="box" size={28} /></span>
+                <span className={taken ? 'opacity-30' : ready ? '' : 'opacity-60 grayscale'}><GameIcon name="box" size={32} /></span>
                 <span className={`text-xs leading-none font-bold ${ready ? 'text-gold' : 'text-bone-dim'}`}>{formatMinutes(step.at)}</span>
-                {taken && <Check size={22} strokeWidth={3} className="absolute top-2 text-patina" aria-hidden="true" />}
+                {taken && <Check size={22} strokeWidth={3} className="absolute top-3 text-patina" aria-hidden="true" />}
               </button>
             </li>
           );
@@ -76,8 +65,7 @@ function Card() {
       >
         {due.length > 0 ? `선물 ${due.length}개 받기` : next ? '선물을 기다리는 중' : '오늘 보상을 모두 받았습니다'}
       </Button>
-      <button type="button" onClick={close} className="mt-1.5 h-10 rounded-lg px-4 text-sm font-semibold text-bone-dim hover:bg-soot-700 hover:text-bone">닫기</button>
-      <p className="mt-1 text-xs leading-relaxed text-bone-mute">화면을 켜 둔 시간만 셉니다. 자정에 새로 시작합니다.</p>
-    </Popup>
+      <p className="mt-2 text-[13px] leading-relaxed text-bone-mute">다른 앱으로 나가 있는 시간은 세지 않습니다. 자정에 새로 시작합니다.</p>
+    </div>
   );
 }

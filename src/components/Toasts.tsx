@@ -13,11 +13,11 @@ const TONE: Record<Toast['tone'], string> = {
 function ToastItem({ toast }: { toast: Toast }) {
   const drop = useUi((s) => s.dropToast);
   useEffect(() => {
-    const timer = setTimeout(() => drop(toast.id), 2600);
+    const timer = setTimeout(() => drop(toast.id), 2600 + Math.max(0, toast.text.length - 24) * 60);
     return () => clearTimeout(timer);
-  }, [drop, toast.id]);
+  }, [drop, toast.id, toast.text]);
   return (
-    <div className={`animate-toast rounded-full px-4 py-2 text-center text-[13px] font-semibold shadow-[0_6px_16px_rgba(0,0,0,0.5)] ${TONE[toast.tone]}`}>{toast.text}</div>
+    <div className={`animate-toast rounded-2xl px-4 py-2 text-center text-[13px] font-semibold shadow-[0_6px_16px_rgba(0,0,0,0.5)] ${TONE[toast.tone]}`}>{toast.text}</div>
   );
 }
 

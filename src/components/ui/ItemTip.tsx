@@ -11,7 +11,7 @@ import { Num } from './bits';
 const HELD: Partial<Record<ItemId, (s: GameState) => number>> = {
   gold: (s) => s.gold, dia: (s) => s.dia, box: (s) => s.box, ticket: (s) => s.ticket, stone: (s) => s.stone, scroll: (s) => s.scroll,
   memory: (s) => s.memory, haste: (s) => s.haste, guildCoin: (s) => s.guild.coin, pickup: (s) => s.pickup, duel: (s) => s.coin,
-  essence: (s) => s.essence, mileage: (s) => s.mileage, pickSR: (s) => s.picks.SR, pickSSR: (s) => s.picks.SSR, pickUR: (s) => s.picks.UR,
+  essence: (s) => s.essence, mileage: (s) => s.mileage, crate: (s) => s.market.crates, pickSR: (s) => s.picks.SR, pickSSR: (s) => s.picks.SSR, pickUR: (s) => s.picks.UR,
 };
 
 const PRESSABLE = 'button, a, input, label, [role="button"]';

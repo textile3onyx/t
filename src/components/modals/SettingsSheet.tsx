@@ -11,6 +11,7 @@ import { Button } from '../ui/Button';
 import { GameIcon, type CurrencyIcon } from '../ui/GameIcon';
 import { Sheet } from '../ui/Sheet';
 import { Segmented, Toggle } from '../ui/bits';
+import { BackupPanel } from './BackupPanel';
 
 type Cheat = 'dia' | 'box' | 'gold' | 'haste' | 'keys' | 'misc' | 'online';
 const CHEATS: { kind: Cheat; icon: CurrencyIcon; label: string; done: string }[] = [
@@ -19,9 +20,18 @@ const CHEATS: { kind: Cheat; icon: CurrencyIcon; label: string; done: string }[]
   { kind: 'gold', icon: 'gold', label: '엽전 대량 획득', done: '엽전을 대량으로 받았습니다.' },
   { kind: 'haste', icon: 'haste', label: '풀무질 부적 +100개', done: '풀무질 부적 100개를 받았습니다.' },
   { kind: 'keys', icon: 'key', label: '일일 열쇠 충전', done: '던전 열쇠와 결투장 횟수를 채웠습니다.' },
-  { kind: 'misc', icon: 'scroll', label: '연구·강화 재화', done: '병법서, 강화석, 소환권, 교환소와 문파 재화를 모두 받았습니다.' },
+  { kind: 'misc', icon: 'scroll', label: '연구·강화 재화', done: '병법서, 강화석, 소환권, 교환소·문파·장터 재화를 모두 받았습니다.' },
   { kind: 'online', icon: 'exp', label: '접속 1시간·처치 3천', done: '오늘 접속 시간이 1시간, 처치가 3,000마리 늘었습니다.' },
 ];
+
+function Option({ label, note, on, onChange }: { label: string; note: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="flex min-h-14 items-center justify-between gap-3">
+      <span><span className="block leading-tight font-bold">{label}</span><span className="mt-0.5 block text-[13px] leading-snug text-bone-mute">{note}</span></span>
+      <Toggle on={on} onChange={onChange} label={label} />
+    </div>
+  );
+}
 
 export function SettingsSheet() {
   const settings = useGame((s) => s.settings);
@@ -76,25 +86,13 @@ export function SettingsSheet() {
       </div>
 
       <div className="mt-2 oriental-card px-3.5 py-1.5">
-        <div className="flex items-center justify-between gap-3">
-          <span><span className="font-bold">전투 이펙트</span><span className="block text-[13px] text-bone-mute">끄면 파티클·투사체·화면 흔들림을 숨깁니다</span></span>
-          <Toggle on={settings.effects} onChange={(effects) => set({ effects })} label="전투 이펙트" />
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span><span className="font-bold">신명 폭주 자동 발동</span><span className="block text-[13px] text-bone-mute">끄면 게이지를 눌러 원하는 때에 터뜨립니다</span></span>
-          <Toggle on={settings.autoFever} onChange={(autoFever) => set({ autoFever })} label="신명 폭주 자동 발동" />
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span><span className="font-bold">소환 연출 자동 스킵</span><span className="block text-[13px] text-bone-mute">결과 화면으로 바로 넘어갑니다</span></span>
-          <Toggle on={settings.skipSummon} onChange={(skipSummon) => set({ skipSummon })} label="소환 연출 자동 스킵" />
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span><span className="font-bold">최초 획득 등장 장면</span><span className="block text-[13px] text-bone-mute">처음 얻은 UR·SSR 영웅의 전용 장면을 봅니다</span></span>
-          <Toggle on={settings.cutscene} onChange={(cutscene) => set({ cutscene })} label="최초 획득 등장 장면" />
-        </div>
-        <p className="mt-1.5 font-bold">데미지 텍스트</p>
+        <Option label="전투 이펙트" note="끄면 파티클·투사체·화면 흔들림을 숨깁니다" on={settings.effects} onChange={(effects) => set({ effects })} />
+        <Option label="신명 폭주 자동 발동" note="끄면 게이지를 눌러 원하는 때에 터뜨립니다" on={settings.autoFever} onChange={(autoFever) => set({ autoFever })} />
+        <Option label="소환 연출 자동 스킵" note="결과 화면으로 바로 넘어갑니다" on={settings.skipSummon} onChange={(skipSummon) => set({ skipSummon })} />
+        <Option label="최초 획득 등장 장면" note="처음 얻은 UR·SSR 영웅의 전용 장면을 봅니다" on={settings.cutscene} onChange={(cutscene) => set({ cutscene })} />
+        <p className="mt-2 font-bold">데미지 텍스트</p>
         <Segmented
-          className="mt-1.5 mb-1.5"
+          className="mt-2 mb-2.5"
           label="데미지 텍스트"
           value={settings.damageText}
           onChange={(damageText) => set({ damageText })}
@@ -102,6 +100,8 @@ export function SettingsSheet() {
         />
         <Button className="mb-1.5 w-full" onClick={() => useUi.setState({ sheet: null, powerSave: true })}><Moon size={16} aria-hidden="true" />절전 모드 켜기</Button>
       </div>
+
+      <BackupPanel />
 
       <section className="mt-5">
         <h3 className="font-display text-base font-bold">개발자 테스트 치트</h3>
@@ -147,7 +147,6 @@ export function SettingsSheet() {
           {arming === 'wipe' ? '한 번 더 누르면 모든 진행이 지워집니다' : '세이브 초기화'}
         </Button>
       </section>
-      <p className="mt-4 text-[13px] text-bone-mute">진행 상황은 이 브라우저에만 자동으로 저장됩니다.</p>
     </Sheet>
   );
 }

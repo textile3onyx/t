@@ -2,6 +2,8 @@ import type { PersistStorage, StorageValue } from 'zustand/middleware';
 import type { SaveState } from './types';
 
 export const SAVE_KEY = 'ashen-expedition-save';
+/** 백업을 불러오기 직전의 세이브. 잘못 불러왔을 때 되돌린다. */
+const UNDO_KEY = `${SAVE_KEY}-before`;
 const WRITE_DELAY = 1200;
 
 let queued: { name: string; value: StorageValue<SaveState> } | null = null;
@@ -55,4 +57,48 @@ export function wipeSave(): void {
   if (timer) clearTimeout(timer);
   gameStorage.removeItem(SAVE_KEY);
   window.location.reload();
+}
+
+/** 미뤄 둔 저장까지 마친 지금의 세이브 */
+export function readSave(): string | null {
+  flushSave();
+  try {
+    return localStorage.getItem(SAVE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** 백업을 불러오기 전의 세이브. 불러온 적이 없으면 null */
+export function previousSave(): string | null {
+  try {
+    return localStorage.getItem(UNDO_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** 세이브를 통째로 바꾸고 다시 시작한다. 지금 세이브는 되돌리기용으로 남긴다. 저장소가 거절하면 아무것도 바꾸지 않고 false */
+export function replaceSave(raw: string): boolean {
+  const now = readSave();
+  try {
+    if (now) localStorage.setItem(UNDO_KEY, now);
+    localStorage.setItem(SAVE_KEY, raw);
+  } catch {
+    return false;
+  }
+  blocked = true;
+  window.location.reload();
+  return true;
+}
+
+/** 같은 게임을 켜 둔 다른 탭이 방금 바꾼 세이브를 옛 진행으로 덮지 않게 한다. */
+export function watchReplace(): () => void {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== UNDO_KEY) return;
+    blocked = true;
+    window.location.reload();
+  };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
 }

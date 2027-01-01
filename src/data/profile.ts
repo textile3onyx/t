@@ -58,6 +58,11 @@ export const TITLES: readonly TitleDef[] = [
   { id: 'tailor', name: '도포를 모으는 자', how: '장비 외형 40종 수집', need: { kind: 'skin', value: 40 }, mods: { defPct: 0.03 }, color: '#ff9fbe' },
   { id: 'oathguard', name: '등을 맞댄 자', how: '문파 상점에서 구매', need: { kind: 'buy' }, mods: { hpPct: 0.03, defPct: 0.02 }, color: '#8fb8ff' },
   { id: 'dragonbane', name: '흑이무기의 숙적', how: '문파 상점에서 구매', need: { kind: 'buy' }, mods: { bossDmg: 0.05 }, color: '#ff8a4a' },
+  { id: 'm-ash', name: '기와거리 단골', how: '기와거리 장터에서 교환', need: { kind: 'buy' }, mods: { atkPct: 0.02 }, color: '#ff9f6a' },
+  { id: 'm-frost', name: '언 강을 건넌 손님', how: '얼음 나루 장터에서 교환', need: { kind: 'buy' }, mods: { hpPct: 0.03 }, color: '#8fe6f5' },
+  { id: 'm-fungal', name: '버섯 등불의 길동무', how: '당산숲 장터에서 교환', need: { kind: 'buy' }, mods: { defPct: 0.03 }, color: '#a6e57a' },
+  { id: 'm-cathedral', name: '향 연기 속의 흥정꾼', how: '절터 장터에서 교환', need: { kind: 'buy' }, mods: { bossDmg: 0.03 }, color: '#f5dc8a' },
+  { id: 'm-abyss', name: '저승 장부에 오른 이름', how: '황천 장터에서 교환', need: { kind: 'buy' }, mods: { atkPct: 0.03 }, color: '#cf9bff' },
 ];
 export const TITLE_MAP: ReadonlyMap<string, TitleDef> = new Map(TITLES.map((t) => [t.id, t]));
 

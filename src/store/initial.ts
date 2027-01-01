@@ -4,6 +4,7 @@ import { ANVIL_MAX, PART_IDS, PARTS, titleOf, type Equip, type PartId } from '..
 import { FEATURE_IDS, featuresAt, openSlots } from '../data/features';
 import { COOP_CHESTS, CREST_COLORS, CRESTS, GUILD_SKILL_MAX } from '../data/guild';
 import { HERO_MAP, LEADER_ID } from '../data/heroes';
+import { marketAt } from '../data/market';
 import { MAX_STAR } from '../data/stars';
 import { offerView } from '../data/offers';
 import { BANNER_MAP, summonLevel } from '../data/summon';
@@ -68,6 +69,8 @@ export function initialState(now = Date.now()): SaveState {
     shop: { seed: (now % 100000) + 1, refreshed: 0, free: false, deals: [], daily: {}, weekly: {} },
     buffs: { speed3: 0, forge2: 0 },
     monthly: { until: 0, last: '' },
+    market: { key: marketAt(today).key, crates: 0, bought: {} },
+    backupAt: 0,
     day: localDayKey(today),
     lastSeen: now,
     settings: { sound: true, volume: 0.5, unit: 'alpha', effects: true, damageText: 'all', skipSummon: false, cutscene: true, autoFever: true },
@@ -256,6 +259,7 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
   const shop = record(s.shop);
   const buffs = record(s.buffs);
   const monthly = record(s.monthly);
+  const market = record(s.market);
   const pity = record(s.pity);
   const worn = record(s.worn);
   // v4의 기념비 기록이 v5에서 최초 보상 기록이 되었다.
@@ -384,6 +388,9 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
     },
     buffs: { speed3: num(buffs.speed3, 0), forge2: num(buffs.forge2, 0) },
     monthly: { until: num(monthly.until, 0), last: str(monthly.last, '') },
+    // 지난 장터의 나무 궤는 접속 직후 rollDay가 여의주로 바꿔 준다.
+    market: typeof market.key === 'string' ? { key: market.key, crates: Math.floor(num(market.crates, 0)), bought: numbers(market.bought) } : base.market,
+    backupAt: num(s.backupAt, 0),
     day: str(s.day, base.day),
     lastSeen: num(s.lastSeen, base.lastSeen),
     settings: {

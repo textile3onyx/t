@@ -603,13 +603,17 @@ export class BattleRenderer {
     const near = (other: FloatText, at: number) => {
       const wide = textWidth(other.text, this.scale(other.size), other.color) / 2 / this.px;
       const tall = Math.max(line, (13 * this.scale(other.size)) / this.px);
-      return Math.abs(other.x - cx) < (half + wide) * 0.8 && Math.abs(other.y - at) < tall * 0.85;
+      return Math.abs(other.x - cx) < (half + wide) * (display ? 1 : 0.8) && Math.abs(other.y - at) < tall * 0.85;
     };
     if (display) {
-      // 방금 뜬 문구와 겹치면 한 줄 위로 올린다. 위쪽이 막히면 아래로 내린다.
-      for (const other of this.texts) if ((other.display || other.pop) && other.t <= 0.45 && near(other, cy)) cy = other.y - line >= roof ? other.y - line : other.y + line;
-      // 이미 읽을 만큼 떠 있던 글자는 새 문구에 자리를 내준다.
-      this.texts = this.texts.filter((other) => other.t <= 0.45 || !near(other, cy));
+      // 방금 뜬 문구와 겹치지 않는 가장 가까운 줄에 앉는다. 같은 말이 곁에 이미 떠 있으면 되풀이하지 않는다.
+      const fresh = this.texts.filter((other) => (other.display || other.pop) && other.t <= 0.45);
+      if (fresh.some((other) => other.text === text && near(other, other.y) && Math.abs(other.y - cy) < line * 2)) return;
+      const base = cy;
+      const free = [0, -1, 1, -2, 2, -3, 3].find((n) => base + n * line >= roof && !fresh.some((other) => near(other, base + n * line)));
+      if (free !== undefined) cy = base + free * line;
+      // 이미 읽을 만큼 떠 있던 글자와, 자리가 모자랄 때의 옛 글자는 새 문구에 자리를 내준다.
+      this.texts = this.texts.filter((other) => !near(other, cy));
     } else {
       // 숫자는 빈 줄을 찾아 앉는다. 자리가 없으면 새 숫자가 옛 숫자를 밀어내되, 일반 피해가 치명타를 지우지는 않는다.
       const base = cy;

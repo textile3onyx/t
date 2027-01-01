@@ -2,11 +2,13 @@ import { RAID } from '@/data/guild';
 import { FastForward, Flag, SkipForward, Skull, Timer } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Broadcast } from '../chat/Broadcast';
+import { ElementName } from '../hero/heroBits';
 import { useFormat } from '../ui/bits';
 import { DamageMeterPanel } from './DamageMeterPanel';
 import { FeverGauge } from './FeverGauge';
 import { BOSS_TIER, bossTier, stageLabel, themeOf, wavesFor } from '@/data/stages';
 import { battleController } from '@/engine/battleController';
+import { bossInfo } from '@/engine/recommend';
 import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
@@ -32,6 +34,12 @@ function SpeedButton() {
   );
 }
 
+/** 지금 스테이지 보스의 약점 속성 */
+function Weakness() {
+  const stage = useGame((s) => s.stage);
+  return <span className="shrink-0 text-xs leading-none font-bold text-bone-dim [text-shadow:0_1px_3px_#000]">약점 <ElementName id={bossInfo(stage).weak} /></span>;
+}
+
 function StageHud() {
   const stage = useGame((s) => s.stage);
   const waves = useGame((s) => s.waves);
@@ -49,10 +57,13 @@ function StageHud() {
           <span className="text-[19px]">{stageLabel(stage)}</span>
           <span className="truncate text-[13px] text-bone-dim">{themeOf(stage).name}</span>
         </p>
-        <div className="mt-2 flex w-[132px] gap-[3px]" role="progressbar" aria-label="웨이브" aria-valuenow={waves} aria-valuemin={0} aria-valuemax={need}>
-          {Array.from({ length: need }, (_, i) => (
-            <span key={i} className={`h-1.5 flex-1 ${i < waves ? 'bg-ember shadow-[inset_0_-2px_0_rgba(120,30,0,0.5)]' : 'bg-black/60'}`} />
-          ))}
+        <div className="mt-2 flex items-center gap-2">
+          <div className="flex max-w-[132px] min-w-0 flex-1 gap-[3px]" role="progressbar" aria-label="웨이브" aria-valuenow={waves} aria-valuemin={0} aria-valuemax={need}>
+            {Array.from({ length: need }, (_, i) => (
+              <span key={i} className={`h-1.5 flex-1 ${i < waves ? 'bg-ember shadow-[inset_0_-2px_0_rgba(120,30,0,0.5)]' : 'bg-black/60'}`} />
+            ))}
+          </div>
+          {retry && <Weakness />}
         </div>
       </div>
       <button
@@ -86,6 +97,7 @@ function BossHud() {
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/65" role="progressbar" aria-label={raid ? '남은 시간' : '적 체력'} aria-valuenow={Math.round(gauge * 100)} aria-valuemin={0} aria-valuemax={100}>
             <div className={`h-full rounded-full transition-[width] duration-150 ${raid ? 'bg-gold' : 'bg-[#ea5440]'}`} style={{ width: `${gauge * 100}%` }} />
           </div>
+          {!special && <Weakness />}
           <span className={`flex w-12 shrink-0 items-center gap-1 text-[13px] leading-none font-bold ${hud.timeLeft <= 10 ? 'text-blood' : 'text-bone'}`}>
             <Timer size={13} aria-hidden="true" />
             {hud.timeLeft.toFixed(1)}

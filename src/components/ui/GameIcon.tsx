@@ -11,7 +11,7 @@ const INK = '#07090f';
 const SHEET_ICON: Partial<Record<CurrencyIcon, CellId>> = {
   box: 'bundle', gold: 'coin', dia: 'orb',
   ticket: 'itemTicket', stone: 'itemStone', scroll: 'itemScroll', memory: 'itemMemory', key: 'itemKey', exp: 'itemExp',
-  haste: 'itemHaste', guildCoin: 'itemGuildCoin', pickup: 'itemPickup', duel: 'itemDuel', essence: 'itemEssence', mileage: 'itemMileage',
+  haste: 'itemHaste', guildCoin: 'itemGuildCoin', pickup: 'itemPickup', duel: 'itemDuel', essence: 'itemEssence', mileage: 'itemMileage', crate: 'itemChest',
   pickSR: 'itemPickSR', pickSSR: 'itemPickSSR', pickUR: 'itemPickUR',
 };
 
@@ -51,6 +51,15 @@ const ART: Record<CurrencyIcon, React.ReactNode> = {
       <path d="M4 15.500a9 9 0 0 0 16 0c-3 2.500-13 2.500-16 0Z" fill="#8c0f2e" stroke="none" />
       <path d="M12 7c2.500 1.500 3.500 3.200 2.200 5-1 1.300-3.400 1-3.400 2.600 0 .8.700 1.300 1.400 1.400-2.300.300-3.700-1-3.500-2.900.2-1.700 2.300-2 2.700-3.500.2-.9 0-1.700.6-2.600Z" fill="#ffc940" stroke="none" />
       <circle cx="8.300" cy="7.800" r="1.900" fill="#ffe0e8" stroke="none" />
+    </>
+  ),
+  crate: (
+    <>
+      <path d="M3 10.500C3 6.500 5 4.500 8 4.500h8c3 0 5 2 5 6v9H3Z" fill="#8a4f2c" />
+      <path d="M3 10.500h18v3H3Z" fill="#d4a24c" />
+      <path d="M5.500 4.900v14.600M18.500 4.900v14.600" stroke="#d4a24c" strokeWidth="2.200" />
+      <path d="M10 10h4v5h-4Z" fill="#ffc940" />
+      <path d="M12 11.800v1.600" strokeWidth="1.500" />
     </>
   ),
   box: (

@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { configureSound, play } from '@/core/sound';
 import { bondLevels, BONDS } from '@/data/bonds';
+import { CRATE_DIA } from '@/data/market';
 import { FRAME_MAP, TITLE_MAP } from '@/data/profile';
 import { RELIC_MAP } from '@/data/relics';
 import { cpTierIndex } from '@/data/tiers';
 import { partyOf } from '@/engine/stats';
 import { buffOn, offlineReward, useGame } from '@/store/gameStore';
-import { flushSave } from '@/store/storage';
+import { flushSave, watchReplace } from '@/store/storage';
 import { useUi } from '@/store/uiStore';
 import { helpNews } from './useWorldChat';
 
@@ -18,6 +19,7 @@ export function useGameClock(): void {
   const volume = useGame((s) => s.settings.volume);
 
   useEffect(() => configureSound(sound, volume), [sound, volume]);
+  useEffect(watchReplace, []);
 
   // 화로 승급은 어느 탭에 있든 시간이 되면 끝난다.
   useEffect(() => {
@@ -102,7 +104,10 @@ export function useGameClock(): void {
       if (sec > 0) useGame.getState().addOnline(Math.min(sec, (HEARTBEAT / 1000) * 2));
     };
     const roll = () => {
-      if (useGame.getState().rollDay()) useUi.getState().toast('지난번에 못 받은 접속·처치 보상을 넣었습니다.', 'good');
+      const { late, crates } = useGame.getState().rollDay();
+      const { toast } = useUi.getState();
+      if (late) toast('지난번에 못 받은 접속·처치 보상을 넣었습니다.', 'good');
+      if (crates > 0) toast(`장터가 자리를 옮겼습니다. 남은 나무 궤 ${crates}개를 여의주 ${crates * CRATE_DIA}개로 바꿨습니다.`, 'good');
     };
     const resume = () => {
       mark = performance.now();

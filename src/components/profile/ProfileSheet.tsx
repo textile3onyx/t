@@ -161,7 +161,7 @@ export function ProfileSheet() {
         <Shirt size={20} className="text-gold" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold">외형 도감 · 형상변환</span>
-          <span className="block text-[13px] text-bone-dim">{skins}/{ALL_SKINS.length}종 수집 · 무기, 탈·관모, 도포의 모습을 고릅니다</span>
+          <span className="block text-[13px] text-bone-dim">{skins}/{ALL_SKINS.length}종 수집 · 겉모습만 바꿉니다</span>
         </span>
         <ChevronRight size={18} className="text-bone-mute" aria-hidden="true" />
       </button>

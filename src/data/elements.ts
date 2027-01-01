@@ -71,9 +71,17 @@ const STRONG_AGAINST: Record<ElementId, ElementId> = {
   dark: 'light',
 };
 
-/** 상성 배율. 화염→대지→냉기→화염 순환, 번개와 심연은 서로에게 강하다. */
+/** 강한 속성으로 때릴 때와 약한 속성으로 때릴 때의 피해 배율 */
+export const ELEMENT_EDGE = { strong: 1.25, weak: 0.85 } as const;
+
+/** 상성 배율. 업화→청목→빙옥→업화 순환, 벽력과 야차는 서로에게 강하다. */
 export function elementMultiplier(attacker: ElementId, defender: ElementId): number {
-  if (STRONG_AGAINST[attacker] === defender) return 1.25;
-  if (STRONG_AGAINST[defender] === attacker) return 0.85;
+  if (STRONG_AGAINST[attacker] === defender) return ELEMENT_EDGE.strong;
+  if (STRONG_AGAINST[defender] === attacker) return ELEMENT_EDGE.weak;
   return 1;
+}
+
+/** 이 속성의 약점. 이 속성으로 때리면 피해가 1.25배다. */
+export function weaknessOf(target: ElementId): ElementId {
+  return ELEMENT_IDS.find((id) => STRONG_AGAINST[id] === target) ?? target;
 }

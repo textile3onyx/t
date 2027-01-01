@@ -67,7 +67,7 @@ function Upgrade() {
         onClick={() => {
           const ok = startAnvil();
           play(ok ? 'hammer' : 'error');
-          if (ok) useUi.getState().toast('화로 승급을 시작했습니다. 그동안에도 벼릴 수 있습니다.', 'good');
+          if (ok) useUi.getState().toast('화로 승급을 시작했습니다. 그동안에도 제작할 수 있습니다.', 'good');
         }}
       >
         {!a.full ? '보따리를 더 열어 경험치를 채우세요' : gold < a.gold ? '엽전이 부족합니다' : '승급 시작'}

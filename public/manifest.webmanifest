@@ -1,0 +1,17 @@
+{
+  "name": "도깨비 대장간 키우기",
+  "short_name": "도깨비 대장간",
+  "description": "도깨비와 퇴마사 다섯을 아홉 칸 진형에 세우고 신기를 만들어 요괴를 물리치는 세로형 방치 RPG.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080c1a",
+  "theme_color": "#080c1a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

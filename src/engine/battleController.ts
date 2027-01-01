@@ -1,3 +1,4 @@
+import { ELEMENTS } from '../data/elements';
 import { FEVER } from '../data/fever';
 import type { ThemeId } from '../data/stages';
 import { BOSS_TIER, bossTier, stageLabel, themeOf, wavesFor } from '../data/stages';
@@ -12,6 +13,7 @@ import {
 import { partyUnits, stageBoss, stageWave } from './encounterBuilder';
 import { raidScore } from './guild';
 import { DamageMeter } from './meter';
+import { bossInfo } from './recommend';
 import { partyOf, type Party } from './stats';
 
 export interface SpecialBattle {
@@ -142,7 +144,7 @@ class BattleController {
     this.endIn = 0;
     this.renderer?.reset();
     const boss = living(this.battle, 1)[0];
-    this.renderer?.showBanner(boss?.init.name ?? '보스', `${stageLabel(s.stage)} ${BOSS_TIER[bossTier(s.stage)].name}`, '#ff8f70');
+    this.renderer?.showBanner(boss?.init.name ?? '보스', `${stageLabel(s.stage)} ${BOSS_TIER[bossTier(s.stage)].name} · 약점 ${ELEMENTS[bossInfo(s.stage).weak].name}`, '#ff8f70');
     play('boss');
     s.bossChallenged();
     this.pushHud();
@@ -209,7 +211,12 @@ class BattleController {
         s.setAutoBoss(false);
         play('lose');
         const helped = s.bossLost();
-        useUi.getState().toast(helped ? '보스전 패배. [특가]에 보급 수레가 도착했습니다.' : '보스전 패배. 사냥을 반복합니다. 강해지면 다시 도전하세요.', 'bad');
+        // 함께 세울 동료가 있으면 편성을 바꿔 볼 길을 알려 준다.
+        const allies = Object.keys(s.heroes).length > 1 && s.unlocked.includes('slot2');
+        useUi.getState().toast(
+          helped ? '보스전 패배. [특가]에 보급 수레가 도착했습니다.'
+            : allies ? `보스전 패배. 약점은 ${ELEMENTS[bossInfo(this.stage).weak].name}입니다. 편성에서 추천을 받아 보세요.`
+              : '보스전 패배. 사냥을 반복합니다. 강해지면 다시 도전하세요.', 'bad');
         this.startStage();
       }
       return;

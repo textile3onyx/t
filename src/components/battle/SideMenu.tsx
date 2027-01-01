@@ -6,7 +6,7 @@ import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import type { DamageTextMode } from '@/store/types';
 import { useUi, type SheetId } from '@/store/uiStore';
-import { OnlineIcon } from '../event/OnlineIcon';
+import { EventIcon } from '../event/EventIcon';
 import { OfferIcon } from '../offer/OfferIcon';
 import { RedDot } from '../ui/bits';
 
@@ -106,7 +106,7 @@ function Options() {
   );
 }
 
-/** 전투 화면 오른쪽: DPS와 절전만 늘 보이고, 나머지 토글은 [옵션]을 눌러야 옆으로 펼쳐진다. 맨 아래에 접속 보상 이벤트가 붙는다. */
+/** 전투 화면 오른쪽: DPS와 절전만 늘 보이고, 나머지 토글은 [옵션]을 눌러야 옆으로 펼쳐진다. 맨 아래에 이벤트가 붙는다. */
 export function QuickToggles() {
   const open = useUi((s) => s.optionsOpen);
   const meter = useUi((s) => s.meterOn);
@@ -154,7 +154,7 @@ export function QuickToggles() {
           절전
         </button>
       </div>
-      <OnlineIcon />
+      <EventIcon />
     </div>
   );
 }

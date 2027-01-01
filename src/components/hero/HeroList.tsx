@@ -1,3 +1,4 @@
+import { ChevronsUp } from 'lucide-react';
 import { useMemo } from 'react';
 import { BOND_MAX, BOND_SCALE, BONDS, bondState, type BondDef } from '@/data/bonds';
 import { ELEMENTS } from '@/data/elements';
@@ -9,7 +10,9 @@ import { useHeroName } from '@/hooks/useHeroName';
 import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import type { SaveState } from '@/store/types';
+import { useUi } from '@/store/uiStore';
 import { modsText, modText } from './heroBits';
+import { Button } from '../ui/Button';
 import { HeroPortrait } from '../ui/HeroPortrait';
 import { Bar, Stars } from '../ui/bits';
 
@@ -67,8 +70,21 @@ export function HeroGrid({ onDetail }: { onDetail: (id: string) => void }) {
   const deck = useGame((s) => s.presets.stage.heroes);
   const totals = useMemo(() => totalText(collectionMods(heroes)), [heroes]);
   const { owned, missing } = useMemo(() => sortHeroes(heroes, deck), [heroes, deck]);
+  const ready = owned.filter((h) => heroes[h.id] && canPromote(h.rarity, heroes[h.id]!)).length;
   return (
     <>
+      {ready > 0 && (
+        <Button
+          variant="primary" className="mb-2 w-full" sfx={null}
+          onClick={() => {
+            const stars = useGame.getState().promoteAll();
+            play('rare');
+            useUi.getState().toast(`동료 ${ready}명의 별을 모두 ${stars}개 올렸습니다.`, 'good');
+          }}
+        >
+          <ChevronsUp size={17} aria-hidden="true" />모두 승급 ({ready}명)
+        </Button>
+      )}
       <p className="text-[13px] leading-relaxed text-patina">{totals}</p>
       <p className="text-[13px] text-bone-mute">보유한 모든 영웅의 효과가 출격 여부와 상관없이 더해집니다.</p>
       <div className="mt-2 grid grid-cols-4 gap-2">

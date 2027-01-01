@@ -1,12 +1,13 @@
-import { ArrowLeftRight, Copy, Info, Lock, LogOut, Pin, Plus, Trophy, WandSparkles } from 'lucide-react';
+import { ArrowLeftRight, Copy, Info, Lock, LogOut, Pin, Plus, Swords, Trophy, WandSparkles } from 'lucide-react';
 import { useState } from 'react';
-import { ELEMENTS } from '@/data/elements';
+import { ELEMENT_EDGE, ELEMENTS } from '@/data/elements';
 import { openSlots, slotFeature } from '@/data/features';
 import { HEROES, LEADER_ID, RARITIES, RARITY } from '@/data/heroes';
 import { RELIC_MAP, RELIC_SLOTS, relicMods, RELICS } from '@/data/relics';
-import { stageLabel } from '@/data/stages';
+import { BOSS_TIER, bossTier, stageLabel } from '@/data/stages';
 import { aggroShares, columnDef, COLUMNS, rowOf } from '@/engine/formation';
 import { slotAtCell, type PresetResult } from '@/engine/presetOps';
+import { adviceText, bossInfo, recommend } from '@/engine/recommend';
 import { partyOf } from '@/engine/stats';
 import { play } from '@/core/sound';
 import { lockedToast } from '@/hooks/navigate';
@@ -14,7 +15,7 @@ import { useHeroName } from '@/hooks/useHeroName';
 import { useGame } from '@/store/gameStore';
 import { PRESET_IDS, PRESET_NAME, SLOT_COUNT, type PresetId } from '@/store/types';
 import { useUi } from '@/store/uiStore';
-import { ClassMark, modsText } from './heroBits';
+import { ClassMark, ElementName, modsText } from './heroBits';
 import { HeroSheet } from './HeroSheet';
 import { RelicBadge, RelicPicker, RelicVault } from '../relic/RelicSheet';
 import { Button } from '../ui/Button';
@@ -119,16 +120,17 @@ export function PartyView() {
             options={PRESET_IDS.map((id) => ({ value: id, label: PRESET_NAME[id] }))}
           />
         )}
-        <div className="flex min-h-7 items-center gap-1.5">
-          <div className="no-bar flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
-            {party.synergies.length === 0 && <span className="text-[13px] text-bone-mute">같은 속성 2명부터 시너지가 켜집니다</span>}
+        {presetId === 'stage' && <NextBoss />}
+        <div className="flex min-h-7 items-start gap-1.5">
+          <div className="flex min-w-0 flex-1 flex-wrap gap-1">
+            {party.synergies.length === 0 && <span className="py-1 text-[13px] leading-tight text-bone-mute">같은 속성 2명부터 시너지가 켜집니다</span>}
             {party.synergies.map((s) => (
-              <span key={s.id} title={modsText(s.mods)} className="shrink-0 rounded-md bg-soot-800 px-2 py-1 text-xs font-semibold">
+              <span key={s.id} className="rounded-md bg-soot-800 px-2 py-1 text-xs font-semibold">
                 <b style={{ color: s.color }}>{s.name} {s.count}</b> <span className="text-bone-dim">{modsText(s.mods)}</span>
               </span>
             ))}
           </div>
-          <span className="shrink-0 text-[13px] font-extrabold text-[#ffdca8]">CP <Num value={party.cp} /></span>
+          <span className="shrink-0 py-1 text-[13px] leading-tight font-extrabold text-[#ffdca8]">CP <Num value={party.cp} /></span>
         </div>
 
         <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
@@ -207,10 +209,11 @@ export function PartyView() {
           )}
         </div>
 
-        <p className="mt-1 flex items-center gap-1.5 text-[13px] text-bone-dim">
+        {/* 다섯 자리가 모두 열려 차 있으면 알릴 것이 없다. */}
+        {(nextSlot || members.length < open) && <p className="mt-1 flex items-center gap-1.5 text-[13px] text-bone-dim">
           출격 <b className={members.length < open ? 'text-ember' : 'text-bone'}>{members.length}/{open}</b>
           {nextSlot && <span className="flex min-w-0 items-center gap-1 text-bone-mute"><Lock size={12} className="shrink-0" aria-hidden="true" /><span className="truncate">{open + 1}번: {stageLabel(nextSlot.stage)} 클리어 또는 임무 #{nextSlot.guide}</span></span>}
-        </p>
+        </p>}
 
         <Segmented
           className="mt-2"
@@ -224,7 +227,7 @@ export function PartyView() {
           ]}
         />
 
-        {view === 'heroes' && <Roster preset={preset.heroes} picked={pickedHero} onTap={tapHero} />}
+        {view === 'heroes' && <Roster preset={preset.heroes} boss={presetId === 'stage'} picked={pickedHero} onTap={tapHero} />}
         {view === 'slots' && <SlotOrder presetId={presetId} />}
         {view === 'relics' && (
           <div className="mt-2 space-y-1.5">
@@ -261,9 +264,33 @@ function RelicEffect({ id }: { id: string }) {
   return <>Lv.{level} · {modsText(relicMods(id, level))}</>;
 }
 
-function Roster({ preset, picked, onTap }: { preset: (string | null)[]; picked: string | null; onTap: (id: string) => void }) {
+/** 지금 막고 있는 보스와 그 약점. 추천 편성은 모의전으로 가장 잘 싸우는 조합을 찾는다. */
+function NextBoss() {
+  const stage = useGame((s) => s.stage);
+  const allies = useGame((s) => Object.keys(s.heroes).length > 1);
+  const { name, weak } = bossInfo(stage);
+  const advise = () => {
+    const s = useGame.getState();
+    const a = recommend(s);
+    if (a.changed) s.setPreset('stage', a.preset);
+    play(a.changed ? 'equip' : 'tap');
+    useUi.getState().toast(adviceText(a), a.changed ? 'good' : 'info');
+  };
+  return (
+    <section aria-label="다음 보스" className="mb-2 flex items-center gap-2 oriental-card py-2 pr-2 pl-3">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm leading-tight font-bold"><span className="text-bone-dim">{stageLabel(stage)} {BOSS_TIER[bossTier(stage)].name}</span> {name}</p>
+        <p className="mt-0.5 text-[13px] leading-tight text-bone-dim">약점 <ElementName id={weak} /> · 피해 ×{ELEMENT_EDGE.strong}</p>
+      </div>
+      <Button size="sm" className="shrink-0" sfx={null} disabled={!allies} onClick={advise}><Swords size={15} aria-hidden="true" />추천 편성</Button>
+    </section>
+  );
+}
+
+function Roster({ preset, boss, picked, onTap }: { preset: (string | null)[]; boss: boolean; picked: string | null; onTap: (id: string) => void }) {
   const heroes = useGame((s) => s.heroes);
   const nameOf = useHeroName();
+  const weak = useGame((s) => (boss ? bossInfo(s.stage).weak : null));
   const list = HEROES.filter((h) => heroes[h.id]).sort(
     (a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity) || (heroes[b.id]?.star ?? 0) - (heroes[a.id]?.star ?? 0),
   );
@@ -276,14 +303,16 @@ function Roster({ preset, picked, onTap }: { preset: (string | null)[]; picked: 
             key={h.id}
             type="button"
             aria-pressed={picked === h.id}
-            aria-label={`${nameOf(h.id)}${slot >= 0 ? `, ${slot + 1}번 슬롯 출격 중` : ''}`}
+            aria-label={`${nameOf(h.id)}${h.element === weak ? ', 보스의 약점 속성' : ''}${slot >= 0 ? `, ${slot + 1}번 슬롯 출격 중` : ''}`}
             onClick={() => onTap(h.id)}
             className={`flex flex-col items-center gap-1 rounded-xl px-0.5 py-1.5 ${picked === h.id ? 'bg-soot-600' : 'bg-soot-850 hover:bg-soot-800'}`}
           >
             <span className="relative">
               <HeroPortrait id={h.id} className="size-14" />
               <span className="absolute right-0.5 bottom-0.5"><ClassMark id={h.id} size={12} /></span>
-              <span className="absolute top-1 left-1 size-2.5 rounded-full ring-2 ring-soot-950" style={{ background: ELEMENTS[h.element].color }} />
+              {h.element === weak
+                ? <span className="absolute top-0.5 left-0.5 rounded bg-soot-950/90 px-1 text-[11px] leading-4 font-extrabold" style={{ color: ELEMENTS[h.element].color }}>약점</span>
+                : <span className="absolute top-1 left-1 size-2.5 rounded-full ring-2 ring-soot-950" style={{ background: ELEMENTS[h.element].color }} />}
               {slot >= 0 && <span className="absolute -top-1 -right-1 rounded-full bg-ember-deep px-1.5 text-[11px] leading-[18px] font-extrabold text-white">{slot + 1}</span>}
             </span>
             <span className="max-w-full text-center text-xs leading-tight font-semibold break-all">{nameOf(h.id)}</span>

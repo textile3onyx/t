@@ -3,6 +3,7 @@ import { LEADER_ID } from '@/data/heroes';
 import { play } from '@/core/sound';
 import { useGame } from '@/store/gameStore';
 import { Button } from '../ui/Button';
+import { BackupLoad } from '../modals/BackupPanel';
 import { HeroArt } from '../ui/HeroPortrait';
 import { useDialog } from '../ui/useDialog';
 import { NameField } from './NameField';
@@ -45,6 +46,7 @@ function Ceremony({ sworn, onSworn }: { sworn: string | null; onSworn: (name: st
   const veteran = useGame((s) => s.stage > 1 || s.guide.index > 0);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const { id, panel } = useDialog(() => undefined, false);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,6 +87,9 @@ function Ceremony({ sworn, onSworn }: { sworn: string | null; onSworn: (name: st
             </p>
             <NameField value={name} error={error} onChange={(v) => { setName(v); setError(null); }} />
             <Button type="submit" size="lg" variant="primary" sfx={null} className="mt-2 w-full" disabled={name.length === 0}>이름 새기기</Button>
+            {loading
+              ? <div className="mt-4 oriental-card p-3.5"><BackupLoad fresh={!veteran} /></div>
+              : <button type="button" onClick={() => { play('tap'); setLoading(true); }} className="mt-2 h-11 w-full rounded-lg text-sm font-semibold text-bone-dim hover:bg-soot-800 hover:text-bone">백업 코드로 이어 하기</button>}
           </form>
         )}
       </div>

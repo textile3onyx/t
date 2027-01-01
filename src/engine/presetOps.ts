@@ -75,18 +75,23 @@ export function removeSlot(preset: Preset, slot: number): PresetResult {
   return ok(p);
 }
 
-/**
- * 가장 강한 동료로 열린 슬롯을 채우고 직업별 추천 열에 세운다.
- * 이미 나가 있는 동료는 쓰던 슬롯(장비)을 그대로 쓴다.
- */
+/** 장비와 진형을 뺀 영웅 자신의 힘. 누구를 세울지 줄 세우는 데만 쓴다. */
+export function heroStrength(id: string, star: number): number {
+  const h = getHero(id);
+  return RARITY[h.rarity].power * (STAR_POWER[starIndex(star)] ?? 1) * (h.atk + h.hp + h.def);
+}
+
+/** 가장 강한 동료로 열린 슬롯을 채우고 직업별 추천 열에 세운다. */
 export function autoArrange(preset: Preset, owned: SaveState['heroes'], open: number): Preset {
+  const ranked = Object.keys(owned).filter((id) => id !== LEADER_ID)
+    .sort((a, b) => heroStrength(b, owned[b]?.star ?? 1) - heroStrength(a, owned[a]?.star ?? 1));
+  return arrange(preset, ranked.slice(0, open - 1), open);
+}
+
+/** 고른 동료를 열린 슬롯에 넣고 직업별 추천 열에 세운다. 이미 나가 있는 동료는 쓰던 슬롯(장비)을 그대로 쓴다. */
+export function arrange(preset: Preset, picks: readonly string[], open: number): Preset {
   const p = clone(preset);
-  const strength = (id: string) => {
-    const h = getHero(id);
-    return RARITY[h.rarity].power * (STAR_POWER[starIndex(owned[id]?.star ?? 1)] ?? 1) * (h.atk + h.hp + h.def);
-  };
-  const ranked = Object.keys(owned).filter((id) => id !== LEADER_ID).sort((a, b) => strength(b) - strength(a));
-  const chosen = new Set([LEADER_ID, ...ranked.slice(0, open - 1)]);
+  const chosen = new Set([LEADER_ID, ...picks]);
   p.heroes = p.heroes.map((id, i) => (i < open && id && chosen.has(id) ? id : null));
   for (const id of chosen) {
     if (p.heroes.includes(id)) continue;

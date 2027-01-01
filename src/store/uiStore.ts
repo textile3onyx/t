@@ -88,8 +88,8 @@ export interface UiState {
   peek: PeekUser | null;
   /** 띄워 둔 특가와, 광고를 보고 받는 중인 특가 */
   offer: string | null;
-  /** 접속 보상 이벤트 창 */
-  online: boolean;
+  /** 이벤트 창에서 보고 있는 화면. null이면 닫혀 있다 */
+  event: 'market' | 'online' | null;
   ad: string | null;
   /** 방금 승격한 전투력 휘장 번호 */
   tierUp: number | null;
@@ -129,7 +129,7 @@ export const useUi = create<UiState>()((set) => ({
   chat: null,
   peek: null,
   offer: null,
-  online: false,
+  event: null,
   ad: null,
   tierUp: null,
   touring: false,

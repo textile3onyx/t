@@ -13,6 +13,7 @@ import {
 } from '../data/quests';
 import { RAID } from '../data/guild';
 import { RANKS } from '../data/ranks';
+import { cratesToday, goodsOf, marketAt, type Good } from '../data/market';
 import { RELIC_MAP, RELIC_OVERFLOW, RELICS } from '../data/relics';
 import type { Reward } from '../data/rewards';
 import { killGold } from '../data/stages';
@@ -32,12 +33,17 @@ export function addCounts(a: Counts, b: Counts): Counts {
   return out;
 }
 
-/** 행동 하나를 누적·일일·주간 장부에 함께 적는다. */
-export function bump(s: Pick<SaveState, 'counters' | 'daily' | 'weekly'>, add: Counts): Pick<SaveState, 'counters' | 'daily' | 'weekly'> {
+type Ledgers = Pick<SaveState, 'counters' | 'daily' | 'weekly' | 'market'>;
+
+/** 행동 하나를 누적·일일·주간 장부에 함께 적는다. 오늘의 횟수가 나무 궤 한 칸을 채우면 그만큼 모인다. */
+export function bump(s: Ledgers, add: Counts): Ledgers {
+  const today = addCounts(s.daily.counts, add);
+  const crates = cratesToday(today) - cratesToday(s.daily.counts);
   return {
     counters: addCounts(s.counters, add),
-    daily: { ...s.daily, counts: addCounts(s.daily.counts, add) },
+    daily: { ...s.daily, counts: today },
     weekly: { ...s.weekly, counts: addCounts(s.weekly.counts, add) },
+    market: crates > 0 ? { ...s.market, crates: s.market.crates + crates } : s.market,
   };
 }
 
@@ -178,6 +184,23 @@ export function trackDue(daily: Tally, id: TrackId): number[] {
 }
 /** 오늘 치를 모두 받았는지 */
 export const trackDone = (daily: Tally, id: TrackId): boolean => TRACKS[id].steps.every((_, i) => daily.claimed.includes(trackKey(id, i)));
+
+// ── 도깨비 장터 ─────────────────────────────────────────────
+/** 아직 바꿀 수 있는 물건. 잠긴 기능의 물건과 이미 가진 칭호는 빼고, 횟수를 다 쓴 것도 뺀다. */
+export function openGoods(s: Pick<SaveState, 'market' | 'unlocked' | 'profile'>, now = new Date()): Good[] {
+  return goodsOf(marketAt(now)).filter((g) =>
+    (!g.need || s.unlocked.includes(g.need)) && (s.market.bought[g.id] ?? 0) < g.limit && !(g.title && s.profile.earned.includes(g.title)));
+}
+
+const LAST_CALL_MS = 2 * 86_400_000;
+/** 남은 물건 가운데 무엇이든 바꿀 만큼 모였을 때, 그리고 걷히기 이틀 전부터는 하나라도 바꿀 수 있을 때 켠다. 늘 켜져 있는 점은 아무도 보지 않는다. */
+export function marketAlert(s: SaveState, now = new Date()): boolean {
+  if (!isOpen(s, 'menu')) return false;
+  const prices = openGoods(s, now).map((g) => g.price);
+  if (prices.length === 0) return false;
+  const last = marketAt(now).end - now.getTime() < LAST_CALL_MS;
+  return s.market.crates >= (last ? Math.min(...prices) : Math.max(...prices));
+}
 
 export const attendReady = (s: SaveState, today = localDayKey()): boolean => s.attendance.last !== today;
 export const supplyReady = (s: SaveState, today = localDayKey()): boolean => s.attendance.supply !== today;

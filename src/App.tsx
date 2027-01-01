@@ -14,7 +14,7 @@ import { RankSheet } from './components/homework/RankSheet';
 import { OathModal } from './components/profile/OathModal';
 import { ProfileSheet } from './components/profile/ProfileSheet';
 import { OfferPopup } from './components/offer/OfferPopup';
-import { OnlineEvent } from './components/event/OnlineEvent';
+import { EventSheet } from './components/event/EventSheet';
 import { PowerSave } from './components/PowerSave';
 import { RoadMap } from './components/RoadMap';
 import { SkinSheet } from './components/skin/SkinSheet';
@@ -112,7 +112,7 @@ export function App() {
             <NoticeSheet />
             <UnlockPopup />
             <OfferPopup />
-            <OnlineEvent />
+            <EventSheet />
           </>
         )}
         <GainPopup />

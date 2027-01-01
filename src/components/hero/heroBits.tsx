@@ -1,7 +1,8 @@
 import { CLASSES } from '@/data/classes';
-import { ELEMENTS } from '@/data/elements';
+import { ELEMENTS, type ElementId } from '@/data/elements';
 import { getHero, RARITY, type Rarity } from '@/data/heroes';
 import { MOD_LABEL, type ModKey, type Mods } from '@/data/mods';
+import { lighten } from '@/lib/color';
 import { formatPercent } from '@/lib/format';
 import { CLASS_ICON } from '../ui/iconMaps';
 
@@ -18,6 +19,12 @@ export function ClassMark({ id, size = 14 }: { id: string; size?: number }) {
       <Icon size={size} strokeWidth={2.4} aria-label={cls.name} />
     </span>
   );
+}
+
+/** 글 속에 섞어 쓰는 속성 이름. 짙은 바탕에서도 읽히도록 속성 색을 조금 밝힌다. */
+export function ElementName({ id }: { id: ElementId }) {
+  const el = ELEMENTS[id];
+  return <b style={{ color: lighten(el.color, 0.35) }}>{el.name}</b>;
 }
 
 export function TypeLine({ id }: { id: string }) {
