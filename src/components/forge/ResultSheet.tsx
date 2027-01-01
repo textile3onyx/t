@@ -33,9 +33,9 @@ export function ResultSheet({ run, count, onAgain, onStash, onClose }: { run: Fo
       }
     >
       <p className="text-sm">
-        <b>{run.opened.length}개</b>를 단조해 {kept > 0 ? <><b className="text-patina">{kept}개</b>를 보관함에 넣고 나머지는</> : '모두'} 분해했습니다.
+        <b>{run.opened.length}개</b>를 단조해 {kept === run.opened.length ? '모두 보관함에 넣었습니다.' : kept > 0 ? <><b className="text-patina">{kept}개</b>를 보관함에 넣고 나머지는 분해했습니다.</> : '모두 분해했습니다.'}
       </p>
-      <p className="mt-1 flex items-center gap-1 text-[13px] text-bone-dim"><GameIcon name="gold" size={14} /><b className="text-bone">+<Num value={run.gold} /></b></p>
+      {run.gold > 0 && <p className="mt-1 flex items-center gap-1 text-[13px] text-bone-dim"><GameIcon name="gold" size={14} /><b className="text-bone">+<Num value={run.gold} /></b></p>}
       {run.full && <p className="mt-2 rounded-lg bg-[#4a1a1c] px-3 py-2 text-[13px] text-[#ffd9d4]">보관함이 가득 차서 멈췄습니다. 쓰지 않는 장비를 분해해 주세요.</p>}
       <ul className="mt-3 grid grid-cols-6 gap-1.5">
         {rows.map(({ item, kept: keep }) => (

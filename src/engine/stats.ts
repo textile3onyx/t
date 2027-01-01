@@ -18,7 +18,7 @@ import { columnDef } from './formation';
 
 export type StatSource = Pick<
   SaveState,
-  'userLevel' | 'heroes' | 'presets' | 'gear' | 'growth' | 'tactics' | 'relics' | 'rank' | 'profile' | 'skins' | 'worn' | 'guild'
+  'userLevel' | 'heroes' | 'presets' | 'gear' | 'growth' | 'tactics' | 'relics' | 'rank' | 'profile' | 'skins' | 'guild'
 >;
 
 export interface UnitStats {
@@ -101,10 +101,10 @@ export function collectionMods(heroes: SaveState['heroes']): Mods {
   return out;
 }
 
-/** 1번 슬롯 장비의 외형. 형상변환을 고른 부위는 그쪽이 우선이다. */
-export function leaderLook(src: Pick<SaveState, 'gear' | 'worn'>): string {
+/** 1번 슬롯 장비의 외형 */
+export function leaderLook(src: Pick<SaveState, 'gear'>): string {
   const items = src.gear[0]?.items;
-  return lookKey(Object.fromEntries(SKIN_PARTS.map((p) => [p, src.worn[p] ?? skinOf(items?.[p])])));
+  return lookKey(Object.fromEntries(SKIN_PARTS.map((p) => [p, skinOf(items?.[p])])));
 }
 
 /** 도감 인연: 구성원을 모두 가진 묶음만 별 합계에 따라 효과를 낸다. */
@@ -266,7 +266,6 @@ export function partyOf(src: StatSource, presetId: PresetId): Party {
     hit.src.relics === src.relics &&
     hit.src.rank === src.rank &&
     hit.src.skins === src.skins &&
-    hit.src.worn === src.worn &&
     hit.src.guild.skills === src.guild.skills &&
     hit.src.profile.title === src.profile.title &&
     hit.src.profile.name === src.profile.name

@@ -15,7 +15,7 @@ import {
 import { RAID } from '../data/guild';
 import { RANKS } from '../data/ranks';
 import { cratesToday, goodsOf, marketAt, type Good } from '../data/market';
-import { RELIC_MAP, RELIC_OVERFLOW, RELICS } from '../data/relics';
+import { RELIC_MAP, RELIC_MAX, RELIC_OVERFLOW, RELIC_SLOTS, relicCost, RELICS } from '../data/relics';
 import type { Reward } from '../data/rewards';
 import { killGold } from '../data/stages';
 import { MILEAGE, SUMMON_COST_DIA, SUMMON_LEVEL_REWARDS, summonLevel } from '../data/summon';
@@ -239,6 +239,17 @@ export function seatFree(s: SaveState): boolean {
 /** 지금 승급할 수 있는 영웅이 있는지 */
 export const promotable = (s: SaveState): boolean => Object.entries(s.heroes).some(([id, h]) => canPromote(getHero(id).rarity, h));
 
+/** 스테이지·보스덱의 신물에 할 일이 있는지: 빈 칸에 낄 신물이 있거나, 낀 신물을 강화할 수 있다 */
+export function relicDue(s: Pick<SaveState, 'relics' | 'memory' | 'presets'>): boolean {
+  const worn = s.presets.stage.relics;
+  const used = worn.filter(Boolean).length;
+  if (used < RELIC_SLOTS && Object.keys(s.relics).length > used) return true;
+  return worn.some((id) => {
+    const level = id ? (s.relics[id] ?? 0) : 0;
+    return level > 0 && level < RELIC_MAX && s.memory >= relicCost(level);
+  });
+}
+
 // ── 빨간 점 ─────────────────────────────────────────────────
 export const ALERTS = {
   quest: (s: SaveState) => boardAlert(s, 'daily') || boardAlert(s, 'weekly') || trackDue(s.daily, 'hunt').length > 0,
@@ -249,7 +260,7 @@ export const ALERTS = {
     const a = anvilState(s);
     return s.pending !== null || s.stashNew > 0 || (a.working ? Date.now() >= s.anvilEnd : a.full && s.gold >= a.gold) || (s.box >= 10 && !s.autoForge.on);
   },
-  party: (s: SaveState) => seatFree(s) || promotable(s),
+  party: (s: SaveState) => seatFree(s) || promotable(s) || relicDue(s),
   growth: (s: SaveState) => {
     const g = GROWTH.atk;
     const h = GROWTH.hp;

@@ -167,9 +167,9 @@ const PART_ART: Record<PartId, string> = {
 
 const PART_CELL: Record<PartId, CellId> = { weapon: 'weapon', helmet: 'helmet', armor: 'armor', gloves: 'gloves', boots: 'boots', relic: 'relic' };
 
-/** 장비 부위 아이콘. 시트의 도트 아이콘을 쓰고, 등급 색은 바탕이 나타낸다. dye를 주면 그림까지 등급 색으로 물들인다. */
-export function PartIcon({ part, size = 26, color, dim, dye }: { part: PartId; size?: number | string; color: string; dim?: boolean; dye?: boolean }) {
-  const url = sheetUrl(PART_CELL[part], typeof size === 'number' ? size : 40, dye ? color : undefined);
+/** 장비 부위 아이콘. 시트의 도트 아이콘을 쓰고, 등급 색은 바탕이 나타낸다. */
+export function PartIcon({ part, size = 26, color, dim }: { part: PartId; size?: number | string; color: string; dim?: boolean }) {
+  const url = sheetUrl(PART_CELL[part], typeof size === 'number' ? size : 40);
   if (url) return <img src={url} alt="" className={`shrink-0 object-contain ${dim ? 'opacity-40 grayscale' : ''}`} style={{ width: size, height: size }} />;
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" className="shrink-0">

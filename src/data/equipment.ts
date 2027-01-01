@@ -30,7 +30,7 @@ export const PARTS: Record<PartId, PartDef> = {
   armor: { id: 'armor', name: '도포·갑주', nouns: [n('plate', '두정갑'), n('chain', '쇄자갑'), n('scale', '어린갑'), n('mantle', '용포', 3)], main: { def: 5, hp: 24 } },
   gloves: { id: 'gloves', name: '호완', nouns: [n('glove', '토시'), n('gauntlet', '철토시'), n('wrist', '비갑')], main: { atk: 5, def: 1 } },
   boots: { id: 'boots', name: '신발', nouns: [n('boots', '목화'), n('gaiter', '행전'), n('greave', '가죽신')], main: { hp: 42, def: 2 } },
-  relic: { id: 'relic', name: '신물', nouns: [n('neck', '염주'), n('shrine', '복주머니'), n('seal', '마패'), n('charm', '호부')], main: { atk: 4, hp: 26, def: 1 } },
+  relic: { id: 'relic', name: '보주', nouns: [n('neck', '염주'), n('shrine', '복주머니'), n('seal', '마패'), n('charm', '호부')], main: { atk: 4, hp: 26, def: 1 } },
 };
 
 /** 이름을 바꾸기 전 세이브에 남은 장비 이름 */
@@ -178,8 +178,8 @@ export const batchOf = (anvilLevel: number, want: number): number =>
   FORGE_BATCHES.reduce((best, b) => (b.level <= anvilLevel && b.count <= want ? b.count : best), 1);
 
 /** 장비 보관함의 칸 수 */
-export const STASH_MAX = 60;
-/** 이 등급(전설)부터는 자동으로 정리하거나 일괄 분해에 미리 고르지 않는다 */
+export const STASH_MAX = 200;
+/** 이 등급(전설)부터는 보관함이 차도 저절로 분해하지 않는다 */
 export const KEEP_GRADE = 4;
 
 /** 상자 1개를 열 때의 기본 경험치 */

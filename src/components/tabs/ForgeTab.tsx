@@ -19,7 +19,7 @@ import { CompareSheet } from '../forge/CompareSheet';
 import { EnhanceSheet } from '../forge/EnhanceSheet';
 import { EquipSheet } from '../forge/EquipSheet';
 import { EquipFace } from '../forge/equipView';
-import { ForgeHero, SkinButton } from '../forge/ForgeHero';
+import { ForgeHero } from '../forge/ForgeHero';
 import { HelpButton } from '../forge/HelpButton';
 import { ResultSheet } from '../forge/ResultSheet';
 import { StashSheet } from '../forge/StashSheet';
@@ -195,10 +195,7 @@ function AnvilTimer({ end, level, onOpen }: { end: number; level: number; onOpen
           즉시 완료<span className="flex items-center gap-0.5 text-[10px]"><GameIcon name="dia" size={11} />{cost.toLocaleString('en-US')}</span>
         </button>
       </div>
-      <div className="flex gap-1">
-        <HelpButton compact />
-        <SkinButton className="mt-1 hidden h-6 w-8 shrink-0 rounded-md bg-soot-600 [@media(max-height:700px)]:flex" />
-      </div>
+      <HelpButton compact />
     </div>
   );
 }
@@ -234,7 +231,7 @@ export function ForgeTab() {
     useForgeFx.getState().strike();
     timer.current = setTimeout(() => {
       setStriking(false);
-      // 한 개는 바로 비교해서 고르고, 여러 개는 남길 것만 보관함에 넣은 뒤 결과를 한 번에 보여 준다.
+      // 한 개는 바로 비교해서 고르고, 여러 개는 남길 등급을 보관함에 넣은 뒤 결과를 한 번에 보여 준다.
       const run = useGame.getState().forge(count, count > 1 ? 'store' : 'hand');
       if (!run) return;
       if (run.opened.length === 0) {
@@ -252,8 +249,7 @@ export function ForgeTab() {
 
   const row = anvilRow(level);
   const bestGrade = row.reduce((best, p, i) => (p > 0 ? i : best), 0);
-  const gradeName = GRADES[auto.grade]?.name ?? '';
-  const stopText = auto.cpOn && auto.gradeOn ? `전투력·${gradeName}` : auto.cpOn ? '전투력 상승' : auto.gradeOn ? `${gradeName} 이상` : '';
+  const keepText = auto.grade > 0 ? `${GRADES[auto.grade]?.name ?? ''} 이상` : auto.hold === 'ask' ? '모두 확인' : '모두 보관';
 
   return (
     <div className="scroll-y flex h-full flex-col px-3 pt-2 pb-2.5">
@@ -280,7 +276,7 @@ export function ForgeTab() {
       <div className="relative mt-auto flex shrink-0 gap-1.5 pt-2">
         <Button className={`min-h-13 w-[78px] shrink-0 flex-col !gap-0.5 !px-1 !text-[13px] ${auto.on ? '!bg-[#0e4a52] !text-[#d6fffb]' : ''}`} onClick={() => (auto.on ? setAuto({ on: false }) : setAutoSheet(true))}>
           <span className="flex items-center gap-1"><Settings2 size={15} aria-hidden="true" />{auto.on ? '멈추기' : '자동'}</span>
-          <span className="line-clamp-1 text-xs font-medium opacity-80">{stopText || '전부 분해'}</span>
+          <span className="line-clamp-1 text-xs font-medium opacity-80">{keepText}</span>
         </Button>
         <div className="flex min-w-0 flex-1">
           <Button variant="primary" sfx={null} data-tour="forge-open" className="min-h-13 min-w-0 flex-1 flex-col !gap-0.5 !rounded-r-none !px-1" disabled={box < 1 || auto.on} onClick={forge}>

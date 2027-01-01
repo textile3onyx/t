@@ -10,7 +10,7 @@ export type { TabId };
 export type BattleMode = 'stage' | 'boss' | 'dungeon' | 'arena' | 'trial' | 'raid' | 'tower';
 
 /** 화면 전체에서 여는 팝업. 한 번에 하나만 뜬다. */
-export type SheetId = 'quest' | 'achievement' | 'benefit' | 'rank' | 'settings' | 'profile' | 'skins' | 'guild';
+export type SheetId = 'quest' | 'achievement' | 'benefit' | 'rank' | 'settings' | 'profile' | 'guild';
 
 /** 전투 화면의 진행 상황. 저장하지 않는다. */
 export interface Hud {
@@ -71,7 +71,7 @@ export interface UiState {
   /** 방금 받은 보상 묶음 */
   gained: { id: number; title: string; reward: Reward } | null;
   /** 영웅 탭에서 보고 있는 화면 */
-  heroView: 'heroes' | 'party' | 'bonds';
+  heroView: 'heroes' | 'party' | 'relics' | 'bonds';
   fieldView: 'daily' | 'arena' | 'tower';
   summonView: 'pickup' | 'normal';
   shopView: 'deals' | 'exchange' | 'buffs' | 'packs';

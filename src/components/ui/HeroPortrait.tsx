@@ -44,7 +44,7 @@ function paint(canvas: HTMLCanvasElement, id: string, look: string | undefined, 
   drawFrame(ctx, f.img, { ...f, k }, Math.round(w / 2), foot, 1);
 }
 
-/** 내 캐릭터는 지금 걸친 장비(형상변환 포함)로 그린다. look을 주면 그 외형을 쓴다. 전신은 제자리에서 숨을 쉰다. */
+/** 내 캐릭터는 지금 걸친 장비로 그린다. look을 주면 그 외형을 쓴다. 전신은 제자리에서 숨을 쉰다. */
 export function HeroArt({ id, className, full = false, look }: { id: string; className?: string; full?: boolean; look?: string }) {
   const mine = useGame((s) => (id === LEADER_ID && look === undefined ? leaderLook(s) : undefined));
   const worn = look ?? mine;

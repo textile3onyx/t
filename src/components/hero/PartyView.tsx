@@ -1,9 +1,8 @@
-import { ArrowLeftRight, Copy, Info, Lock, LogOut, Pin, Plus, Swords, Trophy, WandSparkles } from 'lucide-react';
+import { ArrowLeftRight, Copy, Info, Lock, LogOut, Pin, Plus, Swords, WandSparkles } from 'lucide-react';
 import { useState } from 'react';
 import { ELEMENT_EDGE, ELEMENTS } from '@/data/elements';
 import { openSlots, slotFeature } from '@/data/features';
-import { HEROES, LEADER_ID, RARITIES, RARITY } from '@/data/heroes';
-import { RELIC_MAP, RELIC_SLOTS, relicMods, RELICS } from '@/data/relics';
+import { HEROES, LEADER_ID, RARITIES } from '@/data/heroes';
 import { BOSS_TIER, bossTier, stageLabel } from '@/data/stages';
 import { aggroShares, columnDef, COLUMNS, rowOf } from '@/engine/formation';
 import { slotAtCell, type PresetResult } from '@/engine/presetOps';
@@ -18,9 +17,7 @@ import { PRESET_IDS, PRESET_NAME, SLOT_COUNT, type PresetId } from '@/store/type
 import { useUi } from '@/store/uiStore';
 import { ClassMark, ElementName, modsText } from './heroBits';
 import { HeroSheet } from './HeroSheet';
-import { RelicBadge, RelicPicker, RelicVault } from '../relic/RelicSheet';
 import { Button } from '../ui/Button';
-import { GameIcon } from '../ui/GameIcon';
 import { HeroPortrait } from '../ui/HeroPortrait';
 import { LockedSlot } from '../ui/LockedSlot';
 import { Num, Segmented, Stars } from '../ui/bits';
@@ -35,12 +32,8 @@ export function PartyView() {
   const duel = useGame((s) => s.unlocked.includes('arena'));
   const [presetId, setPresetId] = useState<PresetId>('stage');
   const [picked, setPicked] = useState<Pick>(null);
-  const [view, setView] = useState<'heroes' | 'slots' | 'relics'>('heroes');
+  const [view, setView] = useState<'heroes' | 'slots'>('heroes');
   const [detail, setDetail] = useState<string | null>(null);
-  const [relicSlot, setRelicSlot] = useState<number | null>(null);
-  const [vault, setVault] = useState(false);
-  const memory = useGame((s) => s.memory);
-  const trophies = useGame((s) => Object.keys(s.relics).length);
   const preset = useGame((s) => s.presets[presetId]);
   const party = useGame((s) => partyOf(s, presetId));
   const g = useGame.getState;
@@ -224,45 +217,16 @@ export function PartyView() {
           options={[
             { value: 'heroes', label: '보유 영웅' },
             { value: 'slots', label: '장비 슬롯' },
-            { value: 'relics', label: '신물' },
           ]}
         />
 
         {view === 'heroes' && <Roster preset={preset.heroes} boss={presetId === 'stage'} picked={pickedHero} onTap={tapHero} />}
         {view === 'slots' && <SlotOrder presetId={presetId} />}
-        {view === 'relics' && (
-          <div className="mt-2 space-y-1.5">
-            {Array.from({ length: RELIC_SLOTS }, (_, i) => {
-              const id = preset.relics[i];
-              const relic = id ? RELIC_MAP.get(id) : undefined;
-              return (
-                <button key={i} type="button" onClick={() => { play('tap'); setRelicSlot(i); }} className="flex min-h-16 w-full items-center gap-3 oriental-card px-3 py-2 text-left hover:brightness-125">
-                  {relic ? <RelicBadge relic={relic} /> : <span className="grid size-11 shrink-0 place-items-center rounded-full bg-soot-950 text-bone-mute"><Plus size={18} /></span>}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold">{relic ? <>{relic.name} <span className="text-xs" style={{ color: RARITY[relic.grade].color }}>{relic.grade}</span></> : `신물 ${i + 1}번 칸`}</span>
-                    <span className="block text-[13px] text-bone-dim">{relic ? <RelicEffect id={relic.id} /> : '눌러서 장착'}</span>
-                  </span>
-                </button>
-              );
-            })}
-            <Button className="w-full" onClick={() => setVault(true)}>
-              <Trophy size={16} className="text-gold" aria-hidden="true" />신물 보관함·강화 {trophies}/{RELICS.length}
-              <span className="flex items-center gap-1 text-[13px]"><GameIcon name="memory" size={15} />{memory.toLocaleString('en-US')}</span>
-            </Button>
-          </div>
-        )}
       </div>
 
-      {vault && <RelicVault onClose={() => setVault(false)} />}
       {detail && <HeroSheet id={detail} onClose={() => setDetail(null)} />}
-      {relicSlot !== null && <RelicPicker preset={presetId} index={relicSlot} onClose={() => setRelicSlot(null)} />}
     </div>
   );
-}
-
-function RelicEffect({ id }: { id: string }) {
-  const level = useGame((s) => s.relics[id] ?? 0);
-  return <>Lv.{level} · {modsText(relicMods(id, level))}</>;
 }
 
 /** 지금 막고 있는 보스와 그 약점. 추천 편성은 모의전으로 가장 잘 싸우는 조합을 찾는다. */

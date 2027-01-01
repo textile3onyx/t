@@ -3,7 +3,6 @@ import type { ModKey, Mods } from './mods';
 
 export type RelicFamily = 'figurine' | 'ancient';
 export type RelicGrade = 'R' | 'SR' | 'SSR' | 'UR';
-export const FAMILY_NAME: Record<RelicFamily, string> = { figurine: '어처구니', ancient: '고대의 신물' };
 
 export interface RelicDef {
   id: string;

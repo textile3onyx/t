@@ -17,7 +17,6 @@ import { OfferPopup } from './components/offer/OfferPopup';
 import { EventSheet } from './components/event/EventSheet';
 import { PowerSave } from './components/PowerSave';
 import { RoadMap } from './components/RoadMap';
-import { SkinSheet } from './components/skin/SkinSheet';
 import { TierToast } from './components/TierToast';
 import { CpToast, Toasts } from './components/Toasts';
 import { TopBar } from './components/TopBar';
@@ -59,7 +58,6 @@ const SHEETS: Record<SheetId, () => React.JSX.Element> = {
   rank: RankSheet,
   settings: SettingsSheet,
   profile: ProfileSheet,
-  skins: SkinSheet,
   guild: GuildSheet,
 };
 

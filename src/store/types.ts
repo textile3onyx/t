@@ -5,7 +5,6 @@ import type { CrestId, GuildSkillLevels } from '../data/guild';
 import type { Counts, GuideQuest } from '../data/quests';
 import type { Reward } from '../data/rewards';
 import type { BuffId } from '../data/shop';
-import type { Worn } from '../data/skins';
 import type { BannerId } from '../data/summon';
 import type { UnitMode } from '../lib/format';
 
@@ -62,14 +61,11 @@ export interface ArenaState {
 
 export interface AutoForge {
   on: boolean;
-  gradeOn: boolean;
+  /** 이 등급부터 남긴다. 0이면 모두 남긴다. 묶음 단조와 자동 단조가 함께 쓴다 */
   grade: number;
-  cpOn: boolean;
-  /** 전투력 비교 기준: 선택한 슬롯 또는 5개 슬롯 전체 */
-  scope: 'slot' | 'all';
   /** 남길 장비가 나왔을 때: 보관함에 넣고 계속하거나, 멈추고 바로 보여 준다 */
   hold: 'store' | 'ask';
-  /** 보관함이 가득 차면 쓸 일 없는 장비부터 분해하고 계속한다 */
+  /** 보관함이 가득 차면 가장 낮은 등급부터 분해하고 계속한다 */
   tidy: boolean;
 }
 
@@ -253,9 +249,8 @@ export interface SaveState {
   notice: Notice | null;
 
   profile: Profile;
-  /** 얻은 장비 외형과 형상변환으로 고른 외형(없으면 실제 장비) */
+  /** 한 번이라도 얻은 장비 외형. 모은 만큼 능력치가 붙는다 */
   skins: string[];
-  worn: Worn;
   /** 확인한 전투력 휘장 단계. -1이면 아직 재지 않았다 */
   cpTier: number;
   /** 최초 보상을 받은 가장 높은 챕터와 계급 */

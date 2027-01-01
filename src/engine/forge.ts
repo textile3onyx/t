@@ -30,10 +30,8 @@ export function anvilExp(s: SaveState, gain: number): number {
 
 export interface Forged {
   item: Equip;
-  /** 남길 조건에 걸렸는지. 아니면 그 자리에서 분해했다 */
+  /** 남겼는지. 아니면 분해했다 */
   kept: boolean;
-  /** 전투력 조건에 걸렸을 때 가장 어울리는 슬롯. 아니면 선택한 슬롯 */
-  slot: number;
 }
 
 /**
@@ -55,26 +53,10 @@ export interface ForgeRun {
 
 const filled = (s: SaveState): number[] => s.presets.stage.heroes.flatMap((id, i) => (id ? [i] : []));
 
-/**
- * 남길 조건을 보는 눈. 전투력은 끼고 있는 것뿐 아니라 이미 보관한 장비까지 모두 챙겨 입었다고 치고 견준다.
- * 그러지 않으면 갈아입기 전까지 나오는 장비가 모두 '오르는 장비'가 되어 보관함이 금세 찬다.
- */
-function watcher(s: SaveState): (item: Equip) => Forged {
-  const { cpOn, scope, gradeOn, grade } = s.autoForge;
-  const slots = scope === 'all' ? filled(s) : [s.selectedSlot];
-  const fit = fitter(s);
-  let gear = cpOn ? dress(s, slots).gear : s.gear;
-  return (item) => {
-    let best = { slot: s.selectedSlot, gain: 0 };
-    if (cpOn) {
-      for (const slot of slots) {
-        const gain = fit(slot, wear(gear, slot, item)) - fit(slot, gear);
-        if (gain > best.gain) best = { slot, gain };
-      }
-    }
-    if (best.gain > 0) gear = wear(gear, best.slot, item);
-    return { item, kept: best.gain > 0 || (gradeOn && item.grade >= grade), slot: best.slot };
-  };
+/** 이 장비로 가장 강해지는 슬롯. 강해지는 곳이 없으면 선택한 슬롯 */
+function bestSlot(s: SaveState, item: Equip): number {
+  const deltas = equipDeltas(s, [item])[0] ?? [];
+  return filled(s).reduce((best, slot) => ((deltas[slot] ?? 0) > Math.max(0, deltas[best] ?? 0) ? slot : best), s.selectedSlot);
 }
 
 /** 보따리를 count개까지 연다. 보따리가 없거나 아직 고르지 않은 장비가 있으면 null */
@@ -86,33 +68,40 @@ export function forgeRun(s: SaveState, count: number, mode: ForgeMode): { patch:
   const skins = new Set(s.skins);
   let exp = 0;
   const want = Math.min(Math.floor(s.box), count);
-  const judge = mode === 'hand' ? null : watcher(s);
+  // 남길지는 등급만 보고 정한다. 능력치로 가르지 않는다.
+  const keep = mode === 'hand' ? 0 : s.autoForge.grade;
   const scrap = (item: Equip) => {
     const value = dismantleValue(item);
     run.gold = safe(run.gold + value.gold);
     exp += value.exp;
   };
   while (run.opened.length < want && !run.held) {
-    if (mode === 'store' && stash.length >= STASH_MAX) {
-      const spare = s.autoForge.tidy ? spareItems({ ...s, stash }) : [];
-      if (spare.length === 0) {
-        run.full = true;
-        break;
-      }
-      for (const item of spare) scrap(item);
-      stash = stash.filter((x) => !spare.includes(x));
+    if (mode === 'store' && stash.length >= STASH_MAX && !(s.autoForge.tidy && stash.some((x) => x.grade < KEEP_GRADE))) {
+      run.full = true;
+      break;
     }
     const item = rollEquip(rollGrade(s.anvilLevel), s.stage);
     // 한 번이라도 두드려 낸 외형은 도감에 남는다.
     const skin = skinOf(item);
     if (skin) skins.add(skin);
-    const made = judge ? judge(item) : { item, kept: true, slot: s.selectedSlot };
+    const made: Forged = { item, kept: item.grade >= keep };
     run.opened.push(made);
     exp += ANVIL_OPEN_EXP;
     if (!made.kept) scrap(item);
     else if (mode === 'store') {
       stash.push(item);
       stored += 1;
+      if (stash.length > STASH_MAX) {
+        // 가장 낮은 등급, 그중 먼저 넣은 것
+        const out = stash.reduce((low, x) => (x.grade < low.grade ? x : low));
+        const fresh = run.opened.find((x) => x.item === out);
+        if (fresh) {
+          fresh.kept = false;
+          stored -= 1;
+        }
+        stash = stash.filter((x) => x !== out);
+        scrap(out);
+      }
     } else run.held = item;
   }
   const n = run.opened.length;
@@ -128,8 +117,8 @@ export function forgeRun(s: SaveState, count: number, mode: ForgeMode): { patch:
       stashNew: Math.min(stash.length, s.stashNew + stored),
       gold: safe(s.gold + run.gold),
       anvilExp: anvilExp(s, exp),
-      // 다른 슬롯에 어울리는 장비로 멈췄으면 그 슬롯을 펼쳐 보여 준다.
-      selectedSlot: run.opened[n - 1]?.item === run.held ? run.opened[n - 1]?.slot ?? s.selectedSlot : s.selectedSlot,
+      // 자동 단조가 멈췄으면 가장 어울리는 슬롯을 펼쳐 보여 준다.
+      ...(mode === 'ask' && run.held ? { selectedSlot: bestSlot(s, run.held) } : {}),
       ...(skins.size > s.skins.length ? { skins: [...skins] } : {}),
     },
   };
@@ -141,12 +130,6 @@ export function wearStored(s: SaveState, id: string, slot: number): Partial<Save
   const old = item && s.gear[slot]?.items[item.part];
   if (!item || !s.gear[slot]) return null;
   return { gear: wear(s.gear, slot, item), stash: s.stash.flatMap((x) => (x.id !== id ? [x] : old ? [old] : [])) };
-}
-
-/** 보관함에서 쓸 일이 없는 장비: 가장 좋게 나눠 입혀도 남고, 전설보다 낮은 것 */
-export function spareItems(s: SaveState, below: number = KEEP_GRADE): Equip[] {
-  const worn = new Set(dress(s, filled(s)).gear.flatMap((g) => Object.values(g.items)));
-  return s.stash.filter((x) => x.grade < below && !worn.has(x));
 }
 
 /** 보관함에서 전투력이 오르는 장비를 모두 골라 끼운다. 오를 것이 없으면 null */

@@ -33,7 +33,6 @@ import {
   BANNER_MAP, bannerHero, FIRST_ROW, MILEAGE, PICKUP_COST_DIA, rollHero, rollPickup, SUMMON_COST_DIA, SUMMON_LEVEL_REWARDS, summonLevel, summonRow, type BannerId,
 } from '../data/summon';
 import { BRAG_DIA } from '../data/social';
-import { isSkin, type SkinPart } from '../data/skins';
 import { isTacticUnlocked, TACTIC_MAP, tacticCost } from '../data/tactics';
 import { floorReward } from '../data/tower';
 import { partyOf } from '../engine/stats';
@@ -160,8 +159,6 @@ export interface GameActions {
   /** 조건을 새로 채운 칭호·테두리를 영구 보유로 적고, 새로 얻은 id를 돌려준다 */
   checkHonors: () => string[];
 
-  /** 형상변환. null이면 실제 장비의 모습으로 돌아간다 */
-  wearSkin: (part: SkinPart, id: string | null) => void;
   setCpTier: (tier: number) => void;
   seeOffer: (id: string) => void;
   dropOffers: () => void;
@@ -897,9 +894,7 @@ export const useGame = create<GameState>()(
           return fresh;
         },
 
-        // ── 외형·휘장·특가 ────────────────────────
-        wearSkin: (part, id) =>
-          set((s) => (id !== null && (!isSkin(id) || !s.skins.includes(id)) ? s : { worn: { ...s.worn, [part]: id } })),
+        // ── 휘장·특가 ────────────────────────
         setCpTier: (cpTier) => set({ cpTier }),
         seeOffer: (id) => set((s) => ({ offers: s.offers.map((o) => (o.id === id ? { ...o, seen: true } : o)) })),
         dropOffers: () =>

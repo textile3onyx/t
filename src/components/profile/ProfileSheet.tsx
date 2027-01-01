@@ -4,7 +4,7 @@ import { FEATURE_MAP } from '@/data/features';
 import { FRAMES, RENAME_DIA, TITLE_MAP, TITLES } from '@/data/profile';
 import { rankOf, RANKS } from '@/data/ranks';
 import { expToNext, stageLabel } from '@/data/stages';
-import { ALL_SKINS } from '@/data/skins';
+import { ALL_SKINS, skinMods } from '@/data/skins';
 import { hasFrame, hasTitle } from '@/engine/profile';
 import { trialReady } from '@/engine/progress';
 import { openSheet } from '@/hooks/navigate';
@@ -119,7 +119,7 @@ export function ProfileSheet() {
   const [editing, setEditing] = useState(false);
   const title = TITLE_MAP.get(profile.title);
   const next = RANKS[rank + 1];
-  const skins = useGame((s) => s.skins.length);
+  const skins = useGame((s) => s.skins);
   const need = expToNext(level);
   return (
     <Sheet title="내 캐릭터" onClose={() => useUi.setState({ sheet: null })}>
@@ -153,18 +153,13 @@ export function ProfileSheet() {
         {trial && <RedDot className="top-1 right-1" />}
       </button>
 
-      <button
-        type="button"
-        onClick={() => { play('tap'); openSheet('skins'); }}
-        className="mt-2 flex min-h-14 w-full items-center gap-3 oriental-card px-3 text-left hover:brightness-125"
-      >
-        <Shirt size={20} className="text-gold" aria-hidden="true" />
+      <div className="mt-2 flex items-center gap-3 oriental-card px-3 py-2.5">
+        <Shirt size={20} className="shrink-0 text-gold" aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold">외형 도감 · 형상변환</span>
-          <span className="block text-[13px] text-bone-dim">{skins}/{ALL_SKINS.length}종 수집 · 겉모습만 바꿉니다</span>
+          <span className="block text-sm font-bold">모은 장비 외형 <b className="text-gold">{skins.length}</b><span className="text-bone-mute">/{ALL_SKINS.length}종</span></span>
+          <span className="block text-[13px] leading-snug text-bone-dim">{skins.length > 0 ? `${modsText(skinMods(skins))} 적용 중` : '단조로 새 모양의 장비를 얻으면 능력치가 저절로 붙습니다'}</span>
         </span>
-        <ChevronRight size={18} className="text-bone-mute" aria-hidden="true" />
-      </button>
+      </div>
 
       <Segmented
         className="mt-3"

@@ -4,14 +4,10 @@ import type { Mods } from './mods';
 
 /**
  * 장비 외형. 무기·투구·갑옷은 종류(noun)와 등급이 그대로 주인공의 모습이 된다.
- * 외형 id는 `부위:종류:등급`이고, 한 번이라도 얻은 외형은 도감에 남아 형상변환에 쓸 수 있다.
+ * 외형 id는 `부위:종류:등급`이고, 한 번이라도 얻은 외형은 기록에 남아 능력치를 준다. 모습은 언제나 장착한 장비를 따른다.
  */
 export type SkinPart = 'weapon' | 'helmet' | 'armor';
 export const SKIN_PARTS: readonly SkinPart[] = ['weapon', 'helmet', 'armor'];
-export const SKIN_PART_NAME: Record<SkinPart, string> = { weapon: '무기', helmet: '탈·관모', armor: '도포·갑주' };
-
-export type Worn = Record<SkinPart, string | null>;
-export const NO_WORN: Worn = { weapon: null, helmet: null, armor: null };
 
 const GRADE_COUNT = 7;
 
@@ -57,7 +53,7 @@ export function skinOf(item: Equip | null | undefined): string | null {
   return id && VALID.has(id) ? id : null;
 }
 
-// ── 도감 보유 효과 ─────────────────────────────────────────
+// ── 수집 효과 ─────────────────────────────────────────
 /** 외형 하나가 주는 영구 능력치. 무기는 공격력, 투구·갑옷은 방어력 */
 const SKIN_BONUS = [0.001, 0.0015, 0.0025, 0.004, 0.007, 0.012, 0.02] as const;
 

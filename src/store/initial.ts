@@ -14,7 +14,7 @@ import { ACHIEVEMENTS, COUNTER_IDS, makeGuide, type CounterId, type Counts, type
 import { RANKS } from '../data/ranks';
 import { RELIC_MAP, RELIC_MAX, RELIC_SLOTS } from '../data/relics';
 import type { Reward } from '../data/rewards';
-import { isSkin, NO_WORN, skinOf, type Worn } from '../data/skins';
+import { isSkin, skinOf } from '../data/skins';
 import { STAGES_PER_CHAPTER } from '../data/stages';
 import { clamp } from '../lib/math';
 import { localDayKey, localWeekKey } from '../lib/time';
@@ -49,7 +49,7 @@ export function initialState(now = Date.now()): SaveState {
     gear: Array.from({ length: SLOT_COUNT }, emptyGear),
     selectedSlot: 0,
     anvilLevel: 1, anvilExp: 0, anvilEnd: 0, boxesOpened: 0, pending: null,
-    autoForge: { on: false, gradeOn: true, grade: 2, cpOn: true, scope: 'all', hold: 'store', tidy: true },
+    autoForge: { on: false, grade: 0, hold: 'store', tidy: true },
     forgeCount: 1, stash: [], stashNew: 0,
     growth: { atk: 0, hp: 0, def: 0, critRate: 0, critDmg: 0 },
     tactics: {},
@@ -66,7 +66,7 @@ export function initialState(now = Date.now()): SaveState {
     achievements: {}, pass: 0, attendance: { count: 0, last: '', supply: '' },
     notice: null,
     profile: { name: '', renames: 0, title: 'spark', frame: 'iron', earned: [] },
-    skins: [], worn: { ...NO_WORN }, cpTier: 0, firsts: { chapter: 0, rank: 0 },
+    skins: [], cpTier: 0, firsts: { chapter: 0, rank: 0 },
     bossLosses: 0, offers: [], offerLog: [], adsUsed: 0, bragDay: '',
     guild: emptyGuild(localDayKey(today)), born: now,
     shop: { seed: (now % 100000) + 1, refreshed: 0, free: false, deals: [], daily: {}, weekly: {} },
@@ -284,7 +284,6 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
   const monthly = record(s.monthly);
   const market = record(s.market);
   const pity = record(s.pity);
-  const worn = record(s.worn);
   // v4의 기념비 기록이 v5에서 최초 보상 기록이 되었다.
   const firsts = record(s.firsts ?? s.fame);
   const dungeon = (id: keyof SaveState['dungeons']) => ({
@@ -304,10 +303,6 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
   const stash = restoreStash(s.stash);
   const anvilLevel = Math.floor(num(s.anvilLevel, base.anvilLevel, 1, ANVIL_MAX));
   const skins = restoreSkins(s.skins, slots, pending);
-  const wear = (p: keyof Worn) => {
-    const id = worn[p];
-    return typeof id === 'string' && skins.includes(id) ? id : null;
-  };
   return {
     userLevel: Math.max(1, num(s.userLevel, base.userLevel)),
     userExp: num(s.userExp, base.userExp),
@@ -341,10 +336,8 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
     autoForge: {
       // 접속하자마자 보따리를 쓰지 않도록 자동 단조는 항상 꺼진 채로 시작한다.
       on: false,
-      gradeOn: bool(auto.gradeOn, base.autoForge.gradeOn),
-      grade: Math.floor(num(auto.grade, base.autoForge.grade, 0, 6)),
-      cpOn: bool(auto.cpOn, base.autoForge.cpOn),
-      scope: auto.scope === 'all' ? 'all' : 'slot',
+      // 전투력으로 남기던 세이브는 모두 남기기로 옮긴다. 남던 장비가 갑자기 분해되면 안 된다.
+      grade: auto.cpOn === true || auto.gradeOn === false ? 0 : Math.floor(num(auto.grade, base.autoForge.grade, 0, GRADES.length - 1)),
       hold: auto.hold === 'ask' ? 'ask' : 'store',
       tidy: bool(auto.tidy, true),
     },
@@ -399,7 +392,6 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
       earned: strings(profile.earned),
     },
     skins,
-    worn: { weapon: wear('weapon'), helmet: wear('helmet'), armor: wear('armor') },
     // 옛 세이브는 이미 이룬 것을 축하 없이 기록만 한다. 휘장은 첫 접속 때 조용히 맞춘다.
     cpTier: version < 4 ? -1 : Math.floor(num(s.cpTier, -1, -1)),
     firsts: {
