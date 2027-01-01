@@ -14,7 +14,6 @@ import { STAR_POWER, starIndex, starMods } from '../data/stars';
 import { TACTICS } from '../data/tactics';
 import { clamp, safe } from '../lib/math';
 import type { Preset, PresetId, SaveState, SlotGear } from '../store/types';
-import { SORTIE_MODS } from './formation';
 
 export type StatSource = Pick<
   SaveState,
@@ -220,7 +219,7 @@ export function memberBuilder(src: StatSource, presetId: PresetId): { build: (sl
     const star = src.heroes[hero.id]?.star ?? 1;
     const cell = preset.cells[slot] ?? slot;
     const gear = gearStats(slotGear);
-    const mods = addMods(shared, gear.mods, SORTIE_MODS, starMods(hero.cls, star));
+    const mods = addMods(shared, gear.mods, starMods(hero.cls, star));
     if (hero.cls === 'swordsman') mods.counterRate = (mods.counterRate ?? 0) + PASSIVE.counterRate;
     if (hero.cls === 'guardian') mods.dmgReduce = (mods.dmgReduce ?? 0) + PASSIVE.guardianReduce;
     const stats = buildStats(

@@ -58,9 +58,9 @@ export const BOSS_TIER: Record<BossTier, { name: string; hp: number; atk: number
  */
 export const ENEMY = {
   knee: 15,
-  hp: { base: 40, early: 1.37, late: 1.18 },
-  atk: { base: 10, early: 1.27, late: 1.14 },
-  def: { base: 2, early: 1.24, late: 1.13 },
+  hp: { base: 40, early: 1.366, late: 1.18 },
+  atk: { base: 10, early: 1.267, late: 1.14 },
+  def: { base: 2, early: 1.236, late: 1.13 },
   bossHp: 10, bossAtk: 1.25, bossDef: 1.2,
 } as const;
 

@@ -7,7 +7,6 @@ import { BOSS_TIER, bossTier, enemyScale, ENEMY, themeOf, type EnemyScale } from
 import { starMods } from '../data/stars';
 import { mulberry32, pick, powSafe, safe, shuffle, type Rng } from '../lib/math';
 import type { UnitInit } from './battle';
-import { SORTIE_MODS } from './formation';
 import { buildStats, combatPower, type Party } from './stats';
 
 export function partyUnits(party: Party): UnitInit[] {
@@ -179,7 +178,7 @@ export function arenaUnits(foe: ArenaFoe): { units: UnitInit[]; cp: number } {
   const flat = peerFlat(foe.power);
   let cp = 0;
   const units = foe.heroes.map(({ hero, cell, star }): UnitInit => {
-    const mods = addMods(SORTIE_MODS, starMods(hero.cls, star));
+    const mods = addMods(starMods(hero.cls, star));
     if (hero.cls === 'swordsman') mods.counterRate = (mods.counterRate ?? 0) + PASSIVE.counterRate;
     if (hero.cls === 'guardian') mods.dmgReduce = (mods.dmgReduce ?? 0) + PASSIVE.guardianReduce;
     const stats = buildStats(hero, star, { ...flat, critRate: 0.05, critDmg: 0.2 }, mods);
