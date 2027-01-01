@@ -14,7 +14,7 @@ SHEETS = ['heroes_sheet', 'monsters_sheet', 'smear_vfx', 'forge_props', 'gear_ic
 # 칸을 넘나들거나 옅은 막이 낀 채로 받은 시트. 그림을 덩어리째 찾아 제 칸 한가운데로 옮겨 담는다. (열, 행)
 GRIDS = {
     'bosses_sheet': (2, 2), 'yokai_wild': (2, 2), 'yokai_haunt': (2, 2), 'allies_sheet': (2, 2), 'item_icons': (4, 4),
-    'allies_ur': (2, 2), 'allies_ssr': (3, 2),
+    'allies_ur': (2, 2), 'allies_ssr': (3, 2), 'allies_a': (3, 3), 'allies_b': (3, 3), 'allies_c': (3, 3),
 }
 # 지역 배경. bg_night와 같은 구도(하늘·건물, 그 아래 돌마당 한 줄)여야 한다.
 SCENES = ['bg_frost', 'bg_fungal', 'bg_cathedral', 'bg_abyss']

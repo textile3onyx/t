@@ -12,6 +12,7 @@ function sheets(): Record<string, string> {
   const ids = [
     'bg_night', 'heroes_sheet', 'monsters_sheet', 'smear_vfx', 'forge_props', 'gear_icons',
     'allies_sheet', 'item_icons', 'bosses_sheet', 'yokai_wild', 'yokai_haunt', 'allies_ur', 'allies_ssr',
+    'allies_a', 'allies_b', 'allies_c',
     'bg_frost', 'bg_fungal', 'bg_cathedral', 'bg_abyss',
   ];
   for (const id of ids) {

@@ -102,6 +102,7 @@ export function sliceAndCleanCell(
 export type SheetId =
   | 'bg_night' | 'heroes_sheet' | 'monsters_sheet' | 'smear_vfx' | 'forge_props' | 'gear_icons'
   | 'allies_sheet' | 'item_icons' | 'bosses_sheet' | 'yokai_wild' | 'yokai_haunt' | 'allies_ur' | 'allies_ssr'
+  | 'allies_a' | 'allies_b' | 'allies_c'
   | 'bg_frost' | 'bg_fungal' | 'bg_cathedral' | 'bg_abyss';
 
 /** 실제 파일 이름(확장자 포함). vite.config.ts가 빌드할 때 public/sprites/를 읽어 채운다. */
@@ -123,6 +124,7 @@ const quad = (sheet: SheetId, col: number, row: number, flipX = false): CellSpec
 const icon = (col: number, row: number): CellSpec => ({ sheet: 'gear_icons', cols: 3, rows: 2, col, row });
 const item = (col: number, row: number): CellSpec => ({ sheet: 'item_icons', cols: 4, rows: 4, col, row });
 const legend = (col: number, row: number): CellSpec => ({ sheet: 'allies_ssr', cols: 3, rows: 2, col, row });
+const nine = (sheet: SheetId, col: number, row: number): CellSpec => ({ sheet, cols: 3, rows: 3, col, row });
 
 export const CELLS = {
   dokkaebi: quad('heroes_sheet', 0, 0),
@@ -166,6 +168,37 @@ export const CELLS = {
   jeokdu: legend(0, 1),
   noegong: legend(1, 1),
   seolhwa: legend(2, 1),
+  // 일반부터 영웅까지의 동료 스물일곱. 한 장에 아홉 명씩, 등급 순서로 담았다.
+  // 장승이, 짚신이, 도칠 / 숯돌이, 물쥐, 옹달이 / 초롱이, 돌쇠, 달순
+  jangseungi: nine('allies_a', 0, 0),
+  jipsini: nine('allies_a', 1, 0),
+  dochil: nine('allies_a', 2, 0),
+  sutdori: nine('allies_a', 0, 1),
+  muljwi: nine('allies_a', 1, 1),
+  ongdari: nine('allies_a', 2, 1),
+  chorongi: nine('allies_a', 0, 2),
+  dolsoe: nine('allies_a', 1, 2),
+  dalsun: nine('allies_a', 2, 2),
+  // 설미, 칠복, 뎅이 / 쑥이, 먹필, 곡소 / 류하, 순돌, 떡쇠
+  seolmi: nine('allies_b', 0, 0),
+  chilbok: nine('allies_b', 1, 0),
+  dengi: nine('allies_b', 2, 0),
+  ssugi: nine('allies_b', 0, 1),
+  meokpil: nine('allies_b', 1, 1),
+  gokso: nine('allies_b', 2, 1),
+  ryuha: nine('allies_b', 0, 2),
+  sundol: nine('allies_b', 1, 2),
+  tteoksoe: nine('allies_b', 2, 2),
+  // 해동, 화연, 방울 / 노달, 청풍, 흑영 / 뇌랑, 묵랑, 염초
+  haedong: nine('allies_c', 0, 0),
+  hwayeon: nine('allies_c', 1, 0),
+  bangul: nine('allies_c', 2, 0),
+  nodal: nine('allies_c', 0, 1),
+  cheongpung: nine('allies_c', 1, 1),
+  heugyeong: nine('allies_c', 2, 1),
+  noerang: nine('allies_c', 0, 2),
+  mukrang: nine('allies_c', 1, 2),
+  yeomcho: nine('allies_c', 2, 2),
   // 제 그림이 있는 보스
   imugi: quad('bosses_sheet', 0, 0),
   dangsan: quad('bosses_sheet', 1, 0),
@@ -272,14 +305,20 @@ function fetchSheet(id: SheetId): Promise<void> {
 
 /** 첫 화면이 그리는 시트. 창과 목록이 한 번 그리고 마는 그림(동료·아이콘)은 모두 여기에 든다. */
 const FIRST: readonly SheetId[] = ['bg_night', 'heroes_sheet', 'monsters_sheet', 'smear_vfx', 'forge_props', 'gear_icons', 'allies_sheet', 'item_icons'];
-/** 첫 화면에 없어도 되는 시트(전투의 요괴, 한참 뒤에야 얻는 전설·신화 동료). 함께 받기 시작하되 기다리지 않고, 도착하기 전에는 옛 그림이 대신 선다. */
-const LATER: readonly SheetId[] = ['bosses_sheet', 'yokai_wild', 'yokai_haunt', 'allies_ur', 'allies_ssr'];
+/** 첫 화면에 없어도 되는 시트(전투의 요괴, 소환해야 얻는 동료). 함께 받기 시작하되 기다리지 않고, 도착하기 전에는 옛 그림이 대신 선다. */
+const LATER: readonly SheetId[] = ['bosses_sheet', 'yokai_wild', 'yokai_haunt', 'allies_a', 'allies_b', 'allies_c', 'allies_ur', 'allies_ssr'];
 
 let loading: Promise<void> | null = null;
 
-/** 첫 화면에 필요한 시트를 불러온다. 한 장이 실패해도 나머지는 쓴다. 지역 배경은 그 지역에 들어설 때 받는다. */
-export function loadSheets(): Promise<void> {
-  loading ??= Promise.all(FIRST.map(fetchSheet)).then(() => undefined);
+/** 그 칸이 든 시트 */
+export const sheetOf = (id: CellId): SheetId => CELLS[id].sheet;
+
+/**
+ * 첫 화면에 필요한 시트를 불러온다. 한 장이 실패해도 나머지는 쓴다. 지역 배경은 그 지역에 들어설 때 받는다.
+ * also에는 이번에 꼭 기다릴 시트를 더 적는다(지금 덱에 선 동료의 그림).
+ */
+export function loadSheets(also: readonly SheetId[] = []): Promise<void> {
+  loading ??= Promise.all([...FIRST, ...also].map(fetchSheet)).then(() => undefined);
   for (const id of LATER) void fetchSheet(id);
   return loading;
 }

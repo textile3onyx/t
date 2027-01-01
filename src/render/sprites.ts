@@ -10,7 +10,7 @@ import { WISPS } from './heroParts';
 import { dither } from './pixel';
 import { bakePixelSprite, ELEMENT_PALETTES } from './pixelArtKit';
 import type { Sheet } from './sheet';
-import { fitHeight, sprite, type CellId } from './spriteAssets';
+import { fitHeight, sheetOf, sprite, type CellId, type SheetId } from './spriteAssets';
 import { drawYokai, yokaiBox } from './yokaiSprite';
 
 /** 구워 낸 도트 한 장. x·y는 그림 안에서 발밑이 놓이는 자리 */
@@ -153,6 +153,37 @@ const HERO_ART: Partial<Record<string, { cell: CellId; scale: number }>> = {
   targon: { cell: 'jeokdu', scale: 1.1 },
   torben: { cell: 'noegong', scale: 1.1 },
   isolde: { cell: 'seolhwa', scale: 1.02 },
+  // 일반: 장승이, 짚신이, 도칠, 숯돌이, 물쥐, 옹달이, 초롱이
+  gildo: { cell: 'jangseungi', scale: 1.05 },
+  seni: { cell: 'jipsini', scale: 1.03 },
+  ben: { cell: 'dochil', scale: 0.98 },
+  pik: { cell: 'sutdori', scale: 0.94 },
+  rat: { cell: 'muljwi', scale: 0.92 },
+  mari: { cell: 'ongdari', scale: 0.96 },
+  tomi: { cell: 'chorongi', scale: 0.96 },
+  // 고급: 돌쇠, 달순, 설미, 칠복, 뎅이, 쑥이, 먹필
+  dolsoe: { cell: 'dolsoe', scale: 0.93 },
+  hilda: { cell: 'dalsun', scale: 1 },
+  kori: { cell: 'seolmi', scale: 1.01 },
+  lino: { cell: 'chilbok', scale: 0.97 },
+  pell: { cell: 'dengi', scale: 0.97 },
+  ceda: { cell: 'ssugi', scale: 1.03 },
+  nokt: { cell: 'meokpil', scale: 1.02 },
+  // 희귀: 곡소, 류하, 순돌, 떡쇠, 해동, 화연, 방울
+  os: { cell: 'gokso', scale: 0.98 },
+  ryu: { cell: 'ryuha', scale: 0.96 },
+  abel: { cell: 'sundol', scale: 1.02 },
+  bran: { cell: 'tteoksoe', scale: 0.97 },
+  moro: { cell: 'haedong', scale: 0.94 },
+  pina: { cell: 'hwayeon', scale: 1.04 },
+  serafin: { cell: 'bangul', scale: 1.07 },
+  // 영웅: 노달, 청풍, 흑영, 뇌랑, 묵랑, 염초
+  volkan: { cell: 'nodal', scale: 0.92 },
+  hayak: { cell: 'cheongpung', scale: 1.02 },
+  serak: { cell: 'heugyeong', scale: 1.03 },
+  kaz: { cell: 'noerang', scale: 1.04 },
+  rowen: { cell: 'mukrang', scale: 1.04 },
+  rubio: { cell: 'yeomcho', scale: 1.03 },
 };
 
 /** 그 동료만의 그림. 시트가 없으면 null */
@@ -160,6 +191,12 @@ const ownArt = (id: string) => {
   const own = id === LEADER_ID ? undefined : HERO_ART[id];
   return own && sprite(own.cell) ? own : null;
 };
+
+/** 이 동료들의 제 그림이 든 시트. 첫 화면을 열기 전에 덱의 그림을 기다리는 데 쓴다 */
+export function heroSheets(ids: readonly (string | null | undefined)[]): SheetId[] {
+  const cells = ids.map((id) => (id ? HERO_ART[id]?.cell : undefined)).filter((c): c is CellId => c !== undefined);
+  return [...new Set(cells.map(sheetOf))];
+}
 
 const heroCell = (id: string): CellId => (id === LEADER_ID ? 'dokkaebi' : ownArt(id)?.cell ?? HERO_CELL[getHero(id).cls]);
 
