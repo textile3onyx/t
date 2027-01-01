@@ -91,7 +91,7 @@ const DAY = 86_400_000;
 
 export const BUFFS: Record<BuffId, { name: string; desc: string; dia: number; ms: number }> = {
   speed3: { name: '3배속 전투', desc: '배속 버튼에 3배속이 추가됩니다.', dia: 300, ms: DAY },
-  forge2: { name: '쌍방망이', desc: '자동 제작이 두 배 빨라집니다.', dia: 200, ms: DAY },
+  forge2: { name: '쌍방망이', desc: '자동 단조가 두 배 빨라집니다.', dia: 200, ms: DAY },
 };
 /** 버프를 미리 사 둘 수 있는 최대 기간 */
 export const BUFF_STACK_MS = 7 * DAY;

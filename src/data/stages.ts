@@ -53,7 +53,7 @@ export const BOSS_TIER: Record<BossTier, { name: string; hp: number; atk: number
 
 /**
  * 적 능력치 = 기준값 × early^(min(s, knee)-1) × late^(max(0, s-knee)).
- * 처음 두 지역은 급경사로 단련과 장비 제작을 강요하고, 그 뒤로는 장비와 동료가 따라갈 수 있는 기울기로 눕는다.
+ * 처음 두 지역은 급경사로 단련과 장비 단조를 강요하고, 그 뒤로는 장비와 동료가 따라갈 수 있는 기울기로 눕는다.
  * 보스는 여기에 일반 보스 배율(bossHp·bossAtk)과 BOSS_TIER를 곱한다. 5·10스테이지마다 벽이 생긴다.
  */
 export const ENEMY = {

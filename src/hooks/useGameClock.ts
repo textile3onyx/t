@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { FORGE_BATCHES } from '@/data/equipment';
 import { configureSound, play } from '@/core/sound';
 import { bondLevels, BONDS } from '@/data/bonds';
 import { CRATE_DIA } from '@/data/market';
@@ -32,7 +33,8 @@ export function useGameClock(): void {
       const level = useGame.getState().finishAnvil();
       if (level === null) return;
       play('unlock');
-      useUi.getState().toast(`화로가 Lv.${level}이 되었습니다. 더 높은 등급이 나옵니다.`, 'good');
+      const batch = FORGE_BATCHES.find((b) => b.level === level);
+      useUi.getState().toast(`화로가 Lv.${level}이 되었습니다. ${batch ? `이제 ${batch.count}개씩 단조할 수 있습니다.` : '더 높은 등급이 나옵니다.'}`, 'good');
     };
     check();
     const timer = setInterval(check, 1000);

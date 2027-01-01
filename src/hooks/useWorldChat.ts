@@ -48,7 +48,7 @@ const HEADLINE: Record<Exclude<NewsKind, 'brag'>, (n: string, x: string) => stri
   UR: (n, x) => `${n}님, UR 「${x}」 획득!`,
   SSR: (n, x) => `${n}님, SSR 「${x}」 획득!`,
   boss: (n, x) => `${n}님, 챕터 보스 ${x} 토벌!`,
-  forge: (n, x) => `${n}님, 화로에서 「${x}」 제작 성공!`,
+  forge: (n, x) => `${n}님, 화로에서 「${x}」 단조 성공!`,
   rank: (n, x) => `${n}님, 승급 시험을 넘어 「${x}」 계급에 올랐습니다!`,
   raid: (n, x) => `${n}님, 문파 토벌전 ${x} 피해 1위 등극!`,
 };

@@ -246,7 +246,7 @@ export const ALERTS = {
   rank: trialReady,
   forge: (s: SaveState) => {
     const a = anvilState(s);
-    return s.pending !== null || (a.working ? Date.now() >= s.anvilEnd : a.full && s.gold >= a.gold) || (s.box >= 10 && !s.autoForge.on);
+    return s.pending !== null || s.stashNew > 0 || (a.working ? Date.now() >= s.anvilEnd : a.full && s.gold >= a.gold) || (s.box >= 10 && !s.autoForge.on);
   },
   party: (s: SaveState) => seatFree(s) || promotable(s),
   growth: (s: SaveState) => {

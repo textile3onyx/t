@@ -1,10 +1,11 @@
 import { ARENA_START, ARENA_TRIES } from '../data/arena';
 import { DAILY_KEYS } from '../data/dungeons';
-import { ANVIL_MAX, PART_IDS, PARTS, titleOf, type Equip, type PartId } from '../data/equipment';
+import { ANVIL_MAX, batchOf, GRADES, PART_IDS, PARTS, STASH_MAX, titleOf, type Equip, type PartId } from '../data/equipment';
 import { FEATURE_IDS, featuresAt, openSlots } from '../data/features';
 import { COOP_CHESTS, CREST_COLORS, CRESTS, GUILD_SKILL_MAX } from '../data/guild';
 import { HERO_MAP, LEADER_ID } from '../data/heroes';
 import { marketAt } from '../data/market';
+import { MOD_KEYS } from '../data/mods';
 import { MAX_STAR } from '../data/stars';
 import { offerView } from '../data/offers';
 import { BANNER_MAP, summonLevel } from '../data/summon';
@@ -48,7 +49,8 @@ export function initialState(now = Date.now()): SaveState {
     gear: Array.from({ length: SLOT_COUNT }, emptyGear),
     selectedSlot: 0,
     anvilLevel: 1, anvilExp: 0, anvilEnd: 0, boxesOpened: 0, pending: null,
-    autoForge: { on: false, gradeOn: true, grade: 2, cpOn: true, scope: 'slot' },
+    autoForge: { on: false, gradeOn: true, grade: 2, cpOn: true, scope: 'all', hold: 'store', tidy: true },
+    forgeCount: 1, stash: [], stashNew: 0,
     growth: { atk: 0, hp: 0, def: 0, critRate: 0, critDmg: 0 },
     tactics: {},
     summonCount: 0, pity: { ur: 0 }, mileage: 0, summonClaimed: 0, rank: 0,
@@ -219,8 +221,27 @@ function restoreSkins(v: unknown, gear: readonly SlotGear[], pending: SaveState[
 
 const isEquip = (v: unknown): v is Equip => isRecord(v) && typeof v.name === 'string' && typeof v.part === 'string' && v.part in PARTS && Number.isFinite(v.grade);
 
-/** 옛 이름의 장비에 지금 세계관의 이름을 붙인다. 등급·능력치·부 옵션은 건드리지 않는다. */
-const renamed = (item: Equip): Equip => ({ ...item, name: titleOf(item) });
+/** 저장된 장비를 읽는다. 옛 이름에는 지금 세계관의 이름을 붙이고, 숫자가 아닌 값만 걸러 낸다. */
+function restoreEquip(item: Equip, id: string): Equip {
+  const fixed = { ...item, id: str(item.id, id), grade: Math.floor(num(item.grade, 0, 0, GRADES.length - 1)) };
+  return {
+    ...fixed,
+    name: titleOf(fixed),
+    level: Math.max(1, num(item.level, 1)), atk: num(item.atk, 0), hp: num(item.hp, 0), def: num(item.def, 0),
+    subs: (Array.isArray(item.subs) ? item.subs : []).filter((x) => isRecord(x) && MOD_KEYS.includes(x.key) && Number.isFinite(x.value)),
+  };
+}
+
+/** 보관함의 장비는 id로 가리키므로 같은 id가 둘이면 하나만 남긴다. */
+function restoreStash(v: unknown): Equip[] {
+  const out = new Map<string, Equip>();
+  (Array.isArray(v) ? v : []).forEach((x, i) => {
+    if (!isEquip(x)) return;
+    const item = restoreEquip(x, `stash-${i}`);
+    out.set(item.id, item);
+  });
+  return [...out.values()].slice(0, STASH_MAX);
+}
 
 export const SAVE_VERSION = 5;
 
@@ -273,11 +294,13 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
     const src = record(gear[i]);
     const enhance = record(src.enhance);
     return {
-      items: Object.fromEntries(Object.entries(record(src.items)).flatMap(([part, item]) => (isEquip(item) ? [[part, renamed(item)]] : []))) as SlotGear['items'],
+      items: Object.fromEntries(Object.entries(record(src.items)).flatMap(([part, item]) => (isEquip(item) ? [[part, restoreEquip(item, `gear-${i}-${part}`)]] : []))) as SlotGear['items'],
       enhance: Object.fromEntries(PART_IDS.map((p) => [p, num(enhance[p], g.enhance[p])])) as SlotGear['enhance'],
     };
   });
-  const pending = isEquip(s.pending) ? renamed(s.pending) : null;
+  const pending = isEquip(s.pending) ? restoreEquip(s.pending, 'pending') : null;
+  const stash = restoreStash(s.stash);
+  const anvilLevel = Math.floor(num(s.anvilLevel, base.anvilLevel, 1, ANVIL_MAX));
   const skins = restoreSkins(s.skins, slots, pending);
   const wear = (p: keyof Worn) => {
     const id = worn[p];
@@ -308,19 +331,24 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
     ) as SaveState['presets'],
     gear: slots,
     selectedSlot: Math.floor(num(s.selectedSlot, 0, 0, SLOT_COUNT - 1)),
-    anvilLevel: Math.floor(num(s.anvilLevel, 1, 1, ANVIL_MAX)),
+    anvilLevel,
     anvilExp: num(s.anvilExp, 0),
     anvilEnd: num(s.anvilEnd, 0),
     boxesOpened: num(s.boxesOpened, 0),
     pending,
     autoForge: {
-      // 접속하자마자 보따리를 쓰지 않도록 자동 제작은 항상 꺼진 채로 시작한다.
+      // 접속하자마자 보따리를 쓰지 않도록 자동 단조는 항상 꺼진 채로 시작한다.
       on: false,
       gradeOn: bool(auto.gradeOn, base.autoForge.gradeOn),
       grade: Math.floor(num(auto.grade, base.autoForge.grade, 0, 6)),
       cpOn: bool(auto.cpOn, base.autoForge.cpOn),
       scope: auto.scope === 'all' ? 'all' : 'slot',
+      hold: auto.hold === 'ask' ? 'ask' : 'store',
+      tidy: bool(auto.tidy, true),
     },
+    forgeCount: batchOf(anvilLevel, num(s.forgeCount, 1)),
+    stash,
+    stashNew: Math.floor(num(s.stashNew, 0, 0, stash.length)),
     growth: {
       atk: num(growth.atk, 0), hp: num(growth.hp, 0), def: num(growth.def, 0),
       critRate: num(growth.critRate, 0), critDmg: num(growth.critDmg, 0),

@@ -1,6 +1,6 @@
 import { Hourglass } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { ANVIL_MAX, anvilRow, GRADES, HASTE_SECONDS, hasteDia } from '@/data/equipment';
+import { ANVIL_MAX, anvilRow, FORGE_BATCHES, GRADES, HASTE_SECONDS, hasteDia } from '@/data/equipment';
 import { anvilState } from '@/engine/progress';
 import { useNow } from '@/hooks/useNow';
 import { play } from '@/core/sound';
@@ -67,7 +67,7 @@ function Upgrade() {
         onClick={() => {
           const ok = startAnvil();
           play(ok ? 'hammer' : 'error');
-          if (ok) useUi.getState().toast('화로 승급을 시작했습니다. 그동안에도 제작할 수 있습니다.', 'good');
+          if (ok) useUi.getState().toast('화로 승급을 시작했습니다. 그동안에도 단조할 수 있습니다.', 'good');
         }}
       >
         {!a.full ? '보따리를 더 열어 경험치를 채우세요' : gold < a.gold ? '엽전이 부족합니다' : '승급 시작'}
@@ -87,6 +87,15 @@ export function AnvilSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="화로" onClose={onClose}>
       <Upgrade />
+      <h3 className="mt-4 font-display text-base font-bold">한 번에 단조할 수 있는 개수</h3>
+      <ul className="mt-2 grid grid-cols-5 gap-1 text-center">
+        {FORGE_BATCHES.map((b) => (
+          <li key={b.count} className={`oriental-card py-1.5 leading-tight ${level < b.level ? 'text-bone-mute' : ''}`}>
+            <b className="block text-sm">{b.count}개</b>
+            <span className={`text-xs ${level < b.level ? '' : 'text-patina'}`}>{level < b.level ? `Lv.${b.level}` : '열림'}</span>
+          </li>
+        ))}
+      </ul>
       <h3 className="mt-4 font-display text-base font-bold">레벨별 등급 확률</h3>
       <div className="mt-2 flex items-center justify-between oriental-card p-1">
         <Button size="sm" variant="quiet" disabled={view <= 1} onClick={() => setView(view - 1)}>이전</Button>

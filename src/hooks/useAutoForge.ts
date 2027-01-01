@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { dismantleValue, type Equip } from '@/data/equipment';
+import { batchOf, dismantleValue, type Equip } from '@/data/equipment';
 import { guildSkill } from '@/data/guild';
 import { play } from '@/core/sound';
+import type { ForgeRun } from '@/engine/forge';
 import { buffOn, useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
 
@@ -16,9 +17,10 @@ const HISTORY = 7;
 interface ForgeFx {
   /** 방망이질 횟수. 값이 바뀔 때마다 타격 애니메이션을 다시 재생한다. */
   strikes: number;
-  recent: { id: string; item: Equip; gold: number }[];
+  /** 최근에 연 장비. gold가 null이면 분해하지 않고 남긴 것이다 */
+  recent: { item: Equip; gold: number | null }[];
   strike: () => void;
-  remember: (item: Equip) => void;
+  remember: (run: ForgeRun) => void;
 }
 
 export const useForgeFx = create<ForgeFx>()((set) => ({
@@ -28,11 +30,15 @@ export const useForgeFx = create<ForgeFx>()((set) => ({
     play('hammer');
     set((s) => ({ strikes: s.strikes + 1 }));
   },
-  remember: (item) =>
-    set((s) => ({ recent: [{ id: item.id, item, gold: dismantleValue(item).gold }, ...s.recent].slice(0, HISTORY) })),
+  remember: (run) =>
+    set((s) => {
+      // 여러 개를 한꺼번에 열면 남긴 장비가 먼저 보이게 한다.
+      const made = [...run.opened].reverse().sort((a, b) => Number(b.kept) - Number(a.kept));
+      return { recent: [...made.map((x) => ({ item: x.item, gold: x.kept ? null : dismantleValue(x.item).gold })), ...s.recent].slice(0, HISTORY) };
+    }),
 }));
 
-/** 자동 제작. 다른 탭에 있어도 계속 두드리고, 정지 조건에 걸리면 선택을 기다린다. */
+/** 자동 단조. 다른 탭에 있어도 계속 두드린다. 남길 장비는 설정에 따라 보관함에 넣거나, 멈추고 보여 준다. */
 export function useAutoForge(): void {
   const on = useGame((s) => s.autoForge.on);
   useEffect(() => {
@@ -45,28 +51,32 @@ export function useAutoForge(): void {
         next();
       }, pace(useGame.getState()));
     };
+    const halt = (text: string, tone?: 'good') => {
+      useGame.getState().setAutoForge({ on: false });
+      useUi.getState().toast(text, tone);
+    };
     const step = () => {
       if (document.hidden) return;
       const s = useGame.getState();
       if (s.pending) return;
       if (s.box < 1) {
-        s.setAutoForge({ on: false });
-        useUi.getState().toast('도깨비 보따리를 모두 열었습니다.');
+        halt(s.stashNew > 0 ? `보따리를 모두 열었습니다. 보관함에 새 장비가 ${s.stashNew}개 있습니다.` : '도깨비 보따리를 모두 열었습니다.');
         return;
       }
       const forging = useUi.getState().tab === 'forge';
-      if (forging) useForgeFx.getState().strike();
-      let seen: Equip | null = null;
-      // 분해로 끝난 장비도 기록에 남기기 위해 상태 변화를 지켜본다.
-      const stop = useGame.subscribe((next) => {
-        if (next.pending) seen = next.pending;
-      });
-      const result = s.autoForgeStep();
-      stop();
-      if (seen) useForgeFx.getState().remember(seen);
-      if (result === 'stopped') {
+      const run = s.forge(batchOf(s.anvilLevel, s.forgeCount), s.autoForge.hold);
+      if (!run) return;
+      if (run.opened.length > 0) {
+        if (forging) useForgeFx.getState().strike();
+        useForgeFx.getState().remember(run);
+      }
+      if (run.held) {
         play('rare');
-        if (!forging) useUi.getState().toast('자동 제작이 멈췄습니다. 홈에서 확인하세요.', 'good');
+        if (!forging) useUi.getState().toast('자동 단조가 멈췄습니다. 홈에서 확인하세요.', 'good');
+      } else if (forging && run.opened.some((x) => x.kept)) play('drop');
+      if (run.full) {
+        play('error');
+        halt('장비 보관함이 가득 차서 자동 단조를 멈췄습니다.');
       }
     };
     next();

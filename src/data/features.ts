@@ -25,7 +25,7 @@ export interface FeatureDef {
 /** 스테이지 돌파에 따라 하나씩 열리는 콘텐츠. 순서가 곧 해금 순서다. */
 export const FEATURES: readonly FeatureDef[] = [
   { id: 'growth', stage: 2, name: '성장', desc: '엽전으로 공격력과 생명력을 단련합니다.', tab: 'growth' },
-  { id: 'forge', stage: 4, name: '신기 제작', desc: '낡은 보따리를 풀어 신기를 만듭니다.', tab: 'forge', grant: { box: 5 } },
+  { id: 'forge', stage: 4, name: '장비 단조', desc: '낡은 보따리를 풀어 장비를 만듭니다.', tab: 'forge', grant: { box: 5 } },
   { id: 'slot2', stage: 6, guide: 15, name: '2번 출격 슬롯', desc: '혼자 걷던 길에 한 사람 몫의 자리가 생겼습니다.', tab: 'party' },
   { id: 'summon', stage: 7, name: '동료 소환', desc: '소환권으로 함께 싸울 도깨비와 퇴마사를 부릅니다.', tab: 'summon', grant: { ticket: 10 } },
   { id: 'shop', stage: 8, name: '상점', desc: '매일 무료 보급을 받고 특가 물건을 고릅니다.', tab: 'shop' },
@@ -44,7 +44,7 @@ export const FEATURES: readonly FeatureDef[] = [
 export const FEATURE_IDS: readonly FeatureId[] = FEATURES.map((f) => f.id);
 export const FEATURE_MAP: ReadonlyMap<FeatureId, FeatureDef> = new Map(FEATURES.map((f) => [f.id, f]));
 
-/** 하단 탭을 여는 기능. 홈(forge)은 처음부터 열려 있고, 신기 제작이 열리기 전에는 해금 여정을 보여 준다. */
+/** 하단 탭을 여는 기능. 홈(forge)은 처음부터 열려 있고, 장비 단조가 열리기 전에는 해금 여정을 보여 준다. */
 export const TAB_FEATURE: Record<TabId, FeatureId | null> = {
   forge: null, party: 'slot2', growth: 'growth', summon: 'summon', field: 'dungeon', shop: 'shop',
 };

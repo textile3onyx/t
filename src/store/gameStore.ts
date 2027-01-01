@@ -4,8 +4,7 @@ import { announce } from '../core/news';
 import { ARENA_TRIES, FOE_OFFSETS, losePoints, tierIndex, TIERS, winPoints } from '../data/arena';
 import { DAILY_KEYS, DUNGEON_IDS, DUNGEONS, type DungeonReward } from '../data/dungeons';
 import {
-  ANVIL_OPEN_EXP, ANVIL_TIME, dismantleValue, ENHANCE_CAP, enhanceCost, gainAnvilExp, HASTE_SECONDS, hasteDia, rollEquip, rollGrade, type Equip,
-  type PartId,
+  ANVIL_TIME, batchOf, dismantleValue, ENHANCE_CAP, enhanceCost, HASTE_SECONDS, hasteDia, STASH_MAX, type PartId,
 } from '../data/equipment';
 import { FEATURE_IDS, FEATURES, openSlots } from '../data/features';
 import { GROWTH, type GrowthId } from '../data/growth';
@@ -34,18 +33,18 @@ import {
   BANNER_MAP, bannerHero, FIRST_ROW, MILEAGE, PICKUP_COST_DIA, rollHero, rollPickup, SUMMON_COST_DIA, SUMMON_LEVEL_REWARDS, summonLevel, summonRow, type BannerId,
 } from '../data/summon';
 import { BRAG_DIA } from '../data/social';
-import { isSkin, skinOf, type SkinPart } from '../data/skins';
+import { isSkin, type SkinPart } from '../data/skins';
 import { isTacticUnlocked, TACTIC_MAP, tacticCost } from '../data/tactics';
 import { TUTORIAL_IDS } from '../data/tutorials';
 import {
   achievementState, activity, anvilState, attendReady, bump, chestsReady, CHESTS, freshFeatures, giveTrophies, grant, guideContext, guideDone, isOpen, monthlyReady, passReady, questReady,
   openGoods, QUESTS, supplyReady, trackDue, trackKey, trialReady, type Board,
 } from '../engine/progress';
+import { anvilExp, forgeRun, wearBest, wearStored, type ForgeMode, type ForgeRun } from '../engine/forge';
 import { guildPoints, helpersOf, helpWait, measureBasis, raidPlace, raidSweepable } from '../engine/guild';
 import { settleDiet, settleLegacy } from '../engine/legacy';
 import { freshHonors, hasFrame, hasTitle } from '../engine/profile';
 import { placeHero, moveSlotToCell, removeSlot, swapSlots, autoArrange, type PresetResult } from '../engine/presetOps';
-import { computeParty, partyOf } from '../engine/stats';
 import { setUnitMode } from '../lib/format';
 import { bulkCost, clamp, maxAffordable, pick, safe } from '../lib/math';
 import { localDayKey, localWeekKey } from '../lib/time';
@@ -63,8 +62,6 @@ export interface SummonResult {
   /** 픽업 천장으로 확정된 영웅 */
   sure?: boolean;
 }
-
-export type ForgeStep = 'empty' | 'held' | 'dismantled' | 'stopped';
 
 /** 처치 한 번에 떨어진 것. 화면이 바닥에 뿌리고 빨아들인다. */
 export interface KillDrops {
@@ -86,10 +83,19 @@ export interface GameActions {
   toggleSpeed: () => void;
 
   selectSlot: (slot: number) => void;
-  openBox: () => Equip | null;
+  /** 보따리를 count개까지 연다. 열 것이 없거나 고르지 않은 장비가 있으면 null */
+  forge: (count: number, mode: ForgeMode) => ForgeRun | null;
   equipPending: (slot: number) => void;
   dismantlePending: () => void;
-  autoForgeStep: () => ForgeStep;
+  /** 고르지 않은 장비를 보관함에 넣는다. 가득 찼으면 false */
+  storePending: () => boolean;
+  setForgeCount: (count: number) => void;
+  seeStash: () => void;
+  /** 보관함의 장비를 끼운다. 끼고 있던 것은 보관함으로 간다 */
+  equipStored: (id: string, slot: number) => boolean;
+  /** 보관함에서 전투력이 오르는 것을 모두 끼운다 */
+  equipBest: () => { count: number; gain: number } | null;
+  dismantleStored: (ids: readonly string[]) => { count: number; gold: number } | null;
   setAutoForge: (patch: Partial<AutoForge>) => void;
   enhance: (slot: number, part: PartId, count: number) => boolean;
   startAnvil: () => boolean;
@@ -235,11 +241,6 @@ const sumDungeon = (list: readonly DungeonReward[]): DungeonReward => {
   return out;
 };
 
-/** 경험치를 화로에 넣는다. 승급 중이면 다음 레벨 몫으로 쌓인다. */
-function anvilExp(s: SaveState, gain: number): number {
-  return gainAnvilExp(s.anvilLevel + (s.anvilEnd > 0 ? 1 : 0), s.anvilExp, gain);
-}
-
 /** 영웅 하나를 얻는다. 중복이면 조각이 되고, ★20의 조각은 교환소에서 정수로 바꾼다. heroes를 직접 고친다. */
 function gainHero(heroes: SaveState['heroes'], hero: HeroDef): SummonResult {
   const owned = heroes[hero.id];
@@ -318,23 +319,6 @@ export function anvilSeconds(s: Pick<SaveState, 'anvilLevel' | 'guild'>): number
 }
 
 export const buffOn = (s: Pick<SaveState, 'buffs'>, id: BuffId, now = Date.now()): boolean => s.buffs[id] > now;
-
-/** 이 장비를 slot에 끼웠을 때의 스테이지·보스덱 전투력 변화 */
-export function equipDelta(s: SaveState, slot: number, item: Equip): number {
-  const gear = s.gear.map((g, i) => (i === slot ? { ...g, items: { ...g.items, [item.part]: item } } : g));
-  return computeParty({ ...s, gear }, 'stage').cp - partyOf(s, 'stage').cp;
-}
-
-/** 전투력이 가장 많이 오르는 슬롯 */
-export function bestSlotFor(s: SaveState, item: Equip): { slot: number; delta: number } {
-  let best = { slot: s.selectedSlot, delta: equipDelta(s, s.selectedSlot, item) };
-  s.gear.forEach((_, slot) => {
-    if (slot === s.selectedSlot || !s.presets.stage.heroes[slot]) return;
-    const delta = equipDelta(s, slot, item);
-    if (delta > best.delta) best = { slot, delta };
-  });
-  return best;
-}
 
 export function growthPlan(gold: number, id: GrowthId, level: number, multi: Multiplier): { count: number; cost: number } {
   const g = GROWTH[id];
@@ -454,20 +438,15 @@ export const useGame = create<GameState>()(
         setAutoBoss: (autoBoss) => set({ autoBoss }),
         toggleSpeed: () => set((s) => ({ speed: s.speed === 1 ? 2 : s.speed === 2 && buffOn(s, 'speed3') ? 3 : 1 })),
 
-        // ── 신기 제작 ────────────────────────────────
+        // ── 단조 ────────────────────────────────
         selectSlot: (slot) => set((s) => ({ selectedSlot: clamp(slot, 0, openSlots(s.unlocked) - 1) })),
-        openBox: () => {
+        forge: (count, mode) => {
           const s = get();
-          if (s.pending || s.box < 1) return null;
-          const item = rollEquip(rollGrade(s.anvilLevel), s.stage);
-          const skin = skinOf(item);
-          if (item.grade >= 4) announce({ kind: 'forge', what: item.name });
-          set({
-            // 한 번이라도 두드려 낸 외형은 도감에 남는다.
-            ...(skin && !s.skins.includes(skin) ? { skins: [...s.skins, skin] } : {}),
-            box: s.box - 1, pending: item, anvilExp: anvilExp(s, ANVIL_OPEN_EXP), boxesOpened: s.boxesOpened + 1, ...bump(s, { forge: 1 }),
-          });
-          return item;
+          const made = forgeRun(s, count, mode);
+          if (!made) return null;
+          for (const { item } of made.run.opened) if (item.grade >= 4) announce({ kind: 'forge', what: item.name });
+          set(made.patch);
+          return made.run;
         },
         equipPending: (slot) =>
           set((s) => {
@@ -489,23 +468,35 @@ export const useGame = create<GameState>()(
             const value = dismantleValue(s.pending);
             return { pending: null, gold: safe(s.gold + value.gold), anvilExp: anvilExp(s, value.exp) };
           }),
-        autoForgeStep: () => {
+        storePending: () => {
           const s = get();
-          if (s.pending) return 'held';
-          const item = s.openBox();
-          if (!item) return 'empty';
-          const now = get();
-          const { gradeOn, grade, cpOn, scope } = now.autoForge;
-          if (cpOn) {
-            const best = scope === 'all' ? bestSlotFor(now, item) : { slot: now.selectedSlot, delta: equipDelta(now, now.selectedSlot, item) };
-            if (best.delta > 0) {
-              if (best.slot !== now.selectedSlot) set({ selectedSlot: best.slot });
-              return 'stopped';
-            }
-          }
-          if (gradeOn && item.grade >= grade) return 'stopped';
-          now.dismantlePending();
-          return 'dismantled';
+          if (!s.pending || s.stash.length >= STASH_MAX) return false;
+          set({ pending: null, stash: [...s.stash, s.pending] });
+          return true;
+        },
+        setForgeCount: (count) => set((s) => ({ forgeCount: batchOf(s.anvilLevel, count) })),
+        seeStash: () => set((s) => (s.stashNew > 0 ? { stashNew: 0 } : s)),
+        equipStored: (id, slot) => {
+          const patch = wearStored(get(), id, slot);
+          if (patch) set(patch);
+          return patch !== null;
+        },
+        equipBest: () => {
+          const best = wearBest(get());
+          if (!best) return null;
+          set({ ...best.patch, stashNew: 0 });
+          return { count: best.count, gain: best.gain };
+        },
+        dismantleStored: (ids) => {
+          const s = get();
+          const gone = s.stash.filter((x) => ids.includes(x.id));
+          if (gone.length === 0) return null;
+          const values = gone.map(dismantleValue);
+          const gold = values.reduce((sum, v) => safe(sum + v.gold), 0);
+          set({
+            stash: s.stash.filter((x) => !ids.includes(x.id)), stashNew: 0, gold: safe(s.gold + gold), anvilExp: anvilExp(s, values.reduce((sum, v) => sum + v.exp, 0)),
+          });
+          return { count: gone.length, gold };
         },
         setAutoForge: (patch) => set((s) => ({ autoForge: { ...s.autoForge, ...patch } })),
         enhance: (slot, part, count) => {

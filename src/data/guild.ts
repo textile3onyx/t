@@ -149,7 +149,7 @@ export const GUILD_SKILL_MAX = 20;
 export const GUILD_SKILLS: Record<GuildSkillId, { name: string; desc: string; per: number }> = {
   boss: { name: '이무기의 급소', desc: '보스에게 주는 피해', per: 0.01 },
   gold: { name: '공동 금고', desc: '처치·방치 엽전', per: 0.015 },
-  forge: { name: '이어받는 방망이', desc: '자동 제작 속도와 화로 승급 시간', per: 0.015 },
+  forge: { name: '이어받는 방망이', desc: '자동 단조 속도와 화로 승급 시간', per: 0.015 },
 };
 
 export function guildSkillCost(level: number): number {

@@ -67,6 +67,10 @@ export interface AutoForge {
   cpOn: boolean;
   /** 전투력 비교 기준: 선택한 슬롯 또는 5개 슬롯 전체 */
   scope: 'slot' | 'all';
+  /** 남길 장비가 나왔을 때: 보관함에 넣고 계속하거나, 멈추고 바로 보여 준다 */
+  hold: 'store' | 'ask';
+  /** 보관함이 가득 차면 쓸 일 없는 장비부터 분해하고 계속한다 */
+  tidy: boolean;
 }
 
 export type DamageTextMode = 'all' | 'crit' | 'off';
@@ -205,6 +209,12 @@ export interface SaveState {
   boxesOpened: number;
   pending: Equip | null;
   autoForge: AutoForge;
+  /** 한 번에 여는 보따리 수. 화로 레벨이 정한 것 가운데 하나다 */
+  forgeCount: number;
+  /** 장비 보관함. 최대 STASH_MAX개 */
+  stash: Equip[];
+  /** 보관함을 마지막으로 연 뒤 새로 들어온 장비 수 */
+  stashNew: number;
 
   growth: Record<GrowthId, number>;
   tactics: Record<string, number>;

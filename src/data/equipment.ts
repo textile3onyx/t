@@ -169,6 +169,19 @@ export function enhanceMult(level: number): number {
 export const ANVIL_MAX = 15;
 /** Lv.n → Lv.n+1 승급을 시작하는 데 필요한 화로 경험치 */
 export const ANVIL_EXP: readonly number[] = [12, 45, 120, 260, 500, 900, 1500, 2500, 4000, 6500, 10000, 15000, 22000, 32000];
+/** 묶음 단조: 한 번에 여는 보따리 수와 그것이 열리는 화로 레벨 */
+export const FORGE_BATCHES: readonly { count: number; level: number }[] = [
+  { count: 1, level: 1 }, { count: 5, level: 3 }, { count: 10, level: 5 }, { count: 30, level: 7 }, { count: 50, level: 9 },
+];
+/** 고른 개수 가운데 지금 화로 레벨로 열 수 있는 만큼 */
+export const batchOf = (anvilLevel: number, want: number): number =>
+  FORGE_BATCHES.reduce((best, b) => (b.level <= anvilLevel && b.count <= want ? b.count : best), 1);
+
+/** 장비 보관함의 칸 수 */
+export const STASH_MAX = 60;
+/** 이 등급(전설)부터는 자동으로 정리하거나 일괄 분해에 미리 고르지 않는다 */
+export const KEEP_GRADE = 4;
+
 /** 상자 1개를 열 때의 기본 경험치 */
 export const ANVIL_OPEN_EXP = 1;
 

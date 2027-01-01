@@ -186,7 +186,11 @@ export function combatPower(s: UnitStats): number {
   return safe(s.atk * crit * offense * 8 + (s.hp * 0.7 + s.def * 9) * defense);
 }
 
-export function computeParty(src: StatSource, presetId: PresetId): Party {
+/**
+ * 슬롯 하나를 계산하는 함수를 만든다. 공용 능력치는 한 번만 모으므로 장비를 여러 번 바꿔 끼워 견줄 때 가볍다.
+ * 한 영웅의 능력치는 자기 슬롯의 장비로만 정해진다.
+ */
+export function memberBuilder(src: StatSource, presetId: PresetId): { build: (slot: number, gear: SlotGear | undefined) => PartyMember | null; shared: Mods; synergies: ReturnType<typeof activeSynergies> } {
   const preset = src.presets[presetId];
   const synergies = activeSynergies(presetHeroes(preset));
   const shared = addMods(
@@ -209,13 +213,13 @@ export function computeParty(src: StatSource, presetId: PresetId): Party {
   };
   // 단련 구간 보너스는 장비까지 더한 고정 합에 곱한다.
   const step = { atk: 1 + growthBonus(src.growth.atk), hp: 1 + growthBonus(src.growth.hp), def: 1 + growthBonus(src.growth.def) };
-  const members: PartyMember[] = [];
-  preset.heroes.forEach((id, slot) => {
+  const build = (slot: number, slotGear: SlotGear | undefined): PartyMember | null => {
+    const id = preset.heroes[slot];
     const hero = id ? HERO_MAP.get(id) : undefined;
-    if (!hero) return;
+    if (!hero) return null;
     const star = src.heroes[hero.id]?.star ?? 1;
     const cell = preset.cells[slot] ?? slot;
-    const gear = gearStats(src.gear[slot]);
+    const gear = gearStats(slotGear);
     const mods = addMods(shared, gear.mods, columnDef(cell).mods, starMods(hero.cls, star));
     if (hero.cls === 'swordsman') mods.counterRate = (mods.counterRate ?? 0) + PASSIVE.counterRate;
     if (hero.cls === 'guardian') mods.dmgReduce = (mods.dmgReduce ?? 0) + PASSIVE.guardianReduce;
@@ -232,8 +236,14 @@ export function computeParty(src: StatSource, presetId: PresetId): Party {
       mods,
       hero.leader ? rankOf(src.rank).mult : 1,
     );
-    members.push({ slot, hero, star, cell, stats, cp: combatPower(stats) });
-  });
+    return { slot, hero, star, cell, stats, cp: combatPower(stats) };
+  };
+  return { build, shared, synergies };
+}
+
+export function computeParty(src: StatSource, presetId: PresetId): Party {
+  const { build, shared, synergies } = memberBuilder(src, presetId);
+  const members = src.presets[presetId].heroes.flatMap((_, slot) => build(slot, src.gear[slot]) ?? []);
   // 파티 트리거는 장비 부 옵션에 없으므로 공용 표에서만 모은다.
   const teamMods: Mods = {};
   for (const key of Object.keys(shared) as ModKey[]) if (TEAM_KEYS.has(key)) teamMods[key] = shared[key] ?? 0;

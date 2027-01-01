@@ -1,7 +1,8 @@
-import { ChevronsUp, CircleHelp, Settings2 } from 'lucide-react';
+import { Archive, ChevronsUp, CircleHelp, Settings2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { ANVIL_MAX, anvilRow, gradeOf, GRADES, hasteDia, PART_IDS, PARTS, type PartId } from '@/data/equipment';
+import { ANVIL_MAX, anvilRow, batchOf, gradeOf, GRADES, hasteDia, PART_IDS, PARTS, STASH_MAX, type PartId } from '@/data/equipment';
 import { openSlots } from '@/data/features';
+import type { ForgeRun } from '@/engine/forge';
 import { anvilState } from '@/engine/progress';
 import { useForgeFx } from '@/hooks/useAutoForge';
 import { lockedToast } from '@/hooks/navigate';
@@ -13,17 +14,20 @@ import { anvilSeconds, useGame } from '@/store/gameStore';
 import { useUi } from '@/store/uiStore';
 import { AnvilSheet } from '../forge/AnvilSheet';
 import { AutoForgeSheet } from '../forge/AutoForgeSheet';
+import { BatchPicker } from '../forge/BatchPicker';
 import { CompareSheet } from '../forge/CompareSheet';
 import { EnhanceSheet } from '../forge/EnhanceSheet';
 import { EquipSheet } from '../forge/EquipSheet';
 import { EquipFace } from '../forge/equipView';
 import { ForgeHero, SkinButton } from '../forge/ForgeHero';
 import { HelpButton } from '../forge/HelpButton';
+import { ResultSheet } from '../forge/ResultSheet';
+import { StashSheet } from '../forge/StashSheet';
 import { Button } from '../ui/Button';
 import { GameIcon } from '../ui/GameIcon';
 import { HeroPortrait } from '../ui/HeroPortrait';
 import { LockedSlot } from '../ui/LockedSlot';
-import { Bar, Num } from '../ui/bits';
+import { Bar, Num, RedDot } from '../ui/bits';
 
 const STRIKE_MS = 230;
 /** 세로가 짧은 화면에서는 슬롯 바를 낮춰 여섯 부위가 모두 보이게 한다 */
@@ -35,7 +39,7 @@ function SlotStrip() {
   const select = useGame((s) => s.selectSlot);
   const open = useGame((s) => openSlots(s.unlocked));
   return (
-    <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="장비를 볼 출격 슬롯">
+    <div className="grid min-w-0 flex-[5] grid-cols-5 gap-1.5" role="group" aria-label="장비를 볼 출격 슬롯">
       {heroes.map((id, i) => (
         <button
           key={i}
@@ -64,6 +68,28 @@ function SlotStrip() {
         </button>
       ))}
     </div>
+  );
+}
+
+/** 장비 보관함을 연다. 새로 들어온 장비가 있으면 빨간 점이 붙는다. */
+function StashButton({ onOpen }: { onOpen: () => void }) {
+  const count = useGame((s) => s.stash.length);
+  const fresh = useGame((s) => s.stashNew);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        play('tap');
+        onOpen();
+      }}
+      aria-label={`장비 보관함, ${STASH_MAX}칸 가운데 ${count}칸 사용${fresh > 0 ? `, 새 장비 ${fresh}개` : ''}`}
+      className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-soot-850 leading-none font-bold shadow-[inset_0_0_0_1px_var(--border-wood)] hover:bg-soot-800"
+    >
+      <Archive size={18} className="text-gold" aria-hidden="true" />
+      <span className="text-[11px] whitespace-nowrap">보관함</span>
+      <span className="text-[11px] text-bone-mute">{count}</span>
+      {fresh > 0 && <RedDot />}
+    </button>
   );
 }
 
@@ -102,10 +128,9 @@ function RecentStrip() {
   return (
     <ul className="no-bar mt-2 flex shrink-0 gap-1.5 overflow-x-auto [@media(max-height:760px)]:hidden" aria-label="최근에 연 장비">
       {recent.map((r) => (
-        <li key={r.id} className="flex shrink-0 animate-pop items-center gap-1 oriental-card py-1 pr-2 pl-1 text-xs">
+        <li key={r.item.id} className="flex shrink-0 animate-pop items-center gap-1 oriental-card py-1 pr-2 pl-1 text-xs">
           <EquipFace item={r.item} part={r.item.part} className="size-6 !rounded-md" iconSize={15} />
-          <GameIcon name="gold" size={12} />
-          <Num value={r.gold} />
+          {r.gold === null ? <b style={{ color: gradeOf(r.item.grade).color }}>{gradeOf(r.item.grade).name}</b> : <><GameIcon name="gold" size={12} /><Num value={r.gold} /></>}
         </li>
       ))}
     </ul>
@@ -185,9 +210,12 @@ export function ForgeTab() {
   const pending = useGame((s) => s.pending);
   const auto = useGame((s) => s.autoForge);
   const setAuto = useGame((s) => s.setAutoForge);
-  const openBox = useGame((s) => s.openBox);
+  const count = useGame((s) => batchOf(s.anvilLevel, s.forgeCount));
   const [part, setPart] = useState<PartId | null>(null);
   const [autoSheet, setAutoSheet] = useState(false);
+  const [stash, setStash] = useState(false);
+  /** 묶음 단조의 결과. 닫을 때까지 보여 준다 */
+  const [result, setResult] = useState<ForgeRun | null>(null);
   const anvilOpen = useUi((s) => s.anvilOpen);
   const showAnvil = (open: boolean) => useUi.setState({ anvilOpen: open });
   const enhanceOpen = useUi((s) => s.enhanceOpen);
@@ -206,11 +234,19 @@ export function ForgeTab() {
     useForgeFx.getState().strike();
     timer.current = setTimeout(() => {
       setStriking(false);
-      const item = openBox();
-      if (item) {
-        useForgeFx.getState().remember(item);
-        play(item.grade >= 3 ? 'rare' : 'drop');
+      // 한 개는 바로 비교해서 고르고, 여러 개는 남길 것만 보관함에 넣은 뒤 결과를 한 번에 보여 준다.
+      const run = useGame.getState().forge(count, count > 1 ? 'store' : 'hand');
+      if (!run) return;
+      if (run.opened.length === 0) {
+        play('error');
+        useUi.getState().toast('장비 보관함이 가득 찼습니다. 쓰지 않는 장비를 분해해 주세요.');
+        setResult(null);
+        setStash(true);
+        return;
       }
+      useForgeFx.getState().remember(run);
+      play(run.opened.some((x) => x.item.grade >= 3) ? 'rare' : 'drop');
+      if (count > 1) setResult(run);
     }, STRIKE_MS);
   };
 
@@ -221,7 +257,10 @@ export function ForgeTab() {
 
   return (
     <div className="scroll-y flex h-full flex-col px-3 pt-2 pb-2.5">
-      <SlotStrip />
+      <div className="flex gap-1.5">
+        <SlotStrip />
+        <StashButton onOpen={() => setStash(true)} />
+      </div>
       {/* 여섯 부위는 남는 높이를 나눠 가져 스크롤 없이 한 화면에 모두 보인다. */}
       <div className="mt-2 grid max-h-[264px] min-h-[104px] flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)] gap-2">
         <div className="flex min-h-0 flex-col gap-1.5">
@@ -238,16 +277,19 @@ export function ForgeTab() {
       </div>
       <RecentStrip />
 
-      <div className="mt-auto flex shrink-0 gap-2 pt-2">
-        <Button className={`min-h-13 w-[84px] flex-col !gap-0.5 !px-1 !text-[13px] ${auto.on ? '!bg-[#0e4a52] !text-[#d6fffb]' : ''}`} onClick={() => (auto.on ? setAuto({ on: false }) : setAutoSheet(true))}>
+      <div className="relative mt-auto flex shrink-0 gap-1.5 pt-2">
+        <Button className={`min-h-13 w-[78px] shrink-0 flex-col !gap-0.5 !px-1 !text-[13px] ${auto.on ? '!bg-[#0e4a52] !text-[#d6fffb]' : ''}`} onClick={() => (auto.on ? setAuto({ on: false }) : setAutoSheet(true))}>
           <span className="flex items-center gap-1"><Settings2 size={15} aria-hidden="true" />{auto.on ? '멈추기' : '자동'}</span>
           <span className="line-clamp-1 text-xs font-medium opacity-80">{stopText || '전부 분해'}</span>
         </Button>
-        <Button variant="primary" sfx={null} data-tour="forge-open" className="min-h-13 min-w-0 flex-1 flex-col !gap-0.5 !px-1" disabled={box < 1 || auto.on} onClick={forge}>
-          <span className="text-[17px]">{auto.on ? '자동 제작 중' : box < 1 ? '보따리 없음' : '신기 제작'}</span>
-          <span className="flex items-center gap-1 text-[13px]"><GameIcon name="box" size={16} />{box.toLocaleString('en-US')}</span>
-        </Button>
-        <Button data-tour="forge-enhance" className="relative min-h-13 w-[84px] flex-col !gap-0.5 !px-1 !text-[13px]" onClick={() => showEnhance(true)}>
+        <div className="flex min-w-0 flex-1">
+          <Button variant="primary" sfx={null} data-tour="forge-open" className="min-h-13 min-w-0 flex-1 flex-col !gap-0.5 !rounded-r-none !px-1" disabled={box < 1 || auto.on} onClick={forge}>
+            <span className={`whitespace-nowrap ${auto.on || box < 1 ? 'text-[15px]' : 'text-[17px]'}`}>{auto.on ? '자동 단조 중' : box < 1 ? '보따리 없음' : '단조'}</span>
+            <span className="flex items-center gap-1 text-[13px]"><GameIcon name="box" size={16} />{box.toLocaleString('en-US')}</span>
+          </Button>
+          <BatchPicker />
+        </div>
+        <Button data-tour="forge-enhance" className="relative min-h-13 w-[78px] shrink-0 flex-col !gap-0.5 !px-1 !text-[13px]" onClick={() => showEnhance(true)}>
           <span className="flex items-center gap-1"><ChevronsUp size={16} className="text-ember" aria-hidden="true" />슬롯 강화</span>
           <span className="flex items-center gap-1 text-xs font-medium"><GameIcon name="stone" size={13} /><Num value={stone} /></span>
         </Button>
@@ -258,6 +300,10 @@ export function ForgeTab() {
       {enhanceOpen && !pending && <EnhanceSheet slot={slot} onClose={() => showEnhance(false)} />}
       {anvilOpen && !pending && <AnvilSheet onClose={() => showAnvil(false)} />}
       {autoSheet && !pending && <AutoForgeSheet onClose={() => setAutoSheet(false)} />}
+      {result && !pending && !stash && (
+        <ResultSheet run={result} count={count} onAgain={forge} onStash={() => { setResult(null); setStash(true); }} onClose={() => setResult(null)} />
+      )}
+      {stash && !pending && <StashSheet onClose={() => setStash(false)} />}
     </div>
   );
 }
