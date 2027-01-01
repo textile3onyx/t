@@ -2,7 +2,7 @@ import { Info } from 'lucide-react';
 import { useState } from 'react';
 import { ELEMENTS } from '@/data/elements';
 import { describeSkill, RARITIES, RARITY } from '@/data/heroes';
-import { bannerDaysLeft, bannerHero, BANNERS, PICKUP_COST_DIA, pickupRate, summonLevel, summonRow, type BannerDef } from '@/data/summon';
+import { bannerDaysLeft, bannerHero, BANNERS, PICKUP_COST_DIA, PICKUP_COUNTS, pickupRate, summonLevel, summonRow, type BannerDef } from '@/data/summon';
 import { play } from '@/core/sound';
 import { useGame, type SummonResult } from '@/store/gameStore';
 import { TypeLine } from '../hero/heroBits';
@@ -47,7 +47,7 @@ function Banner({ banner, onShow, onDetail }: { banner: BannerDef; onShow: Show;
           <p className="font-display text-[27px] leading-tight font-extrabold [text-shadow:0_2px_8px_rgba(0,0,0,0.7)]"><span style={{ color: rarity.color }}>{hero.rarity}</span> {hero.name}</p>
           <div className="mt-1"><TypeLine id={hero.id} /></div>
           <p className="mt-1.5 text-[13px] font-bold">픽업 확률 <span className="text-base text-gold">{pickupRate(banner, hero, level)}%</span></p>
-          <p className="text-xs text-bone-dim">{hero.rarity} {row[RARITIES.indexOf(hero.rarity)] ?? 0}% 중 {banner.share * 100}%가 {hero.name}</p>
+          <p className="text-xs text-bone-dim">{hero.rarity} {row[RARITIES.indexOf(hero.rarity)] ?? 0}% 중 {Math.round(banner.share * 100)}%가 {hero.name}</p>
         </div>
         <button
           type="button"
@@ -69,8 +69,7 @@ function Banner({ banner, onShow, onDetail }: { banner: BannerDef; onShow: Show;
           <Bar value={gauge / banner.pity} color={rarity.color} className="mt-1 h-2.5" label="픽업 확정 게이지" />
         </div>
         <div className="mt-2.5 flex gap-2">
-          <SummonButton count={1} tickets={pickup} icon="pickup" price={PICKUP_COST_DIA} onSummon={() => pull(1)} />
-          <SummonButton count={10} tickets={pickup} icon="pickup" price={PICKUP_COST_DIA} primary onSummon={() => pull(10)} />
+          {PICKUP_COUNTS.map((n) => <SummonButton key={n} count={n} tickets={pickup} icon="pickup" price={PICKUP_COST_DIA} primary={n === 30} slim={n === 1} onSummon={() => pull(n)} />)}
         </div>
         <p className="mt-2.5 mb-1 flex items-baseline justify-between text-[13px] font-bold">등급 확률<span className="text-xs font-medium text-bone-dim">소환 레벨 {level}의 상시 소환과 같음</span></p>
         <div className="flex"><RateRow row={row} zero="잠김" label={`${banner.name} 소환 레벨 ${level} 등급 확률`} /></div>
@@ -89,7 +88,7 @@ export function PickupPanel({ onShow }: { onShow: Show }) {
         <GameIcon name="pickup" size={17} />픽업 소환권 <b className="text-bone">{pickup.toLocaleString('en-US')}</b>
       </p>
       {BANNERS.map((b) => <Banner key={b.id} banner={b} onShow={onShow} onDetail={setDetail} />)}
-      <p className="text-[13px] leading-relaxed text-bone-mute">상시 소환으로 소환 레벨을 올리면 픽업 확률도 함께 오릅니다. 게이지가 차는 소환에서는 픽업 영웅이 반드시 나오고 0으로 돌아갑니다. 그 전에 픽업 영웅이 나와도 게이지는 줄지 않습니다. 교대해도 게이지는 이어집니다.</p>
+      <p className="text-[13px] leading-relaxed text-bone-mute">픽업 소환도 소환 레벨 경험치를 줍니다. 레벨이 오르면 픽업 확률도 함께 오릅니다. 게이지가 차는 소환에서는 픽업 영웅이 반드시 나오고 0으로 돌아갑니다. 그 전에 픽업 영웅이 나와도 게이지는 줄지 않습니다. 교대해도 게이지는 이어집니다.</p>
       {detail && <HeroSheet id={detail} onClose={() => setDetail(null)} />}
     </div>
   );

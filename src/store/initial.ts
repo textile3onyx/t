@@ -6,7 +6,7 @@ import { COOP_CHESTS, CREST_COLORS, CRESTS, GUILD_SKILL_MAX } from '../data/guil
 import { HERO_MAP, LEADER_ID } from '../data/heroes';
 import { MAX_STAR } from '../data/stars';
 import { offerView } from '../data/offers';
-import { summonLevel } from '../data/summon';
+import { BANNER_MAP, summonLevel } from '../data/summon';
 import { FRAME_MAP, nameError, TITLE_MAP } from '../data/profile';
 import { ACHIEVEMENTS, COUNTER_IDS, makeGuide, type CounterId, type Counts, type GuideQuest } from '../data/quests';
 import { RANKS } from '../data/ranks';
@@ -324,7 +324,7 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
     tactics: numbers(s.tactics),
     summonCount: num(s.summonCount, 0),
     // SSR 배너가 없어졌다. 그 게이지에 쌓은 횟수는 UR 게이지로 옮긴다.
-    pity: { ur: Math.min(99, num(pity.ur, 0) + num(pity.ssr, 0, 0, 79)) },
+    pity: { ur: Math.min(BANNER_MAP.ur.pity - 1, num(pity.ur, 0) + num(pity.ssr, 0, 0, 79)) },
     mileage: num(s.mileage, 0),
     summonClaimed: num(s.summonClaimed, 0),
     rank,

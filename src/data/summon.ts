@@ -59,12 +59,13 @@ export interface BannerDef {
 /** 픽업은 UR만 연다. 등급은 상시 소환과 같은 표(소환 레벨)로 뽑고, UR이 나왔을 때 픽업 영웅의 비중만 높인다. */
 export const BANNERS: readonly BannerDef[] = [
   {
-    id: 'ur', name: '신화의 부름', share: 0.5, pity: 100,
+    id: 'ur', name: '신화의 부름', share: 0.7, pity: 200,
     rotation: ['elkarion', 'reivine', 'nasra', 'silvar', 'orpheon'],
   },
 ];
 export const BANNER_MAP = Object.fromEntries(BANNERS.map((b) => [b.id, b])) as Record<BannerId, BannerDef>;
 export const PICKUP_COST_DIA = 150;
+export const PICKUP_COUNTS = [1, 10, 30] as const;
 
 /** 월요일 0시부터 센 주 번호 */
 export function weekNumber(now = new Date()): number {

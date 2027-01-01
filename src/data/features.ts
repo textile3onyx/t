@@ -37,7 +37,7 @@ export const FEATURES: readonly FeatureDef[] = [
   { id: 'dungeon', stage: 20, name: '전장과 일일 던전', desc: '매일 열쇠 3개로 재화를 모읍니다.', tab: 'field' },
   { id: 'slot5', stage: 30, guide: 80, name: '5번 출격 슬롯', desc: '패거리의 마지막 자리까지 채웁니다.', tab: 'party' },
   { id: 'arena', stage: 31, name: '결투장', desc: '다른 패거리와 5:5로 겨룹니다.', tab: 'field' },
-  { id: 'pickup', stage: Infinity, summon: PICKUP_LEVEL, name: '픽업 소환', desc: '매주 바뀌는 신화 동료를 노립니다. 100회 안에 반드시 만납니다.', tab: 'summon' },
+  { id: 'pickup', stage: Infinity, summon: PICKUP_LEVEL, name: '픽업 소환', desc: '매주 바뀌는 신화 동료를 노립니다. 200회 안에 반드시 만납니다.', tab: 'summon' },
 ];
 
 export const FEATURE_IDS: readonly FeatureId[] = FEATURES.map((f) => f.id);

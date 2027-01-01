@@ -22,13 +22,15 @@ export function RateRow({ row, zero, label }: { row: readonly number[]; zero: st
 
 /** 소환권을 먼저 쓰고 모자란 만큼 여의주를 쓰는 소환 버튼 */
 export function SummonButton({
-  count, tickets, icon, price, primary, onSummon, tour,
+  count, tickets, icon, price, primary, slim, onSummon, tour,
 }: {
   count: number;
   tickets: number;
   icon: CurrencyIcon;
   price: number;
   primary?: boolean;
+  /** 버튼 셋을 나란히 둘 때 1회 버튼을 좁힌다 */
+  slim?: boolean;
   onSummon: () => void;
   tour?: string;
 }) {
@@ -40,13 +42,13 @@ export function SummonButton({
       size="lg"
       data-tour={tour}
       variant={primary ? 'primary' : 'secondary'}
-      className="flex-1 flex-col !gap-1 !px-2"
+      className={`${slim ? 'flex-[0.62]' : 'flex-1'} flex-col !gap-1 !px-1.5`}
       sfx={null}
       disabled={dia < cost}
       onClick={onSummon}
     >
       {count}회 소환
-      <span className="flex items-center gap-1.5 text-xs font-semibold">
+      <span className="flex items-center gap-1 text-xs font-semibold">
         {used > 0 && <><GameIcon name={icon} size={14} />{used}</>}
         {cost > 0 && <><GameIcon name="dia" size={14} /><Num value={cost} /></>}
       </span>

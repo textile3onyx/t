@@ -573,17 +573,20 @@ export const useGame = create<GameState>()(
           if (s.dia < dia) return null;
           const banner = BANNER_MAP[id];
           const featured = bannerHero(id);
-          const level = summonLevel(s.summonCount);
           const heroes = { ...s.heroes };
           let gauge = s.pity[id];
-          const results = Array.from({ length: count }, () => {
+          const results = Array.from({ length: count }, (_, i) => {
             gauge += 1;
             const sure = gauge >= banner.pity;
             if (sure) gauge = 0;
-            const result = gainHero(heroes, rollPickup(banner, featured, level, sure));
+            const result = gainHero(heroes, rollPickup(banner, featured, summonLevel(s.summonCount + i), sure));
             return sure ? { ...result, sure } : result;
           });
-          set({ pickup: s.pickup - tickets, dia: s.dia - dia, heroes, pity: { ...s.pity, [id]: gauge }, ...bump(s, { summon: count }), ...heroNews(s, results) });
+          // 픽업도 소환 레벨 경험치를 준다. 상시 마일리지는 주지 않는다.
+          set({
+            pickup: s.pickup - tickets, dia: s.dia - dia, summonCount: s.summonCount + count, heroes, pity: { ...s.pity, [id]: gauge },
+            ...bump(s, { summon: count }), ...heroNews(s, results),
+          });
           return results;
         },
         usePick: (rarity) => {

@@ -120,7 +120,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 | `gear[slot]` | `{ items: 부위별 장비, enhance: 부위별 강화 레벨 }`. **영웅이 아니라 슬롯 1~5에 귀속** |
 | `selectedSlot` `anvilLevel` `anvilExp` `anvilEnd` `boxesOpened` `pending` `autoForge` | 벼리기. `anvilEnd`는 화로 승급이 끝나는 시각(0이면 승급 중이 아님), `pending`은 장착·분해를 고르지 않은 장비 |
 | `growth` `tactics` `relics` `rank` | 엽전 단련, 병법, 신물 레벨, 주인공 계급 번호 |
-| `summonCount` `mileage` `summonClaimed` `pity` | 누적 소환, 상시 소환 마일리지, 받은 소환 레벨 보상 수, 픽업 확정 게이지 `{ ur }`. 없어진 `ssr` 게이지는 읽을 때 `ur`에 더한다(최대 99) |
+| `summonCount` `mileage` `summonClaimed` `pity` | 누적 소환, 상시 소환 마일리지, 받은 소환 레벨 보상 수, 픽업 확정 게이지 `{ ur }`. 없어진 `ssr` 게이지는 읽을 때 `ur`에 더한다(최대 확정 횟수 - 1) |
 | `shop` | `{ seed, refreshed, free, deals, daily, weekly }`. 암시장 목록은 저장하지 않고 `dealOffers(seed)`로 다시 만든다 |
 | `buffs` `monthly` | 버프가 끝나는 시각 `{ speed3, forge2 }`, 월간 패스 `{ until, last }` |
 | `dungeons[id]` | `{ best, keys }` |
@@ -350,11 +350,11 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 - 중복 1장 = 조각 10개. 조각과 승급은 '별과 승급'을 따른다.
 - 보유 효과 = 등급 기준값(N 0.4% · UC 0.7% · R 1.2% · SR 2.2% · SSR 4% · UR 7%) × `STAR_OWNED`. 출격 여부와 무관하게 파티 전체에 더한다.
 
-**픽업 소환**(`BANNERS`). UR 배너 하나뿐이고 소환 레벨 4(`PICKUP_LEVEL`)에 열린다. 상시 소환표에서 UR이 처음 나오는 레벨과 같다. 최적 봇은 나흘째 4-10 무렵 여기에 닿는다. 등급은 상시 소환과 같은 표를 지금 소환 레벨로 뽑고, UR이 나왔을 때만 픽업 영웅의 비중(`share`)을 높인다. 픽업 소환은 소환 레벨 경험치와 마일리지를 주지 않는다. 1회 여의주 150개, 픽업 소환권을 먼저 쓴다.
+**픽업 소환**(`BANNERS`). UR 배너 하나뿐이고 소환 레벨 4(`PICKUP_LEVEL`)에 열린다. 상시 소환표에서 UR이 처음 나오는 레벨과 같다. 최적 봇은 나흘째 4-10 무렵 여기에 닿는다. 등급은 상시 소환과 같은 표를 지금 소환 레벨로 뽑고, UR이 나왔을 때만 픽업 영웅의 비중(`share`)을 높인다. 픽업 소환도 1회에 소환 레벨 경험치 1을 주지만 마일리지는 주지 않는다. 1회 여의주 150개, 픽업 소환권을 먼저 쓴다. 1회·10회·30회(`PICKUP_COUNTS`)로 소환한다.
 
 | 배너 | UR 중 픽업 비중 | 확정 | 픽업 확률(`pickupRate`) |
 |---|---|---|---|
-| 신화의 부름(UR) | 50%(나머지 넷이 12.5%씩) | 100회 | Lv.4 0.005% · Lv.8 0.05% · Lv.10 0.125% |
+| 신화의 부름(UR) | 70%(나머지 넷이 7.5%씩) | 200회 | Lv.4 0.007% · Lv.8 0.07% · Lv.10 0.175% |
 
 - 확정으로 받으면 0이 되고, 그 전에 픽업이 나와도 줄지 않는다. 영웅은 일주일마다 교대하고 게이지는 이어진다.
 
