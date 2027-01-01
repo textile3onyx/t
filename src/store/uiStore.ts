@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { ElementId } from '../data/elements';
 import type { TabId } from '../data/features';
 import type { Reward } from '../data/rewards';
 import type { MeterRow } from '../engine/meter';
@@ -6,7 +7,7 @@ import type { DungeonId } from './types';
 
 export type { TabId };
 
-export type BattleMode = 'stage' | 'boss' | 'dungeon' | 'arena' | 'trial' | 'raid';
+export type BattleMode = 'stage' | 'boss' | 'dungeon' | 'arena' | 'trial' | 'raid' | 'tower';
 
 /** 화면 전체에서 여는 팝업. 한 번에 하나만 뜬다. */
 export type SheetId = 'quest' | 'achievement' | 'benefit' | 'rank' | 'settings' | 'profile' | 'skins' | 'guild';
@@ -51,6 +52,8 @@ export interface BattleResult {
   dungeon?: DungeonId;
   /** 토벌전: 내 순위와 이전 순위 */
   raid?: { place: number; before: number };
+  /** 요괴 탑: 그 층의 약점 */
+  weak?: ElementId;
 }
 
 /** 띄워 둔 유저 염탐 창 */
@@ -69,7 +72,7 @@ export interface UiState {
   gained: { id: number; title: string; reward: Reward } | null;
   /** 영웅 탭에서 보고 있는 화면 */
   heroView: 'heroes' | 'party' | 'bonds';
-  fieldView: 'daily' | 'arena';
+  fieldView: 'daily' | 'arena' | 'tower';
   summonView: 'pickup' | 'normal';
   shopView: 'deals' | 'exchange' | 'buffs' | 'packs';
   growthView: 'gold' | 'tactic';

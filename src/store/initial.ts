@@ -59,6 +59,7 @@ export function initialState(now = Date.now()): SaveState {
     arena: {
       score: ARENA_START, tries: ARENA_TRIES, wins: 0, losses: 0, seed: (now % 100000) + 1, listScore: ARENA_START, beaten: [], dailyClaimed: false, tierClaimed: 0,
     },
+    tower: { best: 0, cp: 0 },
     unlocked: [], celebrate: [], tutorials: [],
     guide: makeGuide(0, { stage: 1, counters: {}, unlocked: [], keys: 0, tries: 0, raids: 0 }),
     counters: {}, daily: emptyTally(localDayKey(today)), weekly: emptyTally(localWeekKey(today)),
@@ -75,7 +76,7 @@ export function initialState(now = Date.now()): SaveState {
     backupAt: 0,
     day: localDayKey(today),
     lastSeen: now,
-    settings: { sound: true, volume: 0.5, unit: 'alpha', effects: true, damageText: 'all', skipSummon: false, cutscene: true, autoFever: true },
+    settings: { sound: true, volume: 0.5, music: true, musicVolume: 0.5, unit: 'alpha', effects: true, damageText: 'all', skipSummon: false, cutscene: true, autoFever: true },
   };
 }
 
@@ -275,6 +276,7 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
   const growth = record(s.growth);
   const dungeons = record(s.dungeons);
   const arena = record(s.arena);
+  const tower = record(s.tower);
   const settings = record(s.settings);
   const profile = record(s.profile);
   const shop = record(s.shop);
@@ -373,9 +375,10 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
       dailyClaimed: bool(arena.dailyClaimed, false),
       tierClaimed: num(arena.tierClaimed, 0),
     },
+    tower: { best: Math.floor(num(tower.best, 0, 0, 1e6)), cp: num(tower.cp, 0) },
     unlocked,
-    // v4에서 생긴 문파는 이미 조건을 넘긴 세이브에도 한 번 알려 준다.
-    celebrate: FEATURE_IDS.filter((id) => (strings(s.celebrate).includes(id) || (version < 4 && id === 'guild')) && unlocked.includes(id)),
+    // 나중에 생긴 문파와 요괴 탑은 이미 조건을 넘긴 세이브에도 한 번 알려 준다.
+    celebrate: FEATURE_IDS.filter((id) => (strings(s.celebrate).includes(id) || (version < 4 && id === 'guild') || (id === 'tower' && isRecord(saved) && Array.isArray(s.unlocked) && !s.unlocked.includes(id))) && unlocked.includes(id)),
     tutorials: restoreTutorials(s.tutorials, version, unlocked),
     guide: restoreGuide(s.guide, (index) => makeGuide(index, { stage, counters, unlocked, keys: DAILY_KEYS, tries: ARENA_TRIES, raids: 0 })),
     counters,
@@ -423,6 +426,9 @@ export function restoreSave(saved: unknown, base: SaveState = initialState(), ve
     lastSeen: num(s.lastSeen, base.lastSeen),
     settings: {
       sound: bool(settings.sound, true),
+      // 소리를 끄고 하던 사람에게 배경음악이 갑자기 나오지 않게 한다.
+      music: bool(settings.music, bool(settings.sound, true)),
+      musicVolume: num(settings.musicVolume, base.settings.musicVolume, 0, 1),
       volume: num(settings.volume, 0.5, 0, 1),
       unit: settings.unit === 'korean' ? 'korean' : 'alpha',
       effects: bool(settings.effects, true),

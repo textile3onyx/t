@@ -1,8 +1,9 @@
 import { arenaPower, ARENA_TIME, FOE_OFFSETS, tierOf } from '../data/arena';
 import { DUNGEONS, type DungeonReward } from '../data/dungeons';
+import { ELEMENTS } from '../data/elements';
 import { RAID } from '../data/guild';
 import { rankFirstDia, rankOf, TRIAL } from '../data/ranks';
-import { REWARD_NAME, rewardEntries } from '../data/rewards';
+import { REWARD_NAME, rewardEntries, type Reward } from '../data/rewards';
 import { RELIC_MAP } from '../data/relics';
 import { killGold, themeOf, type ThemeId } from '../data/stages';
 import { formatNumber } from '../lib/format';
@@ -14,6 +15,7 @@ import { arenaFoe, arenaUnits, partyUnits, trialBoss, type ArenaFoe } from './en
 import { raidConfig, raidScore } from './guild';
 import { trialReady } from './progress';
 import { partyOf } from './stats';
+import { floorFoe } from './tower';
 
 const DUNGEON_THEME: Record<DungeonId, ThemeId> = { golem: 'cathedral', brazier: 'ash', ruins: 'fungal' };
 
@@ -26,6 +28,10 @@ export function rewardLines(r: DungeonReward): { label: string; value: string }[
   if (r.haste) lines.push({ label: '풀무질 부적', value: formatNumber(r.haste) });
   if (r.memory) lines.push({ label: '고대의 기억', value: formatNumber(r.memory) });
   return lines;
+}
+
+function gainLines(reward: Reward, stage: number): { label: string; value: string }[] {
+  return rewardEntries(reward).map(([key, n]) => ({ label: REWARD_NAME[key], value: `+${formatNumber(key === 'kills' ? Math.ceil(n * killGold(stage)) : n)}` }));
 }
 
 /** 일일던전 도전. 스테이지·보스덱이 그대로 나간다. 열쇠는 이겼을 때만 줄어든다. */
@@ -120,6 +126,27 @@ export function launchArena(foe: ArenaFoe): boolean {
   });
 }
 
+/** 요괴 탑의 다음 층. 도전 횟수 제한이 없고, 지면 그때의 전투력을 적어 두었다가 강해졌을 때 알린다. */
+export function launchTower(): boolean {
+  const s = useGame.getState();
+  const foe = floorFoe(s.tower.best + 1);
+  const { floor, trait } = foe.plan;
+  const party = partyOf(s, 'stage');
+  return battleController.startSpecial({
+    mode: 'tower',
+    title: `요괴 탑 ${floor}층`,
+    sub: `${foe.name} · 약점 ${ELEMENTS[foe.weak].name} · ${trait.name}`,
+    foeName: foe.name,
+    theme: foe.theme,
+    config: { allies: partyUnits(party), allyTeam: party.teamMods, waves: [foe.units], rule: 'tower', timeLimit: foe.time },
+    onEnd: (won) => {
+      const reward = won ? useGame.getState().towerCleared(floor) : null;
+      if (!won) useGame.getState().towerLost();
+      useUi.setState({ result: { mode: 'tower', won, title: `요괴 탑 ${floor}층`, lines: reward ? gainLines(reward, s.stage) : [], weak: foe.weak } });
+    },
+  });
+}
+
 /** 문파 토벌전. 45초 동안 흑이무기에게 준 피해가 점수다. 쓰러지거나 시간이 다해도 그때까지의 피해가 남는다. */
 export function launchRaid(): boolean {
   const s = useGame.getState();
@@ -137,7 +164,7 @@ export function launchRaid(): boolean {
       const lines = [
         { label: '누적 피해', value: formatNumber(damage) },
         { label: '문파 순위', value: before === place ? `${place}위` : `${before}위 → ${place}위` },
-        ...rewardEntries(reward).map(([key, n]) => ({ label: REWARD_NAME[key], value: `+${formatNumber(key === 'kills' ? Math.ceil(n * killGold(s.stage)) : n)}` })),
+        ...gainLines(reward, s.stage),
       ];
       useUi.setState({ result: { mode: 'raid', won: true, title: '토벌전 결과', lines, raid: { place, before } } });
     },

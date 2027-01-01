@@ -286,6 +286,9 @@ export function onSheet(tell: () => void): () => void {
   return () => void arrivals.delete(tell);
 }
 
+/** 지금까지 도착한 시트의 수. onSheet와 함께 화면을 다시 그릴 때를 정한다. */
+export const loadedSheets = (): number => images.size;
+
 /** 시트 한 장을 받는다. 저장소에 없거나 실패하면 그 시트만 빠지고, 그 자리는 대신할 그림이 맡는다. */
 function fetchSheet(id: SheetId): Promise<void> {
   const file = FILES[id];
@@ -305,7 +308,7 @@ function fetchSheet(id: SheetId): Promise<void> {
 
 /** 첫 화면이 그리는 시트. 창과 목록이 한 번 그리고 마는 그림(동료·아이콘)은 모두 여기에 든다. */
 const FIRST: readonly SheetId[] = ['bg_night', 'heroes_sheet', 'monsters_sheet', 'smear_vfx', 'forge_props', 'gear_icons', 'allies_sheet', 'item_icons'];
-/** 첫 화면에 없어도 되는 시트(전투의 요괴, 소환해야 얻는 동료). 함께 받기 시작하되 기다리지 않고, 도착하기 전에는 옛 그림이 대신 선다. */
+/** 첫 화면에 없어도 되는 시트(전투의 요괴, 소환해야 얻는 동료). 첫 화면의 시트를 다 받은 뒤에 받기 시작하고, 도착하기 전에는 옛 그림이 대신 선다. */
 const LATER: readonly SheetId[] = ['bosses_sheet', 'yokai_wild', 'yokai_haunt', 'allies_a', 'allies_b', 'allies_c', 'allies_ur', 'allies_ssr'];
 
 let loading: Promise<void> | null = null;
@@ -318,8 +321,10 @@ export const sheetOf = (id: CellId): SheetId => CELLS[id].sheet;
  * also에는 이번에 꼭 기다릴 시트를 더 적는다(지금 덱에 선 동료의 그림).
  */
 export function loadSheets(also: readonly SheetId[] = []): Promise<void> {
-  loading ??= Promise.all([...FIRST, ...also].map(fetchSheet)).then(() => undefined);
-  for (const id of LATER) void fetchSheet(id);
+  loading ??= Promise.all([...FIRST, ...also].map(fetchSheet)).then(() => {
+    // 함께 받으면 회선을 나눠 써 첫 화면이 늦어진다.
+    for (const id of LATER) void fetchSheet(id);
+  });
   return loading;
 }
 

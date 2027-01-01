@@ -38,6 +38,7 @@ Vite, React 19, TypeScript strict(`noUncheckedIndexedAccess` 포함), Tailwind C
 | 천년 흑이무기 토벌 | `raid` | 임무 | `quests` |
 | 금강역사 · 퇴마검객 | `guardian` · `swordsman` | 번개야차 · 음양술사 | `fighter` · `strategist` |
 | 업화 · 빙옥 · 벽력 | `fire` · `water` · `light` | 청목 · 야차 | `nature` · `dark` |
+| 요괴 탑, 층지기, 탑주 | `tower`, `floorUnits`, `lord` | 효과음 / 배경음악 | `sound` / `music` |
 | 홈 탭 / 영웅 탭 | `forge` / `party` | 스테이지·보스덱 / 결투장덱 | `stage` / `arena` |
 | 도깨비 장터, 나무 궤 | `market`, `crates` | 세이브 백업 | `backup` |
 
@@ -71,7 +72,7 @@ data ──▶ engine/stats ──▶ engine/battle ──▶ BattleController �
 src/
   main.tsx  App.tsx  index.css     글꼴·디자인 토큰·키프레임은 index.css의 @theme
   data/       heroes stars monsters stages equipment growth tactics summon relics
-              dungeons arena classes elements mods
+              dungeons arena tower classes elements mods
               cutscenes(최초 획득 등장 장면)
               features(해금) quests(일일·주간·업적·패스·접속·처치·출석·길잡이)
               bonds(인연) shop(암시장·교환소·버프·패키지) profile(닉네임·칭호·테두리)
@@ -85,6 +86,7 @@ src/
               legacy(구버전 세이브 정리) meter(DPS 집계)
               guild(토벌전·단원 활동) world(가상 유저의 전투력과 덱)
               recommend(보스 약점·추천 편성) forge(단조·장비 보관함)
+              tower(층의 적·알림)
   render/     spriteAssets(시트 불러오기·누끼·칸 이름) sprites(프레임·자세·색조·잔상)
               dye(주인공 장비 색) smear(참격 도장) vfx(기술 이펙트)
               fx(풀·입자·전리품·폭죽) backdrop(돌마당 발판) props(화로·던전 삽화)
@@ -95,11 +97,13 @@ src/
               backup(백업 코드)
               gameStore(모든 액션) uiStore(저장하지 않는 화면 상태)
               worldStore(채팅·전광판. 저장하지 않는다)
-  core/       sound(Web Audio 합성 효과음) news(내 소식을 채팅으로 넘기는 대기열)
+  core/       sound(Web Audio 합성 효과음, 오디오 열기) score(배경음악 악보)
+              music(악보를 구워 재생) news(내 소식을 채팅으로 넘기는 대기열)
   hooks/      useGameClock(접속·날짜·방치·화로 완료·버프 만료·칭호·인연 알림)
               useAutoForge useBusy useNow useHeroName(닉네임을 반영한 영웅 이름)
               useWorldChat(잡담·반응·전광판·지원 응답)
-              navigate(탭·시트 이동, 잠금 확인과 안내)
+              navigate(탭·시트 이동, 잠금 확인과 안내) advise(추천 편성 적용)
+              useMusic(화면에 맞는 곡 고르기)
   components/ TopBar BottomNav RoadMap PowerSave Toasts TierToast
               battle/(BattleStage StageStrip GuideBar SideMenu FeverGauge DamageMeterPanel)
               chat/ guild/ skin/ offer/ homework/ event/ tour/ tabs/ modals/ ui/
@@ -132,6 +136,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 | `buffs` `monthly` | 버프가 끝나는 시각 `{ speed3, forge2 }`, 월간 패스 `{ until, last }` |
 | `dungeons[id]` | `{ best, keys }` |
 | `arena` | `{ score, tries, wins, losses, seed, listScore, beaten, dailyClaimed, tierClaimed }` |
+| `tower` | `{ best, cp }`. 가장 높이 깬 층과, 다음 층에서 졌을 때의 전투력(0이면 아직 도전하지 않았다) |
 | `unlocked` `celebrate` `tutorials` | 열린 콘텐츠, 축하 화면을 아직 보지 않은 콘텐츠, 끝낸 튜토리얼 |
 | `guide` | 지금 길잡이 임무 `{ index, kind, target, base, reward }` |
 | `counters` `daily` `weekly` | 행동 횟수. 누적, 오늘(`{ key, counts, claimed, chests }`), 이번 주. `bump()` 한 번으로 셋이 함께 오른다 |
@@ -143,7 +148,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 | `guild` | `{ id, name, crest, color, joined, basis, coin, skills, shop, today, yesterday, help, … }`. `basis`는 입단할 때 잰 내 토벌 피해로 단원 기록의 기준, `today.best`는 즉시 소탕의 기준, `help`는 화로 지원 `{ anvil, at, done }` |
 | `market` `backupAt` | 도깨비 장터 `{ key, crates, bought }`(`key`는 장이 선 날짜), 마지막으로 백업한 시각 |
 | `bragDay` `born` | 자랑 보상을 받은 날, 시작한 시각(가상 유저의 성장 기준) |
-| `day` `lastSeen` `settings` | 일일 초기화 기준일, 마지막 접속, 사운드·표기·이펙트·데미지 텍스트·소환 자동 스킵·폭주 자동 발동·최초 획득 등장 장면(`cutscene`) |
+| `day` `lastSeen` `settings` | 일일 초기화 기준일, 마지막 접속, 효과음(`sound` `volume`)과 배경음악(`music` `musicVolume`)·표기·이펙트·데미지 텍스트·소환 자동 스킵·폭주 자동 발동·최초 획득 등장 장면(`cutscene`) |
 
 새 필드를 넣을 때는 `types.ts`, `initialState()`, `restoreSave()` 세 곳을 함께 고친다. 저장할 필드 목록(`SAVE_FIELDS`)은 초깃값에서 만들어진다. `restoreSave`가 필드별로 검사해 없는 값은 초깃값으로, 깨진 값(NaN은 JSON에서 null이 된다)은 버린다.
 
@@ -186,6 +191,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 | 2-10 또는 임무 #55 | **4번 출격 슬롯** | |
 | 3-10 또는 임무 #80 | **5번 출격 슬롯** | |
 | 4-1 | 결투장 | |
+| 5-5 | 요괴 탑 | |
 | **소환 레벨 4**(누적 500회) | 픽업 소환 | |
 
 - 출격 슬롯은 `guide` 조건을 함께 가진다. 스테이지를 깨거나 그 번호의 길잡이 임무를 끝내면 열리고, 언제나 앞 번호부터 한 칸씩 열린다.
@@ -264,7 +270,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 
 예상 피격 비율 = 자기 가중치 / 살아 있는 아군 가중치 합.
 
-**추천 편성**(`engine/recommend.ts`). 편성의 [추천 편성]은 지금 막힌 보스에게 가장 잘 싸우는 다섯 명을 찾는다. 상성을 곱한 힘으로 후보를 추리고, 한 사람씩 바꿔 가며 시드 셋으로 모의전을 치러 점수가 오를 때만 바꾼다. 지금 편성보다 못한 것은 권하지 않고, 결과(보스 체력이 얼마나 남는지)를 그대로 알린다. 신명 폭주는 빼고 계산한다. [자동 편성]은 보스와 상관없이 가장 강한 다섯 명을 세운다. 난이도는 건드리지 않고 뚫는 길만 보여 주는 기능이다.
+**추천 편성**(`engine/recommend.ts`). 편성의 [추천 편성]은 지금 막힌 보스에게 가장 잘 싸우는 다섯 명을 찾는다. 상성을 곱한 힘으로 후보를 추리고, 한 사람씩 바꿔 가며 시드 셋으로 모의전을 치러 점수가 오를 때만 바꾼다. 지금 편성보다 못한 것은 권하지 않고, 결과(보스 체력이 얼마나 남는지)를 그대로 알린다. `recommend(state, foe)`에 상대를 주면 그 상대에 맞춘다(요괴 탑의 다음 층). 신명 폭주는 빼고 계산한다. [자동 편성]은 보스와 상관없이 가장 강한 다섯 명을 세운다. 난이도는 건드리지 않고 뚫는 길만 보여 주는 기능이다.
 
 ### 직업 패시브 (`data/classes.ts`)
 
@@ -351,7 +357,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 
 - **묶음 단조**(`FORGE_BATCHES`): 한 번에 여는 개수는 화로 레벨로 열린다. 1개는 처음부터, 5개 Lv.3, 10개 Lv.5, 30개 Lv.7, 50개 Lv.9. 단조 버튼 옆에서 고르고 자동 단조에도 그대로 적용된다. 보따리 수가 수입을 정하므로 개수는 손이 덜 가게 할 뿐 성장 속도를 바꾸지 않는다(2-10 돌파 평균이 한 개씩 115분, 묶음 116분, 각 16회).
 - **남길 조건**(`autoForge`): 전투력이 오르는 장비, 또는 목표 등급 이상. 전투력은 끼고 있는 것뿐 아니라 이미 보관한 장비까지 모두 챙겨 입었다고 치고 견준다. 나머지는 그 자리에서 분해한다.
-- **장비 보관함** 60칸. [추천 장착]은 다섯 슬롯에 가장 좋게 나눠 끼우고 내려온 장비를 보관함에 남긴다. [일괄 분해]는 쓸 일이 없는 장비(`spareItems`: 나눠 입혀도 남는 영웅 이하)를 미리 골라 둔다. 전설 이상은 직접 골라야 분해된다.
+- **장비 보관함** 60칸. 셋째 주쯤이면 낡은 전설이 칸을 채우므로, [일괄 분해] 안에 쓸 일 없는 전설 이상을 한 번에 고르는 버튼을 둔다(미리 골라 두지는 않는다). [추천 장착]은 다섯 슬롯에 가장 좋게 나눠 끼우고 내려온 장비를 보관함에 남긴다. [일괄 분해]는 쓸 일이 없는 장비(`spareItems`: 나눠 입혀도 남는 영웅 이하)를 미리 골라 둔다. 전설 이상은 직접 골라야 분해된다.
 - 보관함이 가득 차면 쓸 일이 없는 장비부터 분해하고 계속한다(`tidy`, 기본 켜짐). 끄거나 정리할 것이 없으면 더 열지 않고 멈춰서 알린다. 남기기로 한 장비가 말없이 사라지는 일은 없어야 한다.
 - 자동 단조는 접속할 때 항상 꺼진 채로 시작한다.
 - 장비를 여러 번 바꿔 끼워 견줄 때는 파티 전체가 아니라 `memberBuilder`로 그 슬롯만 계산한다. 50개를 한 번에 열어도 15ms 안팎이다.
@@ -447,7 +453,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 ### 내 캐릭터 (`data/profile.ts`)
 
 - 닉네임은 2~8자, 한글·영문·숫자. 첫 변경은 무료, 그다음부터 여의주 300.
-- 칭호 23종(다섯은 장터에서만 얻는다)은 장착한 하나의 `mods`만 적용한다. 초상화 테두리는 모양만 바뀐다. 조건을 채우면 `checkHonors`가 1초 안에 지급하고 알린다.
+- 칭호 25종(다섯은 장터에서만, 둘은 요괴 탑에서만 얻는다)은 장착한 하나의 `mods`만 적용한다. 초상화 테두리는 모양만 바뀐다. 조건을 채우면 `checkHonors`가 1초 안에 지급하고 알린다.
 
 ### 던전 (`data/dungeons.ts`)
 
@@ -462,6 +468,18 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 ### 결투장 (`data/arena.ts`)
 
 시작 1000점, 하루 5회. 상대 난이도 = 28 + (승점 - 1000) / 22. 상대 3명은 `seed`와 `listScore`로 정해지고 새로 고치기 전까지 바뀌지 않는다. 승점은 상대가 높을수록 많이 얻는다(+12~40 / -5~20). 한 판에 결투 주화 20(패배 8), 매일 등급 보상에 20 + 등급 × 10이 붙는다. 등급은 브론즈 0 · 실버 1100 · 골드 1300 · 플래티넘 1550 · 다이아몬드 1850 · 마스터 2200 · 챌린저 2600.
+
+### 요괴 탑 (`data/tower.ts`, `engine/tower.ts`)
+
+결투장 뒤에 열리는 끝없는 등반이다. 벽에 막혔을 때 영웅 조합을 바꿔 뚫는 재미를 맡는다. 스테이지·보스덱이 그대로 나간다.
+
+- **열쇠도 일일 횟수도 없다.** 보상은 층마다 처음 깰 때 한 번뿐이고(`floorReward`) 소탕도 되풀이 보상도 두지 않는다. 매일 할 일을 늘리지 않기 위해서다.
+- **층의 구성**(`floorPlan`)은 층 번호만으로 정해진다. 속성 다섯과 버릇 넷이 따로 돌고, 열 층마다 순서가 한 칸 밀린다. 난이도는 스테이지 환산 `37 + 0.75 × (층 - 1)`.
+- **약점 규칙**(`rule: 'tower'`). 속성 상성 위에 약점이면 ×2, 아니면 ×0.6을 더 곱한다(`TOWER_EDGE`). 지속 피해도 같다. 약점은 모두 2.5배, 나머지는 0.6배 이하다.
+- **버릇**(`TRAITS`): 질긴 목숨(생명 ×1.3) · 난폭(공격 간격 ×0.7) · 졸개 무리(졸개 넷) · 돌껍질(방어 ×2.4). 화면에 뚫는 방법을 함께 적는다.
+- **탑주**는 열 층마다 나오는 그 속성의 지역 보스다. 생명 ×1.8, 공격 ×1.45, 45초. 여의주 200, 픽업 소환권 2, 풀무질 부적 5, 고대의 기억을 준다.
+- 빨간 점은 아직 도전하지 않은 층이 있거나, 진 뒤로 전투력이 15% 넘게 올랐을 때만 켠다(`towerAlert`).
+- 봇이 30일 동안 오른 층은 하루 30분 76층, 2시간 79층, 10시간 99층이고, 탑의 여의주는 전체 수입의 3~4%다(각 2회). 추천 편성을 쓰면 가장 강한 다섯 명보다 0~8층을 더 오른다.
 
 ## 숙제와 빨간 점
 
@@ -491,6 +509,8 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 - **칭호·테두리**: `data/profile.ts`에 조건(`need`)과 함께 추가한다.
 - **장터**: `data/market.ts`의 `MARKETS`에 더한다. 순서가 날짜로 정해지므로 끝에 붙여도 지금 열린 장터가 바뀔 수 있다. 바뀌면 남은 나무 궤는 여의주가 된다.
 - **효과음**: `core/sound.ts`의 `Sfx`에 이름을 더하고 발진기와 잡음으로 합성한다. 음원 파일은 쓰지 않는다. 화면에서는 `play('이름')`만 부른다.
+- **배경음악**: `core/score.ts`에 악보를 더하고 `music.ts`의 `SCORES`에 잇는다. 아래 '배경음악'을 따른다.
+- **요괴 탑의 버릇**: `data/tower.ts`의 `TRAITS`. 늘리면 지금 오르던 층의 구성이 바뀐다.
 - **등장 장면**: `data/cutscenes.ts`에 영웅 id로 추가한다. 새 배경이 필요하면 `Scenery`에 이름을 더하고 `render/cutscene.ts`에서 그린다.
 - **재화·아이템**: `data/items.ts`의 `ItemId`와 `ITEMS`에 이름·색·쓰임·얻는 곳을 넣고 `GameIcon`에 그림을 더한다(선 그림 `ART`, 시트에 칸이 있으면 `SHEET_ICON`도). 얻는 곳이나 쓰는 곳을 바꾸면 이 문구도 함께 고친다.
 - **신물**: `data/relics.ts`의 `RELICS`에 넣고 `TROPHIES`에 얻는 곳을 반드시 함께 적는다.
@@ -499,6 +519,17 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 - **확률표**: 행의 합이 100이어야 한다.
 - **해금 기능**: `data/features.ts`에 추가하고, 안내가 필요하면 `data/tutorials.ts`에 `after`로 잇는다.
 - **임무·업적**: `data/quests.ts`. 새 행동이면 `COUNTER_IDS`에 넣고 해당 액션에서 `bump`한다.
+
+## 배경음악 (`core/score.ts`, `core/music.ts`)
+
+음원 파일 없이 만든다. 사냥 곡은 굿거리장단(57.6초), 전투 곡은 자진모리장단(32.6초)이고 둘 다 되풀이한다. 보스전과 전장·토벌·승급의 싸움에 전투 곡이 흐른다.
+
+- **악보는 글자로 적는다.** 한 장단은 12박, 선율은 `D5:3`처럼 음과 박 수를 띄어 쓴다. 한 줄의 박을 모두 더하면 12여야 한다. 음은 레·파·솔·라·도만 쓴다.
+- **악기.** 가야금은 뜯은 줄(Karplus-Strong)에 농현과 꺾는 음, 대금과 태평소는 배음을 쌓은 관, 장구·북은 떨어지는 음높이에 잡음, 징·꽹과리는 어긋난 배음이다.
+- **한 번만 굽는다.** 처음 필요할 때 `OfflineAudioContext`로 구워 버퍼를 되풀이한다. 재생 중에는 타이머도 계산도 없다. 굽는 준비는 장단마다 나눠 해서 화면이 멈칫하지 않는다. 구울 수 없는 브라우저에서는 음악 없이 간다.
+- **AudioParam에 `setValueAtTime(0, 나중)`만 걸면 그때까지 기본값 1이 흐른다.** 떨림의 깊이처럼 0에서 시작할 값은 `value = 0`을 먼저 넣는다.
+- 고르는 일은 `useMusic`이 한다. 짧은 보스전에 곡이 깜빡이지 않도록 나올 때 1.6초 기다리고, 사냥 곡은 끊긴 곳부터 잇는다. 소환 연출 중에는 낮추고, 절전 모드와 화면이 꺼진 동안에는 멈춘다.
+- 효과음과 따로 켜고 끈다. 소리를 끄고 하던 옛 세이브는 음악도 꺼진 채로 연다.
 
 ## 도트 렌더러 (`render/`)
 
@@ -525,7 +556,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 | `item_icons` | 4×4 | 재화 아이콘 열여섯 가지(`SHEET_ICON`) |
 
 - **불러오기.** `vite.config.ts`가 빌드할 때 `public/sprites/`를 이름으로 찾아 `__SHEETS__`에 넣고, `main.tsx`가 첫 화면 전에 `loadSheets(heroSheets(덱))`을 기다린다. 주소는 `import.meta.env.BASE_URL`로 시작한다. 칸은 `CELLS`의 이름으로만 부른다: `sprite('gumiho')`.
-- **받는 순서.** 기다리는 것은 첫 화면부터 쓰는 여덟 장(`FIRST`: 처음 여섯 장과 `allies_sheet`·`item_icons`)과, 지금 스테이지·보스덱에 선 동료의 그림이 든 시트(`heroSheets`)다. 덱의 그림을 기다리지 않으면 켤 때마다 직업의 그림이 잠깐 섰다가 바뀐다. 전투만 쓰는 `bosses_sheet`·`yokai_wild`·`yokai_haunt`와 소환해야 얻는 동료의 `allies_a`·`allies_b`·`allies_c`·`allies_ur`·`allies_ssr`(`LATER`)는 함께 받기 시작하되 덱에 없으면 기다리지 않고, 지역 배경은 그 지역에 들어설 때 `sceneImage(theme)`가 받는다. 도착하기 전과 받지 못했을 때는 예전 짝(`YOKAI_CELL`의 네 그림, 직업의 그림, 하늘빛을 입힌 `bg_night`)이 대신 선다. 전투는 그릴 때마다 칸을 다시 고르므로 도착하면 곧 바뀌고, 한 번 그리고 마는 초상화(`HeroArt`)는 `onSheet`로 도착을 듣고 다시 그린다. 그래서 영웅 그림의 캐시 열쇠에는 칸 이름이 들어간다.
+- **받는 순서.** 기다리는 것은 첫 화면부터 쓰는 여덟 장(`FIRST`: 처음 여섯 장과 `allies_sheet`·`item_icons`)과, 지금 스테이지·보스덱에 선 동료의 그림이 든 시트(`heroSheets`)다. 덱의 그림을 기다리지 않으면 켤 때마다 직업의 그림이 잠깐 섰다가 바뀐다. 전투만 쓰는 `bosses_sheet`·`yokai_wild`·`yokai_haunt`와 소환해야 얻는 동료의 `allies_a`·`allies_b`·`allies_c`·`allies_ur`·`allies_ssr`(`LATER`)는 첫 화면의 시트를 모두 받은 뒤에 받기 시작하고(함께 받으면 회선을 나눠 써 첫 화면이 늦어진다) 덱에 없으면 기다리지 않으며, 지역 배경은 그 지역에 들어설 때 `sceneImage(theme)`가 받는다. 도착하기 전과 받지 못했을 때는 예전 짝(`YOKAI_CELL`의 네 그림, 직업의 그림, 하늘빛을 입힌 `bg_night`)이 대신 선다. 전투는 그릴 때마다 칸을 다시 고르므로 도착하면 곧 바뀌고, 한 번 그리고 마는 초상화(`HeroArt`)는 `onSheet`로 도착을 듣고 다시 그린다. 그래서 영웅 그림의 캐시 열쇠에는 칸 이름이 들어간다.
 - **누끼.** `sliceAndCleanCell`은 칸 가장자리에서 번지는 채우기로 바깥 흰색만 지운다. 안쪽의 흰 털·한복·안광·검기는 남는다. 받은 그대로 쓰는 코드이므로 고치지 않는다.
 - **시트 바꾸기.** 같은 이름의 원본을 `art/sprites/`에 넣고 `python3 tools/pack-sprites.py`를 돌린다. 칸 배치가 달라지면 `CELLS`를 함께 고친다. 시트를 새로 더할 때는 이름을 `SheetId`, `vite.config.ts`의 `ids`, `pack-sprites.py`의 `SHEETS`나 `GRIDS`에 모두 적는다. 한 곳이라도 빠지면 게임이 그 시트를 읽지 않고 옛 그림이 그대로 선다. 나중에 더한 열 장(`GRIDS`)은 `settle`이 그림을 덩어리째 찾아 제 칸 한가운데로 옮겨 담으므로 원본이 칸 선을 조금 넘어도 되지만, 그림 수는 칸 수와 같아야 한다. 지역 배경(`SCENES`)은 `bg_night`와 같은 구도(하늘과 건물, 그 아래 돌마당 한 줄)로 그리고, 그림 속 돌마당의 높이를 `battleRenderer.ts`의 `SCENE_SEAM`에 적는다.
 - **대체 그림.** 시트가 없거나 불러오지 못하면 `sprite()`가 null이고, 그 자리는 `pixelArtKit`의 `bakePixelSprite`로 구운 매트릭스 도트가 대신한다. 새 그림을 넣을 때도 두 갈래를 모두 챙긴다. `arc`로 그린 둥근 도형은 어디에도 쓰지 않는다.
@@ -551,7 +582,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 ## 화면 규칙
 
 - 틀은 `max-width: 430px`, `height: 100dvh`. 위에서부터 상단 바, 전투, 길잡이 임무, 탭 본문, 채팅 한 줄(28px), 하단 메뉴이고 **탭 본문 안쪽만 스크롤**된다. 탭의 스크롤 영역에는 `min-h-0`과 `scroll-y`를 함께 쓴다.
-- 하단 메뉴는 홈·영웅·성장·소환·전장·상점 여섯 개다. 새 콘텐츠는 탭을 늘리지 말고 탭 안의 `Segmented`로 나눈다(영웅: 목록·편성·인연, 전장: 일일던전·결투장, 소환: 픽업·상시, 상점: 특가·교환소·버프·패키지).
+- 하단 메뉴는 홈·영웅·성장·소환·전장·상점 여섯 개다. 새 콘텐츠는 탭을 늘리지 말고 탭 안의 `Segmented`로 나눈다(영웅: 목록·편성·인연, 전장: 일일던전·결투장·요괴 탑, 소환: 픽업·상시, 상점: 특가·교환소·버프·패키지).
 - 상단 바는 `pt` 8px에 `safe-area-inset-top`을 더한다. 전투력 증감 토스트는 전투력 숫자 옆에 뜬다.
 - 스테이지·보스 알림은 캐릭터 머리 위 하늘에 띄운다(`drawBanner`). 양쪽 아이콘 열 사이에 한 줄로 들어가지 않는 설명은 제목 아래로 접는다.
 - 홈은 폭 360px 이상에서 스크롤 없이 여섯 부위와 보관함·단조·강화 버튼이 모두 보여야 한다.
@@ -561,7 +592,7 @@ LocalStorage 키 `ashen-expedition-save`, 버전 5. 처치마다 상태가 바�
 - 높이 700px 이하(주소창이 있는 휴대폰)에서는 전투·길잡이·하단 메뉴를 낮춰 홈이 스크롤 없이 들어가게 한다.
 - 전광판은 전투 화면 위쪽 하늘, 양쪽 아이콘 열 사이에 뜬다. 보스 버튼과 왼쪽 아이콘을 가리지 않는다. 알림 토스트는 채팅 줄 위에 뜬다.
 - 스스로 뜨는 창은 해금 축하와 그 튜토리얼뿐이다.
-- 전투 화면 왼쪽은 [임무](일일·주간·처치 보상) [업적] [혜택](출석·무료 보급·패스) [문파] [특가], 오른쪽은 [옵션] [DPS] [절전]과 [이벤트](도깨비 장터·접속 보상)다. 기간을 정해 여는 것은 모두 [이벤트] 안에 탭으로 넣고 아이콘을 늘리지 않는다. 이펙트·데미지 텍스트·소리는 [옵션]을 눌러야 펼쳐진다(`uiStore.optionsOpen`). 토글은 설정 창과 같은 `settings`를 읽는다. 전투원과 숫자는 양쪽 46px 안쪽에만 그린다.
+- 전투 화면 왼쪽은 [임무](일일·주간·처치 보상) [업적] [혜택](출석·무료 보급·패스) [문파] [특가], 오른쪽은 [옵션] [DPS] [절전]과 [이벤트](도깨비 장터·접속 보상)다. 기간을 정해 여는 것은 모두 [이벤트] 안에 탭으로 넣고 아이콘을 늘리지 않는다. 이펙트·데미지 텍스트·효과음·배경음악은 [옵션]을 눌러야 펼쳐진다(`uiStore.optionsOpen`). 토글은 설정 창과 같은 `settings`를 읽는다. 전투원과 숫자는 양쪽 46px 안쪽에만 그린다.
 - 입자·전리품·스미어는 `render/fx.ts`의 `Pool`에서 꺼내 쓴다. 프레임마다 객체를 만들지 않는다. 이펙트를 끄면 만들지도 않는다.
 - 역경직(35ms)과 보스 처치 슬로우(0.3초)는 그리는 시간만 늦춘다. 전투 논리는 멈추지 않는다.
 - 절전 모드에서는 Canvas를 그리지 않고 전투 계산만 계속한다. 영웅 탭도 같다.

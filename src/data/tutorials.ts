@@ -110,6 +110,10 @@ export const TUTORIALS: readonly Tutorial[] = [
     id: 'arena', after: 'arena',
     steps: [{ target: 'nav-field', text: '전장 탭에 결투장이 열렸습니다. 결투장덱은 따로 편성합니다.', until: { type: 'tap' } }],
   },
+  {
+    id: 'tower', after: 'tower',
+    steps: [{ target: 'nav-field', text: '전장 탭에 요괴 탑이 열렸습니다. 층마다 약점이 다르니 [추천 편성]으로 조합을 바꿔 가며 오르세요.', until: { type: 'tap' } }],
+  },
 ];
 
 export const TUTORIAL_IDS: readonly string[] = TUTORIALS.map((t) => t.id);

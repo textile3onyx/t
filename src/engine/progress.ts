@@ -1,4 +1,5 @@
 import { guildAlert } from './guild';
+import { towerAlert } from './tower';
 import { ARENA_TRIES, tierIndex } from '../data/arena';
 import { BOND_MAX, bondLevels, BONDS } from '../data/bonds';
 import { DUNGEON_IDS } from '../data/dungeons';
@@ -257,7 +258,7 @@ export const ALERTS = {
   },
   summon: (s: SaveState) =>
     s.ticket + Math.floor(s.dia / SUMMON_COST_DIA) >= 10 || summonBonusReady(s) || (isOpen(s, 'pickup') && s.pickup >= 10),
-  field: (s: SaveState) => dungeonAlert(s) || (isOpen(s, 'arena') && arenaAlert(s)),
+  field: (s: SaveState) => dungeonAlert(s) || (isOpen(s, 'arena') && arenaAlert(s)) || (isOpen(s, 'tower') && towerAlert(s)),
   shop: (s: SaveState) => !s.shop.free || monthlyReady(s),
   guild: (s: SaveState) => isOpen(s, 'guild') && guildAlert(s),
 } as const;

@@ -7,7 +7,8 @@ import { RELIC_MAP, RELIC_SLOTS, relicMods, RELICS } from '@/data/relics';
 import { BOSS_TIER, bossTier, stageLabel } from '@/data/stages';
 import { aggroShares, columnDef, COLUMNS, rowOf } from '@/engine/formation';
 import { slotAtCell, type PresetResult } from '@/engine/presetOps';
-import { adviceText, bossInfo, recommend } from '@/engine/recommend';
+import { bossInfo } from '@/engine/recommend';
+import { adviseBoss } from '@/hooks/advise';
 import { partyOf } from '@/engine/stats';
 import { play } from '@/core/sound';
 import { lockedToast } from '@/hooks/navigate';
@@ -269,20 +270,13 @@ function NextBoss() {
   const stage = useGame((s) => s.stage);
   const allies = useGame((s) => Object.keys(s.heroes).length > 1);
   const { name, weak } = bossInfo(stage);
-  const advise = () => {
-    const s = useGame.getState();
-    const a = recommend(s);
-    if (a.changed) s.setPreset('stage', a.preset);
-    play(a.changed ? 'equip' : 'tap');
-    useUi.getState().toast(adviceText(a), a.changed ? 'good' : 'info');
-  };
   return (
     <section aria-label="다음 보스" className="mb-2 flex items-center gap-2 oriental-card py-2 pr-2 pl-3">
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm leading-tight font-bold"><span className="text-bone-dim">{stageLabel(stage)} {BOSS_TIER[bossTier(stage)].name}</span> {name}</p>
         <p className="mt-0.5 text-[13px] leading-tight text-bone-dim">약점 <ElementName id={weak} /> · 피해 ×{ELEMENT_EDGE.strong}</p>
       </div>
-      <Button size="sm" className="shrink-0" sfx={null} disabled={!allies} onClick={advise}><Swords size={15} aria-hidden="true" />추천 편성</Button>
+      <Button size="sm" className="shrink-0" sfx={null} disabled={!allies} onClick={adviseBoss}><Swords size={15} aria-hidden="true" />추천 편성</Button>
     </section>
   );
 }

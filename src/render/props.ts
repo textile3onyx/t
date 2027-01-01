@@ -4,7 +4,7 @@ import type { DungeonId } from '../store/types';
 import { OUTLINE, mirror, scale2, Sheet, tones, turn } from './sheet';
 import { WEAPON_CLUB, type Palette } from './pixelArtKit';
 import { fitHeight, sprite } from './spriteAssets';
-import { drawFrame, yokaiFrame } from './sprites';
+import { drawFrame, yokaiFrame, type Frame } from './sprites';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -150,11 +150,15 @@ const KEEPER: Record<DungeonId, () => { shape: Parameters<typeof yokaiFrame>[0];
 
 export function paintDungeon(ctx: Ctx, w: number, h: number, id: DungeonId): void {
   const { shape, color, accent } = KEEPER[id]();
+  paintYokai(ctx, w, h, yokaiFrame(shape, color, accent, 1, 'idle0'));
+}
+
+/** 요괴 하나를 칸에 가득 차게 세운다. 왼쪽을 본다. */
+export function paintYokai(ctx: Ctx, w: number, h: number, f: Frame): void {
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, w, h);
-  const f = yokaiFrame(shape, color, accent, 1, 'idle0');
   if (f.stance) {
-    const img = fitHeight({ canvas: f.img, width: f.img.width, height: f.img.height }, h * 0.84);
+    const img = fitHeight({ canvas: f.img, width: f.img.width, height: f.img.height }, Math.min(h * 0.84, (w * 0.96 * f.img.height) / f.img.width));
     drawFrame(ctx, img, { ...f, img, x: img.width / 2, y: img.height, k: 1 }, Math.round(w / 2), Math.round(h * 0.94), -1);
     return;
   }

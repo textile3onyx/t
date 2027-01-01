@@ -26,7 +26,7 @@ export function randomName(rng: Rng = Math.random): string {
 /** 칭호와 테두리를 얻는 조건. 판정은 engine/profile.ts에서 한다. */
 export type Need =
   | { kind: 'free' }
-  | { kind: 'rank' | 'stage' | 'tier' | 'summon' | 'kill' | 'forge' | 'bond' | 'relic' | 'dungeon' | 'skin'; value: number }
+  | { kind: 'rank' | 'stage' | 'tier' | 'summon' | 'kill' | 'forge' | 'bond' | 'relic' | 'dungeon' | 'skin' | 'tower'; value: number }
   | { kind: 'buy' };
 
 export interface TitleDef {
@@ -52,6 +52,8 @@ export const TITLES: readonly TitleDef[] = [
   { id: 'gate', name: '산문을 지킨 자', how: '계급 산문지기 달성', need: { kind: 'rank', value: 4 }, mods: { defPct: 0.05 }, color: '#c79bff' },
   { id: 'arena', name: '씨름판의 이름', how: '결투장 엽전 달성', need: { kind: 'tier', value: 2 }, mods: { bossDmg: 0.03 }, color: '#f0c05a' },
   { id: 'champion', name: '무패의 소문', how: '결투장 챌린저 달성', need: { kind: 'tier', value: 6 }, mods: { atkPct: 0.05 }, color: '#ff6a6a' },
+  { id: 'climber', name: '탑 그림자를 밟은 자', how: '요괴 탑 30층 돌파', need: { kind: 'tower', value: 30 }, mods: { bossDmg: 0.02, hpPct: 0.02 }, color: '#8fc3ff' },
+  { id: 'summit', name: '구름 위의 대장장이', how: '요괴 탑 100층 돌파', need: { kind: 'tower', value: 100 }, mods: { atkPct: 0.05, bossDmg: 0.02 }, color: '#ffe08a' },
   { id: 'broker', name: '암시장의 큰손', how: '교환소에서 영웅의 정수로 구매', need: { kind: 'buy' }, mods: { hpPct: 0.03 }, color: '#79d6c4' },
   { id: 'glove', name: '닳은 샅바', how: '교환소에서 결투 주화로 구매', need: { kind: 'buy' }, mods: { atkPct: 0.02 }, color: '#ff8f7a' },
   { id: 'heir', name: '꺼진 화로의 후계자', how: '교환소에서 결투 주화로 구매', need: { kind: 'buy' }, mods: { atkPct: 0.04, bossDmg: 0.02 }, color: '#ffd257' },

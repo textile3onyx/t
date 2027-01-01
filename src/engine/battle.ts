@@ -91,7 +91,7 @@ export type BattleEvent =
   | { t: 'waveClear'; index: number }
   | { t: 'end'; result: 'win' | 'lose' };
 
-export type BattleRule = 'normal' | 'golem' | 'brazier' | 'ruins' | 'arena' | 'raid';
+export type BattleRule = 'normal' | 'golem' | 'brazier' | 'ruins' | 'arena' | 'raid' | 'tower';
 
 /** 신명 폭주 상태. heat는 0~1, left는 남은 발동 시간(초) */
 export interface Fever {
@@ -166,6 +166,8 @@ export const BRAZIER = { every: 9, cast: 2.6, damage: 0.45, damageUp: 0.1, burn:
 /** 결투장은 양쪽 모두 플레이어급 화력이라 피해를 줄여 진형과 패시브가 드러날 시간을 만든다. */
 export const ARENA_DAMAGE = 0.2;
 export const RUINS = { aoe: 1.6, single: 0.6 } as const;
+/** 요괴 탑에서는 약점 속성의 피해만 제대로 들어간다. 속성 상성 위에 한 번 더 곱한다. */
+export const TOWER_EDGE = { weak: 2, other: 0.6 } as const;
 
 const NO_MODS: Mods = {};
 
@@ -360,6 +362,7 @@ function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageK
   if (b.rule === 'brazier' && dst.init.boss) mult *= aoe ? BRAZIER.aoe : BRAZIER.single;
   if (b.rule === 'arena') mult *= ARENA_DAMAGE;
   if (b.rule === 'ruins' && dst.side === 1) mult *= aoe ? RUINS.aoe : RUINS.single;
+  mult *= towerEdge(b, src, dst);
 
   const def = Math.max(0, dst.init.def * (1 + statusSum(dst, 'defUp') - Math.min(0.8, statusSum(dst, 'defDown'))));
   // atk/(atk+def): 규모가 커져도 비율만 남아 무한 성장에서 0이나 무한대로 튀지 않는다.
@@ -380,6 +383,11 @@ function dealDamage(b: Battle, src: Unit, dst: Unit, coef: number, kind: DamageK
     else applyDamage(b, dst, src, Math.max(1, safe(amount * Math.min(0.8, thorns))), false, 'proc');
   }
   return amount;
+}
+
+function towerEdge(b: Battle, src: Unit | null, dst: Unit): number {
+  if (b.rule !== 'tower' || dst.side !== 1 || !src) return 1;
+  return elementMultiplier(src.init.element, dst.init.element) > 1 ? TOWER_EDGE.weak : TOWER_EDGE.other;
 }
 
 function applyDamage(b: Battle, src: Unit | null, dst: Unit, amount: number, crit: boolean, kind: DamageKind): void {
@@ -673,7 +681,7 @@ function tickStatuses(b: Battle, u: Unit, dt: number): void {
     if (s.kind === 'bleed' || s.kind === 'burn') {
       if (u.guard && u.guard.openLeft <= 0) continue;
       const src = unitById(b, s.src) ?? null;
-      const amount = Math.max(1, safe(s.val * s.stacks * (1 - capped(u.init.mods, 'dmgReduce')), 1));
+      const amount = Math.max(1, safe(s.val * s.stacks * (1 - capped(u.init.mods, 'dmgReduce')) * towerEdge(b, src, u), 1));
       applyDamage(b, src, u, amount, false, 'dot');
     }
   }

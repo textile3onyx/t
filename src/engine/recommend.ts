@@ -4,16 +4,29 @@ import { getHero, LEADER_ID } from '../data/heroes';
 import { BOSS_TIER, bossTier } from '../data/stages';
 import { mulberry32 } from '../lib/math';
 import type { Preset, SaveState } from '../store/types';
-import { createBattle, hpRatio, runToEnd } from './battle';
+import { createBattle, hpRatio, runToEnd, TOWER_EDGE, type BattleRule, type UnitInit } from './battle';
 import { partyUnits, stageBoss } from './encounterBuilder';
 import { arrange, autoArrange, heroStrength } from './presetOps';
 import { computeParty } from './stats';
 
+/** 편성을 견줄 상대 */
+export interface Foe {
+  name: string;
+  element: ElementId;
+  units: UnitInit[];
+  time: number;
+  rule?: BattleRule;
+}
+
+function stageFoe(stage: number): Foe {
+  const units = stageBoss(stage);
+  return { name: units[0]?.name ?? '보스', element: units[0]?.element ?? 'dark', units, time: BOSS_TIER[bossTier(stage)].time };
+}
+
 /** 지금 스테이지를 막고 있는 보스와 그 약점 */
 export function bossInfo(stage: number): { name: string; element: ElementId; weak: ElementId } {
-  const boss = stageBoss(stage)[0];
-  const element = boss?.element ?? 'dark';
-  return { name: boss?.name ?? '보스', element, weak: weaknessOf(element) };
+  const { name, element } = stageFoe(stage);
+  return { name, element, weak: weaknessOf(element) };
 }
 
 const SEEDS = [11, 29, 47] as const;
@@ -27,12 +40,12 @@ export interface Mock {
   score: number;
 }
 
-function mock(state: SaveState, preset: Preset): Mock {
+function mock(state: SaveState, preset: Preset, foe: Foe): Mock {
   const party = computeParty({ ...state, presets: { ...state.presets, stage: preset } }, 'stage');
-  const time = BOSS_TIER[bossTier(state.stage)].time;
+  const { time } = foe;
   let [wins, left, score] = [0, 0, 0];
   for (const seed of SEEDS) {
-    const b = createBattle({ allies: partyUnits(party), allyTeam: party.teamMods, waves: [stageBoss(state.stage)], timeLimit: time, rng: mulberry32(seed) });
+    const b = createBattle({ allies: partyUnits(party), allyTeam: party.teamMods, waves: [foe.units], rule: foe.rule ?? 'normal', timeLimit: time, rng: mulberry32(seed) });
     runToEnd(b);
     if (b.over === 'win') {
       wins += 1;
@@ -53,28 +66,30 @@ export interface Advice {
 }
 
 /**
- * 다음 보스에게 가장 잘 싸우는 편성을 찾는다. 상성을 곱한 힘으로 후보를 추린 뒤 실제 전투 규칙으로 모의전을 치러 고르므로,
+ * 이 상대(기본은 다음 보스)에게 가장 잘 싸우는 편성을 찾는다. 상성을 곱한 힘으로 후보를 추린 뒤 실제 전투 규칙으로 모의전을 치러 고르므로,
  * 지금 편성보다 못한 것을 권하지 않는다. 신명 폭주는 넣지 않고 계산한다.
  */
-export function recommend(state: SaveState): Advice {
+export function recommend(state: SaveState, foe: Foe = stageFoe(state.stage)): Advice {
   const now = state.presets.stage;
   const open = openSlots(state.unlocked);
-  const { element } = bossInfo(state.stage);
+  const { element } = foe;
   const edge = (id: string) => {
     const mine = getHero(id).element;
-    return elementMultiplier(mine, element) / elementMultiplier(element, mine);
+    const hit = elementMultiplier(mine, element);
+    const extra = foe.rule === 'tower' ? (hit > 1 ? TOWER_EDGE.weak : TOWER_EDGE.other) : 1;
+    return (hit * extra) / elementMultiplier(element, mine);
   };
   const bench = Object.keys(state.heroes).filter((id) => id !== LEADER_ID)
     .map((id) => ({ id, power: heroStrength(id, state.heroes[id]?.star ?? 1) * edge(id) }))
     .sort((a, b) => b.power - a.power).map((h) => h.id);
 
-  const before = mock(state, now);
+  const before = mock(state, now, foe);
   const strongest = autoArrange(now, state.heroes, open);
   const count = (p: Preset) => p.heroes.filter(Boolean).length;
   // 빈자리가 있으면 점수가 같아도 채운 편성에서 시작한다.
-  let best = count(strongest) > count(now) ? { preset: strongest, result: mock(state, strongest) } : { preset: now, result: before };
+  let best = count(strongest) > count(now) ? { preset: strongest, result: mock(state, strongest, foe) } : { preset: now, result: before };
   const offer = (preset: Preset) => {
-    const result = mock(state, preset);
+    const result = mock(state, preset, foe);
     if (result.score > best.result.score + 0.005) best = { preset, result };
   };
   offer(strongest);

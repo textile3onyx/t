@@ -52,23 +52,15 @@ export function SettingsSheet() {
     <Sheet title="설정" onClose={close}>
       <div className="oriental-card px-3.5 py-1.5">
         <div className="flex items-center justify-between">
-          <span className="font-bold">사운드</span>
-          <Toggle on={settings.sound} onChange={(sound) => set({ sound })} label="사운드" />
+          <span className="font-bold">효과음</span>
+          <Toggle on={settings.sound} onChange={(sound) => set({ sound })} label="효과음" />
         </div>
-        <label className={`flex h-11 items-center gap-3 text-sm ${settings.sound ? '' : 'text-bone-mute'}`}>
-          <span className="w-12">음량</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={Math.round(settings.volume * 100)}
-            disabled={!settings.sound}
-            onChange={(e) => set({ volume: Number(e.target.value) / 100 })}
-            onPointerUp={() => play('crit')}
-            className="h-11 flex-1"
-          />
-          <span className="w-9 text-right font-semibold">{Math.round(settings.volume * 100)}</span>
-        </label>
+        <Loudness on={settings.sound} value={settings.volume} label="효과음 음량" onChange={(volume) => set({ volume })} onDone={() => play('crit')} />
+        <div className="mt-1 flex items-center justify-between border-t border-soot-700 pt-1">
+          <span className="font-bold">배경음악</span>
+          <Toggle on={settings.music} onChange={(music) => set({ music })} label="배경음악" />
+        </div>
+        <Loudness on={settings.music} value={settings.musicVolume} label="배경음악 음량" onChange={(musicVolume) => set({ musicVolume })} />
       </div>
 
       <div className="mt-2 oriental-card px-3.5 py-3">
@@ -148,5 +140,16 @@ export function SettingsSheet() {
         </Button>
       </section>
     </Sheet>
+  );
+}
+
+function Loudness({ on, value, label, onChange, onDone }: { on: boolean; value: number; label: string; onChange: (v: number) => void; onDone?: () => void }) {
+  const percent = Math.round(value * 100);
+  return (
+    <label className={`flex h-11 items-center gap-3 text-sm ${on ? '' : 'text-bone-mute'}`}>
+      <span className="w-12">음량</span>
+      <input type="range" min={0} max={100} value={percent} disabled={!on} aria-label={label} onChange={(e) => onChange(Number(e.target.value) / 100)} onPointerUp={onDone} className="h-11 flex-1" />
+      <span className="w-9 text-right font-semibold">{percent}</span>
+    </label>
   );
 }

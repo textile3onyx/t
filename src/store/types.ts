@@ -77,6 +77,9 @@ export type DamageTextMode = 'all' | 'crit' | 'off';
 
 export interface Settings {
   sound: boolean;
+  /** 배경음악. 효과음과 따로 켜고 끈다. */
+  music: boolean;
+  musicVolume: number;
   volume: number;
   unit: UnitMode;
   /** 끄면 파티클·투사체·흔들림 없이 타격만 그린다 */
@@ -230,6 +233,8 @@ export interface SaveState {
 
   dungeons: Record<DungeonId, DungeonState>;
   arena: ArenaState;
+  /** 요괴 탑: 가장 높이 깬 층과, 다음 층에서 졌을 때의 전투력(0이면 아직 도전하지 않았다) */
+  tower: { best: number; cp: number };
 
   /** 열린 콘텐츠와, 아직 축하 화면을 보지 않은 콘텐츠 */
   unlocked: FeatureId[];

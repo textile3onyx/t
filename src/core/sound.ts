@@ -18,6 +18,7 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let hiss: AudioBuffer | null = null;
 let enabled = true;
+let broken = false;
 let volume = 0.5;
 const last = new Map<Sfx, number>();
 
@@ -36,13 +37,16 @@ export function configureSound(on: boolean, loudness: number): void {
   if (master && ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.015);
 }
 
-/** 브라우저는 첫 조작 전까지 소리를 막는다. 첫 터치에서 부르고, 그 뒤로는 불러도 비용이 없다. */
-export function unlockSound(): void {
-  if (!enabled || typeof AudioContext === 'undefined') return;
+/** 효과음과 배경음악이 함께 쓰는 오디오. 브라우저는 첫 조작 전까지 소리를 막으므로 그때까지는 null이다. */
+export function openAudio(): AudioContext | null {
+  if (broken || typeof AudioContext === 'undefined') return null;
   try {
     if (!ctx) {
       // 조작 전에 만들면 브라우저가 경고를 남긴다.
-      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
+      // 아이폰에서 듣던 음악을 끊지 않고, 무음 스위치를 따른다.
+      const { audioSession } = navigator as { audioSession?: { type: string } };
+      if (audioSession) audioSession.type = 'ambient';
       ctx = new AudioContext();
       master = ctx.createGain();
       master.gain.value = level();
@@ -55,10 +59,23 @@ export function unlockSound(): void {
       const data = hiss.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx.state !== 'running' && !document.hidden) void ctx.resume();
+    return ctx;
   } catch {
-    enabled = false;
+    broken = true;
+    return null;
   }
+}
+
+/** 첫 터치에서 부르고, 그 뒤로는 불러도 비용이 없다. */
+export function unlockSound(): void {
+  if (enabled) openAudio();
+}
+
+/** 화면을 끄거나 다른 앱으로 가면 소리를 통째로 재운다. 돌아오면 그 자리에서 잇는다. */
+export function sleepAudio(asleep: boolean): void {
+  if (!ctx || broken) return;
+  void (asleep ? ctx.suspend() : ctx.resume()).catch(() => undefined);
 }
 
 interface Tone {

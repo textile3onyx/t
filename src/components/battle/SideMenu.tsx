@@ -1,4 +1,4 @@
-import { ChartColumn, ChevronDown, ChevronUp, ClipboardList, Gift, Moon, Shield, Sparkles, Trophy, Type, Volume2, VolumeX, type LucideIcon } from 'lucide-react';
+import { ChartColumn, ChevronDown, ChevronUp, ClipboardList, Gift, Moon, Music, Music2, Shield, Sparkles, Trophy, Type, Volume2, VolumeX, type LucideIcon } from 'lucide-react';
 import type { FeatureId } from '@/data/features';
 import { ALERTS } from '@/engine/progress';
 import { openSheet } from '@/hooks/navigate';
@@ -56,11 +56,12 @@ export function SideMenu() {
 const TEXT_NEXT: Record<DamageTextMode, DamageTextMode> = { all: 'crit', crit: 'off', off: 'all' };
 export const TEXT_LABEL: Record<DamageTextMode, string> = { all: '전체', crit: '치명', off: 'OFF' };
 
-/** 접어 둔 옵션: 이펙트, 데미지 텍스트, 사운드. 설정 창과 같은 값을 바꾼다. */
+/** 접어 둔 옵션: 이펙트, 데미지 텍스트, 효과음, 배경음악. 설정 창과 같은 값을 바꾼다. */
 function Options() {
   const effects = useGame((s) => s.settings.effects);
   const text = useGame((s) => s.settings.damageText);
   const sound = useGame((s) => s.settings.sound);
+  const music = useGame((s) => s.settings.music);
   const set = useGame((s) => s.setSettings);
   return (
     <>
@@ -92,7 +93,7 @@ function Options() {
       <button
         type="button"
         aria-pressed={sound}
-        aria-label={`사운드 ${sound ? '켜짐' : '꺼짐'}`}
+        aria-label={`효과음 ${sound ? '켜짐' : '꺼짐'}`}
         onClick={() => {
           set({ sound: !sound });
           play('tap');
@@ -100,7 +101,20 @@ function Options() {
         className={`${PILL} ${sound ? 'text-bone' : 'text-bone-mute'}`}
       >
         {sound ? <Volume2 size={15} className="text-ember" aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
-        {sound ? '소리' : '음소거'}
+        {sound ? '효과음' : '효과음 끔'}
+      </button>
+      <button
+        type="button"
+        aria-pressed={music}
+        aria-label={`배경음악 ${music ? '켜짐' : '꺼짐'}`}
+        onClick={() => {
+          play('tap');
+          set({ music: !music });
+        }}
+        className={`${PILL} ${music ? 'text-bone' : 'text-bone-mute'}`}
+      >
+        {music ? <Music size={15} className="text-ember" aria-hidden="true" /> : <Music2 size={15} aria-hidden="true" />}
+        {music ? '음악' : '음악 끔'}
       </button>
     </>
   );

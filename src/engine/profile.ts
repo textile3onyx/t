@@ -24,6 +24,8 @@ function needValue(s: SaveState, kind: Exclude<Need['kind'], 'free' | 'buy'>): n
       return s.skins.length;
     case 'relic':
       return Object.keys(s.relics).length;
+    case 'tower':
+      return s.tower.best;
     case 'dungeon':
       return s.counters.dungeon ?? 0;
   }

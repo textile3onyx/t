@@ -1,6 +1,6 @@
 import { Check, Hammer } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { dismantleValue, gradeOf, PARTS, STASH_MAX, type Equip } from '@/data/equipment';
+import { dismantleValue, gradeOf, KEEP_GRADE, PARTS, STASH_MAX, type Equip } from '@/data/equipment';
 import { play } from '@/core/sound';
 import { equipDeltas, spareItems, wearBest } from '@/engine/forge';
 import { useGame } from '@/store/gameStore';
@@ -92,6 +92,8 @@ export function StashSheet({ onClose }: { onClose: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   /** 일괄 분해에서 고른 장비. null이면 고르는 중이 아니다 */
   const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null);
+  /** 쓸 일이 없어진 전설 이상. 미리 골라 두지는 않고, 한 번에 고를 수 있게만 한다 */
+  const [rare, setRare] = useState<readonly string[]>([]);
   useEffect(() => {
     useGame.getState().seeStash();
     return () => useGame.getState().seeStash();
@@ -138,7 +140,11 @@ export function StashSheet({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <div className="flex gap-2">
-            <Button size="lg" className="flex-1" disabled={stash.length === 0} onClick={() => setChosen(new Set(spareItems(useGame.getState()).map((x) => x.id)))}>일괄 분해</Button>
+            <Button size="lg" className="flex-1" disabled={stash.length === 0} onClick={() => {
+              const s = useGame.getState();
+              setChosen(new Set(spareItems(s).map((x) => x.id)));
+              setRare(spareItems(s, Infinity).filter((x) => x.grade >= KEEP_GRADE).map((x) => x.id));
+            }}>일괄 분해</Button>
             <BestButton />
           </div>
         )
@@ -149,6 +155,11 @@ export function StashSheet({ onClose }: { onClose: () => void }) {
           ? '끼워도 강해지지 않는 장비를 골라 두었습니다. 눌러서 넣거나 빼세요. 전설 이상은 직접 골라야 합니다.'
           : stash.length === 0 ? '보관한 장비가 없습니다. 여러 개씩 단조하거나 자동으로 단조하면 남길 장비가 여기에 모입니다.' : '▲는 가장 어울리는 슬롯에 끼웠을 때 오르는 전투력입니다.'}
       </p>
+      {chosen && rare.length > 0 && (
+        <Button size="sm" className="mt-2 w-full" disabled={rare.every((id) => chosen.has(id))} onClick={() => setChosen(new Set([...chosen, ...rare]))}>
+          쓸 일 없는 전설 이상 {rare.length}개도 고르기
+        </Button>
+      )}
       <ul className="mt-3 grid grid-cols-6 gap-1.5">
         {rows.map(({ item, slot, delta }) => {
           const on = chosen?.has(item.id) ?? false;

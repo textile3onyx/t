@@ -35,6 +35,8 @@ import {
 import { BRAG_DIA } from '../data/social';
 import { isSkin, type SkinPart } from '../data/skins';
 import { isTacticUnlocked, TACTIC_MAP, tacticCost } from '../data/tactics';
+import { floorReward } from '../data/tower';
+import { partyOf } from '../engine/stats';
 import { TUTORIAL_IDS } from '../data/tutorials';
 import {
   achievementState, activity, anvilState, attendReady, bump, chestsReady, CHESTS, freshFeatures, giveTrophies, grant, guideContext, guideDone, isOpen, monthlyReady, passReady, questReady,
@@ -129,6 +131,9 @@ export interface GameActions {
   /** 세 던전의 남은 열쇠를 각자의 최고 단계로 한 번에 쓴다 */
   sweepAll: () => { reward: DungeonReward; runs: number } | null;
 
+  /** 다음 층을 깼을 때의 보상. 이미 받은 층이면 null */
+  towerCleared: (floor: number) => Reward | null;
+  towerLost: () => void;
   arenaResult: (index: number, foeScore: number, won: boolean) => { delta: number; dia: number; coin: number };
   refreshArena: () => void;
   claimDaily: () => boolean;
@@ -716,6 +721,17 @@ export const useGame = create<GameState>()(
           set({ ...payDungeon(s, reward), dungeons, ...bump(s, { dungeon: runs }) });
           return { reward, runs };
         },
+
+        // ── 요괴 탑 ──────────────────────────────
+        towerCleared: (floor) => {
+          const s = get();
+          // 보상은 바로 다음 층을 처음 깰 때 한 번만 준다.
+          if (floor !== s.tower.best + 1) return null;
+          const reward = floorReward(floor);
+          set({ ...grant(s, reward), tower: { best: floor, cp: 0 } });
+          return reward;
+        },
+        towerLost: () => set((s) => ({ tower: { ...s.tower, cp: partyOf(s, 'stage').cp } })),
 
         // ── 결투장 ───────────────────────────────
         arenaResult: (index, foeScore, won) => {

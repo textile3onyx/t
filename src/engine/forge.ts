@@ -144,9 +144,9 @@ export function wearStored(s: SaveState, id: string, slot: number): Partial<Save
 }
 
 /** 보관함에서 쓸 일이 없는 장비: 가장 좋게 나눠 입혀도 남고, 전설보다 낮은 것 */
-export function spareItems(s: SaveState): Equip[] {
+export function spareItems(s: SaveState, below: number = KEEP_GRADE): Equip[] {
   const worn = new Set(dress(s, filled(s)).gear.flatMap((g) => Object.values(g.items)));
-  return s.stash.filter((x) => x.grade < KEEP_GRADE && !worn.has(x));
+  return s.stash.filter((x) => x.grade < below && !worn.has(x));
 }
 
 /** 보관함에서 전투력이 오르는 장비를 모두 골라 끼운다. 오를 것이 없으면 null */

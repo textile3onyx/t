@@ -37,7 +37,9 @@ import { TAB_FEATURE } from './data/features';
 import { useAutoForge } from './hooks/useAutoForge';
 import { useGameClock } from './hooks/useGameClock';
 import { useWorldChat } from './hooks/useWorldChat';
+import { unlockMusic } from './core/music';
 import { unlockSound } from './core/sound';
+import { useMusic } from './hooks/useMusic';
 import { useGame } from './store/gameStore';
 import { useUi, type SheetId, type TabId } from './store/uiStore';
 
@@ -64,6 +66,7 @@ const SHEETS: Record<SheetId, () => React.JSX.Element> = {
 export function App() {
   useGameClock();
   useAutoForge();
+  useMusic();
   useWorldChat();
   const tab = useUi((s) => s.tab);
   const need = TAB_FEATURE[tab];
@@ -77,7 +80,10 @@ export function App() {
   const SheetView = sheet ? SHEETS[sheet] : null;
 
   useEffect(() => {
-    const unlock = () => unlockSound();
+    const unlock = () => {
+      unlockSound();
+      unlockMusic();
+    };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
     return () => {
