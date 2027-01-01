@@ -5,7 +5,7 @@ import type { SkillDef, SkillEffect, SkillVfx, StatusKind } from '../data/heroes
 import type { MonsterShape } from '../data/monsters';
 import type { ModKey, Mods } from '../data/mods';
 import { pick, pickWeighted, safe, shuffle, type Rng } from '../lib/math';
-import { columnDef, rowOf } from './formation';
+import { rowOf, targetWeight } from './formation';
 import { capped } from './stats';
 
 /** 전투 논리 틱(초). 렌더링 프레임과 무관하게 항상 이 간격으로 진행한다. */
@@ -477,22 +477,22 @@ function tryCounter(b: Battle, attacker: Unit, victim: Unit): void {
   dealDamage(b, victim, attacker, PASSIVE.counterCoef, 'counter', false);
 }
 
-function chooseByAggro(b: Battle, all: Unit[]): Unit {
+function chooseTarget(b: Battle, all: Unit[]): Unit {
   const taunting = all.filter((f) => hasStatus(f, 'taunt'));
   const foes = taunting.length > 0 ? taunting : all;
-  const i = pickWeighted(foes.map((f) => columnDef(f.init.cell).aggro), b.rng);
+  const i = pickWeighted(foes.map((f) => targetWeight(f.init)), b.rng);
   return foes[i] ?? (foes[0] as Unit);
 }
 
 function currentTarget(b: Battle, u: Unit): Unit | null {
   const foes = living(b, u.side === 0 ? 1 : 0);
   if (foes.length === 0) return null;
-  // 적은 매번 어그로 비율대로 고르고, 아군은 한 대상을 쓰러질 때까지 집중한다.
+  // 적은 매번 새로 고르고, 아군은 한 대상을 쓰러질 때까지 집중한다.
   if (u.side === 0 && b.rule !== 'arena') {
     const kept = foes.find((f) => f.uid === u.target);
     if (kept) return kept;
   }
-  const next = chooseByAggro(b, foes);
+  const next = chooseTarget(b, foes);
   u.target = next.uid;
   return next;
 }
@@ -527,6 +527,13 @@ function basicAttack(b: Battle, u: Unit): void {
   if ((tm.extraHit ?? 0) > 0 && b.rng() < Math.min(1, tm.extraHit ?? 0)) enqueue(b, 0.5, u, target, 0.7, 'basic', false, false);
 }
 
+/** 한 줄 공격이 맞히는 대상. 영웅은 줄에 뜻이 없으므로 표적과 다른 한 명이 맞는다. */
+function rowTargets(b: Battle, foes: Unit[], main: Unit): Unit[] {
+  if (!main.init.cls) return foes.filter((f) => rowOf(f.init.cell) === rowOf(main.init.cell));
+  const others = foes.filter((f) => f !== main);
+  return others.length > 0 ? [main, pick(others, b.rng)] : [main];
+}
+
 function castSkill(b: Battle, u: Unit, skill: SkillDef): void {
   const foes = living(b, u.side === 0 ? 1 : 0);
   if (foes.length === 0) return;
@@ -537,7 +544,7 @@ function castSkill(b: Battle, u: Unit, skill: SkillDef): void {
       targets = foes;
       break;
     case 'row':
-      targets = foes.filter((f) => rowOf(f.init.cell) === rowOf(main.init.cell));
+      targets = rowTargets(b, foes, main);
       break;
     case 'lowest':
       targets = [foes.reduce((a, f) => (f.hp < a.hp ? f : a))];
@@ -635,7 +642,7 @@ function resolveQueue(b: Battle): void {
       if (q.aoe) continue;
       const foes = living(b, src.side === 0 ? 1 : 0);
       if (foes.length === 0) continue;
-      dst = chooseByAggro(b, foes);
+      dst = chooseTarget(b, foes);
     }
     dealDamage(b, src, dst, q.coef, q.kind, q.aoe, q.skill);
     if (q.skill) skillAftermath(b, src, dst, q, q.skill);

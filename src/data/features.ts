@@ -30,7 +30,7 @@ export const FEATURES: readonly FeatureDef[] = [
   { id: 'summon', stage: 7, name: '동료 소환', desc: '소환권으로 함께 싸울 도깨비와 퇴마사를 부릅니다.', tab: 'summon', grant: { ticket: 10 } },
   { id: 'shop', stage: 8, name: '상점', desc: '매일 무료 보급을 받고 특가 물건을 고릅니다.', tab: 'shop' },
   { id: 'menu', stage: 10, name: '임무·업적·패스·출석', desc: '전투 화면 왼쪽에 매일 할 일이 모입니다.', grant: { dia: 200 } },
-  { id: 'slot3', stage: 10, guide: 30, name: '3번 출격 슬롯', desc: '전열과 후열을 나눌 수 있는 인원입니다.', tab: 'party' },
+  { id: 'slot3', stage: 10, guide: 30, name: '3번 출격 슬롯', desc: '셋이면 서로의 빈틈을 메울 수 있습니다.', tab: 'party' },
   { id: 'promotion', stage: 11, name: '주인공 승급전', desc: '1:1 시험에서 이기면 계급이 오릅니다.' },
   { id: 'tactic', stage: 15, name: '병법 연구', desc: '병법서로 파티 전체를 강화합니다.', tab: 'growth', grant: { scroll: 15 } },
   { id: 'guild', stage: 15, name: '문파', desc: '스무 명이 함께 흑이무기를 토벌하고 주화를 모읍니다.' },

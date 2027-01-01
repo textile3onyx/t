@@ -389,7 +389,7 @@ export function lanternArt(sway: 0 | 1 | 2): HTMLCanvasElement {
 }
 
 // ── 진형 타일 ───────────────────────────────────────────────
-/** 열마다 새긴 오행: 후열 화(火), 중열 금(金), 전열 토(土) */
+/** 열마다 새긴 오행 문양: 화(火), 금(金), 토(土). 장식일 뿐 효과는 없다 */
 const MARKS: Record<0 | 1 | 2, { rows: Rows; color: string }> = {
   0: { rows: ['..X..', '.X.X.', 'X.X.X'], color: '#FF7A3A' },
   1: { rows: ['..X..', '.X.X.', '..X..'], color: '#FFC940' },

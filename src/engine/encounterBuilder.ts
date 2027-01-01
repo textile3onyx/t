@@ -7,7 +7,7 @@ import { BOSS_TIER, bossTier, enemyScale, ENEMY, themeOf, type EnemyScale } from
 import { starMods } from '../data/stars';
 import { mulberry32, pick, powSafe, safe, shuffle, type Rng } from '../lib/math';
 import type { UnitInit } from './battle';
-import { columnDef } from './formation';
+import { SORTIE_MODS } from './formation';
 import { buildStats, combatPower, type Party } from './stats';
 
 export function partyUnits(party: Party): UnitInit[] {
@@ -152,7 +152,7 @@ export function arenaFoe(seed: number, index: number, score: number, power: numb
     if (r >= 3) return strength > 0.36;
     return r >= 1 || strength < 0.4;
   });
-  // 금강역사 1명은 반드시 포함해 진형이 성립하게 한다.
+  // 금강역사 1명은 반드시 포함해 보호막 없이 쓰러지지 않게 한다.
   const guard = pick(pool.filter((h) => h.cls === 'guardian'), rng);
   const rest = shuffle(pool.filter((h) => h.id !== guard.id), rng).slice(0, 4);
   const free = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8]);
@@ -179,7 +179,7 @@ export function arenaUnits(foe: ArenaFoe): { units: UnitInit[]; cp: number } {
   const flat = peerFlat(foe.power);
   let cp = 0;
   const units = foe.heroes.map(({ hero, cell, star }): UnitInit => {
-    const mods = addMods(columnDef(cell).mods, starMods(hero.cls, star));
+    const mods = addMods(SORTIE_MODS, starMods(hero.cls, star));
     if (hero.cls === 'swordsman') mods.counterRate = (mods.counterRate ?? 0) + PASSIVE.counterRate;
     if (hero.cls === 'guardian') mods.dmgReduce = (mods.dmgReduce ?? 0) + PASSIVE.guardianReduce;
     const stats = buildStats(hero, star, { ...flat, critRate: 0.05, critDmg: 0.2 }, mods);

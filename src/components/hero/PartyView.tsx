@@ -4,7 +4,7 @@ import { ELEMENT_EDGE, ELEMENTS } from '@/data/elements';
 import { openSlots, slotFeature } from '@/data/features';
 import { HEROES, LEADER_ID, RARITIES } from '@/data/heroes';
 import { BOSS_TIER, bossTier, stageLabel } from '@/data/stages';
-import { aggroShares, columnDef, COLUMNS, rowOf } from '@/engine/formation';
+import { rowOf } from '@/engine/formation';
 import { slotAtCell, type PresetResult } from '@/engine/presetOps';
 import { bossInfo } from '@/engine/recommend';
 import { adviseBoss } from '@/hooks/advise';
@@ -25,7 +25,6 @@ import { Num, Segmented, Stars } from '../ui/bits';
 type Pick = { type: 'cell'; cell: number } | { type: 'hero'; id: string } | null;
 
 const CELLS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-const COLUMN_TONE = ['#ff8f5a', '#e3c98a', '#7ac3d6'] as const;
 
 /** 9칸 편성. 결투장이 열리기 전에는 덱이 하나라 고르는 버튼을 두지 않는다. */
 export function PartyView() {
@@ -44,8 +43,6 @@ export function PartyView() {
   const nextSlot = slotFeature(open);
 
   const members = party.members;
-  const shares = aggroShares(members.map((m) => m.cell));
-  const shareAt = new Map(members.map((m, i) => [m.cell, shares[i] ?? 0]));
   const slotAt = (cell: number) => slotAtCell(preset, cell);
   const lockAt = (cell: number) => preset.cells.findIndex((c, i) => i >= open && c === cell);
   const pickedSlot = picked?.type === 'cell' ? slotAt(picked.cell) : -1;
@@ -91,7 +88,7 @@ export function PartyView() {
   };
 
   const hint = !picked
-    ? '칸이나 영웅을 눌러 옮기세요'
+    ? '칸이나 영웅을 눌러 옮기세요. 어디에 세워도 강함은 같습니다.'
     : picked.type === 'hero'
       ? `${nameOf(picked.id)}, 세울 칸을 누르세요`
       : pickedHero
@@ -127,48 +124,36 @@ export function PartyView() {
           <span className="shrink-0 py-1 text-[13px] leading-tight font-extrabold text-[#ffdca8]">CP <Num value={party.cp} /></span>
         </div>
 
-        <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
-          {COLUMNS.map((c, i) => (
-            <p key={c.name} className="text-xs leading-tight">
-              <b className="text-[13px]" style={{ color: COLUMN_TONE[i] }}>{c.name}</b>
-              <span className="text-bone-dim"> 어그로 ×{c.aggro.toFixed(1)}</span>
-            </p>
-          ))}
-        </div>
-
-        <div data-tour="party-grid" className="mt-1.5 grid grid-cols-3 gap-1.5" role="group" aria-label="3x3 진형">
+        <div data-tour="party-grid" className="mt-2 grid grid-cols-3 gap-1.5" role="group" aria-label="3x3 진형">
           {CELLS.map((cell) => {
             const slot = slotAt(cell);
             const id = slot >= 0 ? preset.heroes[slot] : null;
-            const col = columnDef(cell);
-            const tone = COLUMN_TONE[cell % 3] ?? '#fff';
             const active = picked?.type === 'cell' && picked.cell === cell;
             const target = picked !== null && !active;
-            const share = shareAt.get(cell);
             const lock = lockAt(cell);
             const long = id ? [...nameOf(id)].length > 4 : false;
-            // 빈칸에는 누군가를 세웠을 때의 예상 비율을 보여 준다.
-            const ifPlaced = col.aggro / (members.reduce((sum, m) => sum + columnDef(m.cell).aggro, 0) + col.aggro);
+            const cp = members.find((m) => m.slot === slot)?.cp;
+            const at = `${rowOf(cell) + 1}번째 줄 ${(cell % 3) + 1}번째 칸`;
             return (
               <button
                 key={cell}
                 type="button"
                 aria-pressed={active}
-                aria-label={lock >= 0 ? `${rowOf(cell) + 1}번째 줄 ${col.name}, ${lock + 1}번 출격 슬롯 잠김` : `${rowOf(cell) + 1}번째 줄 ${col.name}, ${id ? nameOf(id) : '비어 있음'}, 예상 피격 ${Math.round((share ?? ifPlaced) * 100)}%`}
+                aria-label={lock >= 0 ? `${at}, ${lock + 1}번 출격 슬롯 잠김` : `${at}, ${id ? nameOf(id) : '비어 있음'}`}
                 onClick={() => tapCell(cell)}
                 className={`relative flex h-[60px] items-center gap-1.5 rounded-xl px-1.5 max-[389px]:gap-1 max-[389px]:px-1 text-left transition-[background-color,box-shadow] duration-150 ${active ? 'bg-soot-600' : lock >= 0 ? 'bg-soot-950 hover:bg-soot-900' : 'bg-soot-850 hover:bg-soot-800'}`}
-                style={{ boxShadow: active ? 'inset 0 0 0 2px #ff5722' : target ? `inset 0 0 0 1px ${tone}` : 'inset 0 0 0 1px #19223c' }}
+                style={{ boxShadow: active ? 'inset 0 0 0 2px #ff5722' : target ? 'inset 0 0 0 1px #d4a24c' : 'inset 0 0 0 1px #19223c' }}
               >
                 {id && slot >= 0 ? (
                   <>
                     <span className="relative">
                       <HeroPortrait id={id} className="size-11 max-[389px]:size-[38px]" />
+                      <span className="absolute -right-1 -bottom-1"><ClassMark id={id} size={11} /></span>
                       <span className="absolute -top-1 -left-1 grid size-[18px] place-items-center rounded-full bg-soot-950 text-[11px] font-extrabold text-bone-dim" aria-hidden="true">{slot + 1}</span>
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={`font-bold ${long ? 'line-clamp-2 text-xs leading-[14px] break-all' : 'block truncate text-[13px] leading-tight'}`}>{nameOf(id)}</span>
-                      <span className="block truncate text-xs leading-[1.35] text-bone-dim max-[339px]:tracking-tighter">{col.tag}</span>
-                      <span className="block text-xs leading-tight whitespace-nowrap text-bone-mute"><span className="max-[339px]:sr-only">피격 </span><b className="text-[13px]" style={{ color: tone }}>{Math.round((share ?? 0) * 100)}%</b></span>
+                      <span className="block truncate text-xs leading-[1.5] text-bone-dim">{cp ? <Num value={cp} /> : '-'}</span>
                     </span>
                   </>
                 ) : lock >= 0 ? (
@@ -177,10 +162,7 @@ export function PartyView() {
                     <span className="text-xs">{stageLabel(slotFeature(lock)?.stage ?? 1)} 클리어</span>
                   </span>
                 ) : (
-                  <span className="flex w-full flex-col items-center gap-0.5 text-bone-mute">
-                    <span className="flex items-center gap-1 text-xs"><Plus size={13} aria-hidden="true" />{col.label}</span>
-                    <span className="text-xs">세우면 피격 {Math.round(ifPlaced * 100)}%</span>
-                  </span>
+                  <Plus size={16} className="mx-auto text-bone-mute" aria-hidden="true" />
                 )}
               </button>
             );

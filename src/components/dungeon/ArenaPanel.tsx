@@ -32,7 +32,7 @@ function TierCrest({ index, size = 64 }: { index: number; size?: number }) {
   );
 }
 
-/** 상대 진형을 그대로 보여 주는 작은 3x3. 상대는 오른쪽에 서므로 전열이 왼쪽이다. */
+/** 상대 진형을 그대로 보여 주는 작은 3x3. 상대는 오른쪽에서 이쪽을 보고 선다. */
 function MiniFormation({ foe }: { foe: ArenaFoe }) {
   return (
     <div className="grid shrink-0 grid-cols-3 gap-0.5" aria-label={`${foe.name} 진형: ${foe.heroes.map((h) => h.hero.name).join(', ')}`} role="img">

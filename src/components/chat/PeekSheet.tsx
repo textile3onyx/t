@@ -52,7 +52,6 @@ export function PeekSheet() {
           );
         })}
       </div>
-      <p className="mt-2 flex justify-between px-1 text-xs text-bone-mute"><span>후열</span><span>중열</span><span>전열</span></p>
     </Sheet>
   );
 }

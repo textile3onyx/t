@@ -21,7 +21,7 @@ export const SLOT_COUNT = 5;
 export interface Preset {
   /** 출격 슬롯 1~5의 영웅. 1번은 언제나 주인공이다. 장비와 강화는 이 슬롯 번호에 귀속된다. */
   heroes: (string | null)[];
-  /** 각 슬롯이 서 있는 칸(0~8). 칸 번호 = 행 * 3 + 열, 열 0 후열 · 1 중열 · 2 전열 */
+  /** 각 슬롯이 서 있는 칸(0~8). 칸 번호 = 행 * 3 + 열, 열 0 뒤 · 1 가운데 · 2 앞. 모습에만 쓴다 */
   cells: number[];
   /** 신물 장착 칸 3개 */
   relics: (string | null)[];

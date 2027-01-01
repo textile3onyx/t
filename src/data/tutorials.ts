@@ -76,8 +76,8 @@ export const TUTORIALS: readonly Tutorial[] = [
       { target: 'reveal', text: '', until: { type: 'revealClosed' } },
       { target: 'nav-party', text: '이제 동료를 자리에 세울 차례입니다. 영웅 탭을 여세요.', until: { type: 'tab', tab: 'party' } },
       { target: 'hero-party', text: '편성을 누르세요.', until: { type: 'heroView', view: 'party' } },
-      { target: 'party-auto', text: '자동 편성이 가장 강한 동료를 알맞은 자리에 세웁니다.', until: { type: 'party', count: 2 } },
-      { target: 'party-grid', text: '칸을 눌러 자리를 바꿀 수도 있습니다. 전열은 많이 맞고 후열은 세게 때립니다.', until: { type: 'tap' } },
+      { target: 'party-auto', text: '자동 편성을 누르면 가장 강한 동료가 출격합니다.', until: { type: 'party', count: 2 } },
+      { target: 'party-grid', text: '칸을 눌러 자리를 바꿀 수도 있습니다. 어디에 세워도 강함은 같습니다.', until: { type: 'tap' } },
     ],
   },
   {

@@ -12,7 +12,7 @@ export interface ClassDef {
   def: number;
   /** 일반 공격 간격(초) */
   interval: number;
-  /** 추천 열 (0 후열, 1 중열, 2 전열) */
+  /** 자동 편성이 세우는 열(0 뒤, 1 가운데, 2 앞). 모습만 다르고 효과는 없다 */
   preferCol: 0 | 1 | 2;
 }
 
